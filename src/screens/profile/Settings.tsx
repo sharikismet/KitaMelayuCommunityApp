@@ -1,61 +1,140 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { AlertTriangle, Check, Moon, Sun } from 'lucide-react'
-import { useApp } from '@/app/AppContext'
+import { AlertTriangle, Camera, Check, Moon, Sun, Trash2 } from 'lucide-react'
+import { initialsOf, useApp } from '@/app/AppContext'
 import { LOCALES } from '@/i18n/locales'
 import { authService } from '@/services/auth'
-import { DISTRICTS } from '@/data/demo'
+import { profileService, type PrivacySettings as Privacy, type Profile } from '@/services/profile'
+import { DISTRICTS } from '@/data/districts'
 import { Page, PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Field, TextArea } from '@/components/ui/Field'
-import { Avatar, Card, Toggle } from '@/components/ui/primitives'
+import { Avatar, Card, ErrorState, Skeleton, Toggle } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
 import { cn } from '@/lib/asset'
 
 export function EditProfile() {
-  const { session } = useApp()
+  const { session, profile, avatarUrl, setProfile } = useApp()
   const toast = useToast()
   const nav = useNavigate()
-  const [form, setForm] = useState({ name: session?.user?.name ?? '', headline: 'Architect · Volunteer', district: 'Colombo', bio: 'Proud of our Malay heritage. Interested in family history and community service.' })
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [form, setForm] = useState({ name: '', headline: '', district: '', bio: '' })
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string>()
+  const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState<{ name?: string; form?: string }>({})
+  const userId = session?.user?.id
+
+  useEffect(() => {
+    if (profile) setForm({ name: profile.full_name, headline: profile.headline ?? '', district: profile.district ?? '', bio: profile.bio ?? '' })
+  }, [profile])
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (form.name.trim().length < 2) return setError('Please enter your name.')
-    setError(undefined)
+    if (!userId) return
+    const name = form.name.trim()
+    if (name.length < 2 || name.length > 120) return setError({ name: 'Please enter your name (2–120 characters).' })
+    setError({})
     setSaving(true)
-    await new Promise((r) => setTimeout(r, 700))
-    setSaving(false)
-    toast('Profile updated')
-    nav('/profile')
+    try {
+      const updated = await profileService.update(userId, {
+        full_name: name,
+        headline: form.headline.trim() || null,
+        district: form.district || null,
+        bio: form.bio.trim().slice(0, 1000) || null,
+      })
+      setProfile(updated)
+      toast('Profile updated')
+      nav('/profile')
+    } catch (err) {
+      setError({ form: (err as Error).message })
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file || !userId) return
+    setUploading(true)
+    setError({})
+    try {
+      setProfile(await profileService.uploadAvatar(userId, file, profile?.avatar_path ?? null))
+      toast('Photo updated')
+    } catch (err) {
+      setError({ form: (err as Error).message })
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const removePhoto = async () => {
+    if (!userId || !profile?.avatar_path) return
+    setUploading(true)
+    try {
+      setProfile(await profileService.removeAvatar(userId, profile.avatar_path))
+      toast('Photo removed')
+    } catch (err) {
+      setError({ form: (err as Error).message })
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  if (!profile) {
+    return (
+      <>
+        <PageHeader title="Edit community profile" />
+        <Page className="py-8">
+          <ProfileUnavailable />
+        </Page>
+      </>
+    )
   }
 
   return (
     <>
       <PageHeader title="Edit community profile" />
       <Page className="py-8">
-        <form onSubmit={submit} className="flex flex-col gap-6 pb-10">
+        <form onSubmit={submit} className="flex flex-col gap-6 pb-10" noValidate>
+          {error.form && (
+            <p role="alert" className="rounded-2xl border border-red-400/30 bg-red-400/5 px-4 py-3 text-sm text-red-300 light:text-red-700">
+              {error.form}
+            </p>
+          )}
           <div className="flex items-center gap-5">
-            <Avatar initials={form.name.split(' ').map((p) => p[0]).slice(0, 2).join('') || 'K'} size={76} gold />
-            <Button type="button" variant="outline" size="sm">
-              Change photo
-            </Button>
+            <div className="relative">
+              <Avatar initials={initialsOf(form.name) || 'K'} src={avatarUrl} size={76} gold />
+              {uploading && <span className="absolute inset-0 animate-pulse rounded-full bg-obsidian/60" />}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={onFile} />
+              <Button type="button" variant="outline" size="sm" loading={uploading} icon={<Camera className="size-3.5" />} onClick={() => fileRef.current?.click()}>
+                {profile.avatar_path ? 'Change photo' : 'Add photo'}
+              </Button>
+              {profile.avatar_path && (
+                <Button type="button" variant="ghost" size="sm" disabled={uploading} icon={<Trash2 className="size-3.5" />} onClick={removePhoto}>
+                  Remove
+                </Button>
+              )}
+            </div>
           </div>
-          <Field label="Full name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={error} />
-          <Field label="Headline" value={form.headline} onChange={(e) => setForm({ ...form, headline: e.target.value })} />
+          <p className="-mt-3 text-xs text-silver">Photos are stored privately and shown only to signed-in members. JPEG, PNG or WebP, up to 5 MB.</p>
+          <Field label="Full name" value={form.name} maxLength={120} onChange={(e) => setForm({ ...form, name: e.target.value })} error={error.name} />
+          <Field label="Headline" value={form.headline} maxLength={120} placeholder="e.g. Architect · Volunteer" onChange={(e) => setForm({ ...form, headline: e.target.value })} />
           <div>
             <label className="mb-2 block text-[0.72rem] font-medium uppercase tracking-[0.16em] text-silver" htmlFor="district">
               District
             </label>
             <select id="district" value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} className="h-[3.25rem] w-full rounded-2xl border border-gunmetal bg-graphite px-4 text-[0.95rem] text-pearl outline-none focus:border-gold/60">
+              <option value="">Not specified</option>
               {DISTRICTS.map((d) => (
                 <option key={d}>{d}</option>
               ))}
             </select>
           </div>
-          <TextArea label="About" value={form.bio} onChange={(bio) => setForm({ ...form, bio })} />
-          <p className="text-xs leading-relaxed text-silver">This is your public community profile. Your matrimonial profile is managed separately and is never shown here.</p>
+          <TextArea label="About" value={form.bio} onChange={(bio) => setForm({ ...form, bio })} placeholder="A few words about yourself and your family roots." />
+          <p className="text-xs leading-relaxed text-silver">This is your community profile, visible to signed-in members only. Your matrimonial profile is managed separately and is never shown here.</p>
           <Button type="submit" size="lg" block loading={saving}>
             Save changes
           </Button>
@@ -63,6 +142,11 @@ export function EditProfile() {
       </Page>
     </>
   )
+}
+
+function ProfileUnavailable() {
+  const { refreshSession } = useApp()
+  return <ErrorState message="We could not load your profile. If this persists, the community database may not be set up yet." onRetry={() => void refreshSession()} />
 }
 
 function SettingRow({ title, body, children }: { title: string; body?: string; children: ReactNode }) {
@@ -77,51 +161,81 @@ function SettingRow({ title, body, children }: { title: string; body?: string; c
   )
 }
 
+type PrivacyState = Privacy & Pick<Profile, 'is_public' | 'show_district'>
+type PrivacyKey = keyof PrivacyState
+
+const PRIVACY_GROUPS: { title: string; rows: [PrivacyKey, string, string][] }[] = [
+  {
+    title: 'Community profile',
+    rows: [
+      ['is_public', 'Visible to members', 'Signed-in members can find your community profile. Guests never can.'],
+      ['show_district', 'Show district', 'Display your district on posts and your profile.'],
+    ],
+  },
+  {
+    title: 'Matrimony',
+    rows: [
+      ['matrimony_visible', 'Appear in introductions', 'Off by default. Only verified adult members can see you.'],
+      ['hide_photos', 'Hide photographs', 'Photos are revealed only after mutual acceptance.'],
+      ['family_access', 'Family involvement', 'Allow a nominated guardian to view your introductions.'],
+      ['ancestor_check', 'Shared ancestor check', 'Optionally compare confirmed genealogy records with mutual matches.'],
+    ],
+  },
+  { title: 'Family tree', rows: [['tree_searchable', 'Searchable by surname', 'Living relatives and children are always hidden.']] },
+  { title: 'Messaging', rows: [['read_receipts', 'Read receipts', 'Let others see when you have read their message.']] },
+]
+
 export function PrivacySettings() {
+  const { session, profile, setProfile } = useApp()
   const toast = useToast()
-  const [s, setS] = useState({ publicProfile: true, showDistrict: true, matrimonyVisible: false, hidePhotos: true, familyAccess: true, treeSearchable: false, ancestorCheck: false, readReceipts: true })
-  const set = (k: keyof typeof s) => (v: boolean) => {
+  const userId = session?.user?.id
+  const [s, setS] = useState<PrivacyState | null>(null)
+  const [error, setError] = useState<string>()
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    if (!userId || !profile) return
+    setError(undefined)
+    profileService
+      .getSettings(userId)
+      .then((settings) => setS({ ...settings, is_public: profile.is_public, show_district: profile.show_district }))
+      .catch((e: Error) => setError(e.message))
+    // Only reload when the user changes or on retry, not on every profile edit.
+  }, [userId, attempt]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const set = (k: PrivacyKey) => async (v: boolean) => {
+    if (!s || !userId) return
+    const prev = s
     setS({ ...s, [k]: v })
-    toast('Preference saved')
+    try {
+      if (k === 'is_public' || k === 'show_district') setProfile(await profileService.update(userId, { [k]: v }))
+      else await profileService.updateSettings(userId, { [k]: v })
+      toast('Preference saved')
+    } catch (e) {
+      setS(prev)
+      toast((e as Error).message)
+    }
   }
+
   return (
     <>
       <PageHeader title="Privacy & visibility" />
       <Page className="flex flex-col gap-8 py-8 pb-12">
-        {[
-          {
-            title: 'Community profile',
-            rows: [
-              ['publicProfile', 'Visible to members', 'Members can find your community profile.'],
-              ['showDistrict', 'Show district', 'Display your district on posts and your profile.'],
-            ],
-          },
-          {
-            title: 'Matrimony',
-            rows: [
-              ['matrimonyVisible', 'Appear in introductions', 'Off by default. Only verified adult members can see you.'],
-              ['hidePhotos', 'Hide photographs', 'Photos are revealed only after mutual acceptance.'],
-              ['familyAccess', 'Family involvement', 'Allow a nominated guardian to view your introductions.'],
-              ['ancestorCheck', 'Shared ancestor check', 'Optionally compare confirmed genealogy records with mutual matches.'],
-            ],
-          },
-          {
-            title: 'Family tree',
-            rows: [['treeSearchable', 'Searchable by surname', 'Living relatives and children are always hidden.']],
-          },
-          { title: 'Messaging', rows: [['readReceipts', 'Read receipts', 'Let others see when you have read their message.']] },
-        ].map((g) => (
-          <section key={g.title}>
-            <h2 className="mb-3 px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">{g.title}</h2>
-            <Card className="divide-y divide-gunmetal">
-              {g.rows.map(([k, title, body]) => (
-                <SettingRow key={k} title={title} body={body}>
-                  <Toggle label={title} checked={s[k as keyof typeof s]} onChange={set(k as keyof typeof s)} />
-                </SettingRow>
-              ))}
-            </Card>
-          </section>
-        ))}
+        {(error || (!profile && session)) && <ErrorState message={error} onRetry={() => setAttempt((a) => a + 1)} />}
+        {!s && !error && profile && [0, 1, 2].map((i) => <Skeleton key={i} className="h-36 rounded-card" />)}
+        {s &&
+          PRIVACY_GROUPS.map((g) => (
+            <section key={g.title}>
+              <h2 className="mb-3 px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">{g.title}</h2>
+              <Card className="divide-y divide-gunmetal">
+                {g.rows.map(([k, title, body]) => (
+                  <SettingRow key={k} title={title} body={body}>
+                    <Toggle label={title} checked={s[k]} onChange={set(k)} />
+                  </SettingRow>
+                ))}
+              </Card>
+            </section>
+          ))}
       </Page>
     </>
   )
@@ -182,15 +296,23 @@ export function Preferences() {
 }
 
 export function DeleteAccount() {
-  const { setSession } = useApp()
+  const { session, signOut } = useApp()
   const nav = useNavigate()
   const [confirm, setConfirm] = useState('')
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string>()
   const remove = async () => {
+    if (!session?.user) return
     setLoading(true)
-    await authService.deleteAccount()
-    setSession(null)
-    nav('/auth/login', { replace: true })
+    setError(undefined)
+    try {
+      await authService.deleteAccount(session.user.id)
+      await signOut()
+      nav('/auth/login', { replace: true })
+    } catch (e) {
+      setError((e as Error).message)
+      setLoading(false)
+    }
   }
   return (
     <>
@@ -200,15 +322,20 @@ export function DeleteAccount() {
           <AlertTriangle className="size-6 text-red-300 light:text-red-700" strokeWidth={1.5} />
           <h2 className="mt-4 text-lg font-semibold">This cannot be undone</h2>
           <ul className="mt-4 flex flex-col gap-2 text-sm leading-relaxed text-silver">
-            <li>· Your community and matrimonial profiles will be permanently removed.</li>
-            <li>· Family tree records you own will be deleted unless you transfer ownership first.</li>
-            <li>· Messages you sent may remain visible to recipients as “Deleted member”.</li>
+            <li>· Your sign-in, community profile, photos and matrimonial profile will be permanently removed.</li>
+            <li>· Family trees you own will be deleted unless you transfer ownership first.</li>
+            <li>· Approved public notices you submitted (such as Janazah announcements) remain, without your name attached.</li>
           </ul>
           <p className="mt-6 text-sm text-silver">
-            Prefer a break? You can <span className="text-gold">deactivate your matrimonial profile</span> in Privacy instead.
+            Prefer a break? You can turn off <span className="text-gold">Appear in introductions</span> in Privacy instead.
           </p>
         </Card>
         <div className="mt-8 flex flex-col gap-5">
+          {error && (
+            <p role="alert" className="rounded-2xl border border-red-400/30 bg-red-400/5 px-4 py-3 text-sm text-red-300 light:text-red-700">
+              {error}
+            </p>
+          )}
           <Field label='Type "DELETE" to confirm' value={confirm} onChange={(e) => setConfirm(e.target.value)} autoCapitalize="characters" />
           <Button variant="danger" size="lg" block disabled={confirm !== 'DELETE'} loading={loading} onClick={remove}>
             Permanently delete my account

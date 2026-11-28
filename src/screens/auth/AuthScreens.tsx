@@ -1,14 +1,15 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { Lock, Mail, MailCheck, UserRound } from 'lucide-react'
+import { KeyRound, Lock, Mail, MailCheck, UserRound } from 'lucide-react'
 import { useApp } from '@/app/AppContext'
-import { authService } from '@/services/auth'
+import { authService, EmailNotConfirmedError } from '@/services/auth'
 import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { GoldRule } from '@/components/brand/Songket'
 import { AuthLayout } from './AuthLayout'
 
 const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)
+const strongEnough = (p: string) => p.length >= 8 && /[A-Za-z]/.test(p) && /\d/.test(p)
 
 function FormError({ message }: { message?: string }) {
   if (!message) return null
@@ -19,8 +20,28 @@ function FormError({ message }: { message?: string }) {
   )
 }
 
+function FormNotice({ message }: { message?: string }) {
+  if (!message) return null
+  return (
+    <p role="status" className="rounded-2xl border hairline-gold bg-gold/5 px-4 py-3 text-sm text-pearl">
+      {message}
+    </p>
+  )
+}
+
+/** Counts down so resend buttons respect Supabase's email rate limits. */
+function useCooldown() {
+  const [left, setLeft] = useState(0)
+  useEffect(() => {
+    if (!left) return
+    const t = setTimeout(() => setLeft((s) => s - 1), 1000)
+    return () => clearTimeout(t)
+  }, [left])
+  return [left, () => setLeft(60)] as const
+}
+
 export function Login() {
-  const { setSession } = useApp()
+  const { refreshSession, enterGuest } = useApp()
   const nav = useNavigate()
   const location = useLocation()
   const [email, setEmail] = useState('')
@@ -32,14 +53,16 @@ export function Login() {
     e.preventDefault()
     const next: typeof errors = {}
     if (!emailOk(email)) next.email = 'Enter a valid email address.'
-    if (password.length < 8) next.password = 'Password must be at least 8 characters.'
+    if (!password) next.password = 'Enter your password.'
     setErrors(next)
     if (Object.keys(next).length) return
     setLoading(true)
     try {
-      setSession(await authService.signIn(email, password))
+      await authService.signIn(email.trim(), password)
+      await refreshSession()
       nav((location.state as { from?: string } | null)?.from ?? '/', { replace: true })
     } catch (err) {
+      if (err instanceof EmailNotConfirmedError) return nav('/auth/verify', { state: { email: err.email } })
       setErrors({ form: (err as Error).message })
     } finally {
       setLoading(false)
@@ -47,7 +70,7 @@ export function Login() {
   }
 
   const guest = () => {
-    setSession(authService.continueAsGuest())
+    enterGuest()
     nav('/', { replace: true })
   }
 
@@ -68,7 +91,7 @@ export function Login() {
         <FormError message={errors.form} />
         <Field label="Email address" type="email" autoComplete="email" inputMode="email" icon={<Mail className="size-4" />} value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} placeholder="you@example.com" />
         <Field label="Password" type="password" autoComplete="current-password" icon={<Lock className="size-4" />} value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} placeholder="••••••••" />
-        <Link to="/auth/forgot" className="-mt-1 self-end text-[0.8rem] text-gold">
+        <Link to="/auth/forgot" state={{ email }} className="-mt-1 self-end text-[0.8rem] text-gold">
           Forgot password?
         </Link>
         <Button type="submit" size="lg" block loading={loading}>
@@ -85,7 +108,7 @@ export function Login() {
 }
 
 export function Register() {
-  const { setSession } = useApp()
+  const { refreshSession } = useApp()
   const nav = useNavigate()
   const [form, setForm] = useState({ name: '', email: '', password: '', adult: false, terms: false })
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -96,15 +119,21 @@ export function Register() {
     const next: Record<string, string> = {}
     if (form.name.trim().length < 2) next.name = 'Please enter your full name.'
     if (!emailOk(form.email)) next.email = 'Enter a valid email address.'
-    if (form.password.length < 8) next.password = 'Use at least 8 characters.'
+    if (!strongEnough(form.password)) next.password = 'Use at least 8 characters, including a letter and a number.'
     if (!form.adult) next.adult = 'You must be 18 or older to join.'
     if (!form.terms) next.terms = 'Please accept the community guidelines.'
     setErrors(next)
     if (Object.keys(next).length) return
     setLoading(true)
     try {
-      setSession(await authService.signUp(form.name.trim(), form.email, form.password))
-      nav('/auth/verify', { replace: true })
+      const email = form.email.trim()
+      const signedIn = await authService.signUp(form.name.trim(), email, form.password)
+      if (signedIn) {
+        await refreshSession()
+        nav('/', { replace: true })
+      } else {
+        nav('/auth/verify', { replace: true, state: { email, fresh: true } })
+      }
     } catch (err) {
       setErrors({ form: (err as Error).message })
     } finally {
@@ -126,7 +155,7 @@ export function Register() {
     <AuthLayout
       back="/auth/login"
       title="Become a member"
-      subtitle="Your community profile is public. Matrimonial and family records stay private unless you choose otherwise."
+      subtitle="Your community profile is visible to members. Matrimonial and family records stay private unless you choose otherwise."
       footer={
         <>
           Already a member?{' '}
@@ -140,7 +169,7 @@ export function Register() {
         <FormError message={errors.form} />
         <Field label="Full name" autoComplete="name" icon={<UserRound className="size-4" />} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} />
         <Field label="Email address" type="email" autoComplete="email" icon={<Mail className="size-4" />} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} />
-        <Field label="Password" type="password" autoComplete="new-password" icon={<Lock className="size-4" />} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} error={errors.password} hint="At least 8 characters." />
+        <Field label="Password" type="password" autoComplete="new-password" icon={<Lock className="size-4" />} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} error={errors.password} hint="At least 8 characters, with a letter and a number." />
         <div className="flex flex-col gap-3 pt-1">
           {check('adult', 'I confirm I am 18 years of age or older.')}
           {check('terms', 'I agree to the community guidelines and privacy policy.')}
@@ -154,19 +183,31 @@ export function Register() {
 }
 
 export function VerifyEmail() {
-  const { session, setSession } = useApp()
+  const { session, refreshSession } = useApp()
   const nav = useNavigate()
+  const state = useLocation().state as { email?: string; fresh?: boolean } | null
+  const [email, setEmail] = useState(state?.email ?? session?.user?.email ?? '')
+  const knownEmail = !!(state?.email ?? session?.user?.email)
   const [code, setCode] = useState('')
   const [error, setError] = useState<string>()
+  const [notice, setNotice] = useState<string>()
   const [loading, setLoading] = useState(false)
-  const [resent, setResent] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [cooldown, startCooldown] = useCooldown()
+
+  // Already verified (e.g. confirmed via the email link in this browser).
+  useEffect(() => {
+    if (session?.user?.emailVerified) nav('/', { replace: true })
+  }, [session, nav])
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    if (!emailOk(email)) return setError('Enter the email you registered with.')
     setLoading(true)
     setError(undefined)
     try {
-      setSession(await authService.verifyEmail(code))
+      await authService.verifyEmail(email.trim(), code)
+      await refreshSession()
       nav('/', { replace: true })
     } catch (err) {
       setError((err as Error).message)
@@ -175,12 +216,33 @@ export function VerifyEmail() {
     }
   }
 
+  const resend = async () => {
+    if (!emailOk(email)) return setError('Enter the email you registered with.')
+    setResending(true)
+    setError(undefined)
+    try {
+      await authService.resendVerification(email.trim())
+      setNotice(`A new verification email is on its way to ${email.trim()}.`)
+      startCooldown()
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setResending(false)
+    }
+  }
+
   return (
-    <AuthLayout back="/auth/register" title="Verify your email" subtitle={`We sent a 6-digit code to ${session?.user?.email ?? 'your email'}.`}>
+    <AuthLayout
+      back="/auth/login"
+      title="Verify your email"
+      subtitle={knownEmail ? `We sent a confirmation email to ${email}. Open the link, or enter the 6-digit code if your email includes one.` : 'Enter your email and the 6-digit code we sent you, or open the link in the email.'}
+    >
       <div className="mb-8 grid size-14 place-items-center rounded-full border hairline-gold text-gold">
         <MailCheck className="size-5" strokeWidth={1.5} />
       </div>
       <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+        <FormNotice message={notice} />
+        {!knownEmail && <Field label="Email address" type="email" autoComplete="email" icon={<Mail className="size-4" />} value={email} onChange={(e) => setEmail(e.target.value)} />}
         <Field
           label="Verification code"
           inputMode="numeric"
@@ -189,52 +251,123 @@ export function VerifyEmail() {
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
           error={error}
-          hint="Demo: any 6 digits will verify."
           className="[&_input]:tracking-[0.5em] [&_input]:font-display"
         />
-        <Button type="submit" size="lg" block loading={loading}>
+        <Button type="submit" size="lg" block loading={loading} disabled={code.length !== 6}>
           Verify
         </Button>
-        <button type="button" onClick={() => setResent(true)} className="text-sm text-gold">
-          {resent ? 'A new code is on its way' : 'Resend code'}
+        <button type="button" onClick={resend} disabled={resending || cooldown > 0} className="text-sm text-gold disabled:text-silver">
+          {cooldown > 0 ? `Resend available in ${cooldown}s` : resending ? 'Sending…' : 'Resend verification email'}
         </button>
+        <Link to="/auth/login" className="text-center text-sm text-silver hover:text-pearl">
+          Verified via the link? Sign in
+        </Link>
       </form>
     </AuthLayout>
   )
 }
 
 export function ForgotPassword() {
-  const [email, setEmail] = useState('')
+  const initial = (useLocation().state as { email?: string } | null)?.email ?? ''
+  const [email, setEmail] = useState(initial)
   const [error, setError] = useState<string>()
   const [sent, setSent] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [cooldown, startCooldown] = useCooldown()
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
+  const submit = async (e?: FormEvent) => {
+    e?.preventDefault()
     if (!emailOk(email)) return setError('Enter a valid email address.')
     setError(undefined)
     setLoading(true)
-    await authService.requestPasswordReset(email)
-    setLoading(false)
-    setSent(true)
+    try {
+      await authService.requestPasswordReset(email.trim())
+      setSent(true)
+      startCooldown()
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
-    <AuthLayout back="/auth/login" title={sent ? 'Check your inbox' : 'Reset password'} subtitle={sent ? `If an account exists for ${email}, a secure reset link is on its way.` : 'Enter the email linked to your membership.'}>
+    <AuthLayout back="/auth/login" title={sent ? 'Check your inbox' : 'Reset password'} subtitle={sent ? `If an account exists for ${email}, a secure reset link is on its way. Open it on this device.` : 'Enter the email linked to your membership.'}>
       {sent ? (
-        <Link to="/auth/login">
-          <Button size="lg" block variant="outline">
-            Back to sign in
-          </Button>
-        </Link>
+        <div className="flex flex-col gap-4">
+          <FormError message={error} />
+          <Link to="/auth/login">
+            <Button size="lg" block variant="outline">
+              Back to sign in
+            </Button>
+          </Link>
+          <button type="button" onClick={() => submit()} disabled={cooldown > 0 || loading} className="text-sm text-gold disabled:text-silver">
+            {cooldown > 0 ? `Resend available in ${cooldown}s` : 'Send the link again'}
+          </button>
+        </div>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
-          <Field label="Email address" type="email" icon={<Mail className="size-4" />} value={email} onChange={(e) => setEmail(e.target.value)} error={error} />
+          <Field label="Email address" type="email" autoComplete="email" icon={<Mail className="size-4" />} value={email} onChange={(e) => setEmail(e.target.value)} error={error} />
           <Button type="submit" size="lg" block loading={loading}>
             Send reset link
           </Button>
         </form>
       )}
+    </AuthLayout>
+  )
+}
+
+/** Reached from the password-reset email link (a temporary recovery session). */
+export function ResetPassword() {
+  const { session, clearRecovery, refreshSession } = useApp()
+  const nav = useNavigate()
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [errors, setErrors] = useState<{ password?: string; confirm?: string; form?: string }>({})
+  const [loading, setLoading] = useState(false)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    const next: typeof errors = {}
+    if (!strongEnough(password)) next.password = 'Use at least 8 characters, including a letter and a number.'
+    if (password !== confirm) next.confirm = 'Passwords do not match.'
+    setErrors(next)
+    if (Object.keys(next).length) return
+    setLoading(true)
+    try {
+      await authService.updatePassword(password)
+      clearRecovery()
+      await refreshSession()
+      nav('/', { replace: true })
+    } catch (err) {
+      setErrors({ form: (err as Error).message })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (session?.kind !== 'user') {
+    return (
+      <AuthLayout back="/auth/login" title="Link expired" subtitle="This reset link is no longer valid. Links expire after a short time and work only on the device that requested them.">
+        <Link to="/auth/forgot" onClick={clearRecovery}>
+          <Button size="lg" block>
+            Request a new link
+          </Button>
+        </Link>
+      </AuthLayout>
+    )
+  }
+
+  return (
+    <AuthLayout title="Choose a new password" subtitle={`For ${session.user.email}.`}>
+      <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+        <FormError message={errors.form} />
+        <Field label="New password" type="password" autoComplete="new-password" icon={<KeyRound className="size-4" />} value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
+        <Field label="Confirm password" type="password" autoComplete="new-password" icon={<Lock className="size-4" />} value={confirm} onChange={(e) => setConfirm(e.target.value)} error={errors.confirm} />
+        <Button type="submit" size="lg" block loading={loading}>
+          Update password
+        </Button>
+      </form>
     </AuthLayout>
   )
 }

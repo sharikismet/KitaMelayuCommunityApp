@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Bell, Bookmark, ChevronRight, Clock, Heart, MapPin, MessageSquare, ShieldCheck, Star, Users } from 'lucide-react'
-import { useApp } from '@/app/AppContext'
+import { initialsOf, useApp } from '@/app/AppContext'
 import { api } from '@/services/api'
 import { useAsync } from '@/hooks/useAsync'
 import { QUICK_ACCESS } from '@/data/modules'
@@ -14,9 +14,9 @@ import { useToast } from '@/components/ui/Toast'
 import { asset, cn } from '@/lib/asset'
 
 export function Home() {
-  const { t, session } = useApp()
+  const { t, session, avatarUrl } = useApp()
   const first = session?.user?.name.split(' ')[0]
-  const initials = session?.user ? session.user.name.split(' ').map((p) => p[0]).slice(0, 2).join('') : 'G'
+  const initials = initialsOf(session?.user?.name)
 
   return (
     <div className="mx-auto w-full max-w-5xl">
@@ -34,7 +34,7 @@ export function Home() {
               <Bell className="size-[1.1rem]" strokeWidth={1.6} />
             </IconButton>
             <Link to="/profile" aria-label="Profile">
-              <Avatar initials={initials} size={44} gold />
+              <Avatar initials={initials} src={avatarUrl} size={44} gold />
             </Link>
           </div>
         </div>

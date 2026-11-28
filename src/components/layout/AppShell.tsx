@@ -1,6 +1,6 @@
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { CloudOff, Settings } from 'lucide-react'
-import { useApp } from '@/app/AppContext'
+import { initialsOf, useApp } from '@/app/AppContext'
 import { Logo, Wordmark } from '@/components/brand/Logo'
 import { Songket } from '@/components/brand/Songket'
 import { Avatar } from '@/components/ui/primitives'
@@ -8,12 +8,14 @@ import { useOnline } from '@/hooks/useOnline'
 import { cn } from '@/lib/asset'
 import { NAV } from './nav'
 
+const ROLE_LABEL = { member: 'Member', verified_rep: 'Verified representative', moderator: 'Moderator', admin: 'Administrator' } as const
+
 export function AppShell() {
-  const { t, session } = useApp()
+  const { t, session, avatarUrl } = useApp()
   const location = useLocation()
   const online = useOnline()
   const name = session?.user?.name ?? 'Guest'
-  const initials = session?.user ? name.split(' ').map((p) => p[0]).slice(0, 2).join('') : 'G'
+  const initials = initialsOf(session?.user?.name)
   // Detail routes hide the tab bar for an immersive, native feel.
   const immersive = /^\/messages\/.+/.test(location.pathname)
 
@@ -51,10 +53,10 @@ export function AppShell() {
         <div className="relative mt-auto overflow-hidden rounded-card border border-gunmetal p-4">
           <Songket opacity={0.06} />
           <div className="relative flex items-center gap-3">
-            <Avatar initials={initials} size={40} gold />
+            <Avatar initials={initials} src={avatarUrl} size={40} gold />
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-pearl">{name}</p>
-              <p className="text-xs text-silver">{session?.kind === 'guest' ? 'Browsing as guest' : 'Member'}</p>
+              <p className="text-xs text-silver">{session?.kind === 'guest' ? 'Browsing as guest' : ROLE_LABEL[session?.user?.role ?? 'member']}</p>
             </div>
             <NavLink to="/settings/preferences" aria-label="Settings" className="text-silver hover:text-gold">
               <Settings className="size-4" />

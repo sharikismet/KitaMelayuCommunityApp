@@ -1,85 +1,121 @@
 /**
- * Authentication service boundary.
- *
- * The app talks only to this interface. A demo implementation backed by
- * localStorage is used until Supabase is connected; swap `authService`
- * for a Supabase-backed implementation (supabase.auth.*) without changing
- * any screen. Authorization is always enforced server-side via RLS.
+ * Authentication service — Supabase Auth.
+ * Screens use this module only; authorization is enforced server-side by RLS.
  */
-export type Role = 'member' | 'moderator' | 'admin'
+import type { User } from '@supabase/supabase-js'
+import { appUrl, friendlyError, supabase } from '@/lib/supabase'
 
-export type Session = {
-  kind: 'user' | 'guest'
-  user?: {
-    id: string
-    name: string
-    email: string
-    emailVerified: boolean
-    role: Role
+export type Role = 'member' | 'verified_rep' | 'moderator' | 'admin'
+
+export type SessionUser = {
+  id: string
+  name: string
+  email: string
+  emailVerified: boolean
+  roles: Role[]
+  /** Highest role, for display. */
+  role: Role
+}
+
+export type Session = { kind: 'user'; user: SessionUser } | { kind: 'guest'; user?: undefined }
+
+export class EmailNotConfirmedError extends Error {
+  constructor(public email: string) {
+    super('Please verify your email before signing in.')
   }
 }
 
-export interface AuthService {
-  getSession(): Session | null
-  signIn(email: string, password: string): Promise<Session>
-  signUp(name: string, email: string, password: string): Promise<Session>
-  continueAsGuest(): Session
-  verifyEmail(code: string): Promise<Session>
-  requestPasswordReset(email: string): Promise<void>
-  signOut(): Promise<void>
-  deleteAccount(): Promise<void>
+const RANK: Role[] = ['member', 'verified_rep', 'moderator', 'admin']
+const GUEST_KEY = 'km.guest'
+
+export async function loadRoles(userId: string): Promise<Role[]> {
+  const { data, error } = await supabase.from('user_roles').select('role').eq('user_id', userId)
+  if (error) return ['member']
+  const roles = (data ?? []).map((r) => r.role as Role)
+  return roles.length ? roles : ['member']
 }
 
-const KEY = 'km.session'
-const wait = (ms = 700) => new Promise((r) => setTimeout(r, ms))
-
-function persist(s: Session | null) {
-  if (s) localStorage.setItem(KEY, JSON.stringify(s))
-  else localStorage.removeItem(KEY)
-  return s
+export function toSessionUser(user: User, roles: Role[], name?: string): SessionUser {
+  const role = [...roles].sort((a, b) => RANK.indexOf(b) - RANK.indexOf(a))[0] ?? 'member'
+  return {
+    id: user.id,
+    email: user.email ?? '',
+    name: name ?? (user.user_metadata?.full_name as string | undefined) ?? 'Member',
+    emailVerified: !!user.email_confirmed_at,
+    roles,
+    role,
+  }
 }
 
-const demoAuth: AuthService = {
-  getSession() {
-    try {
-      const raw = localStorage.getItem(KEY)
-      return raw ? (JSON.parse(raw) as Session) : null
-    } catch {
-      return null
+export const authService = {
+  isGuest: () => localStorage.getItem(GUEST_KEY) === '1',
+
+  continueAsGuest(): Session {
+    localStorage.setItem(GUEST_KEY, '1')
+    return { kind: 'guest' }
+  },
+
+  clearGuest() {
+    localStorage.removeItem(GUEST_KEY)
+  },
+
+  async signIn(email: string, password: string) {
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) {
+      if (/email not confirmed/i.test(error.message)) throw new EmailNotConfirmedError(email)
+      throw friendlyError(error)
     }
+    authService.clearGuest()
   },
-  async signIn(email, password) {
-    await wait()
-    if (!email.includes('@') || password.length < 8) throw new Error('Incorrect email or password.')
-    return persist({
-      kind: 'user',
-      user: { id: 'demo-user', name: 'Rizwan Jainudeen', email, emailVerified: true, role: 'member' },
-    })!
+
+  /** Returns true when a session was created immediately (confirmation disabled). */
+  async signUp(name: string, email: string, password: string): Promise<boolean> {
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: { data: { full_name: name }, emailRedirectTo: appUrl() },
+    })
+    if (error) throw friendlyError(error)
+    // Supabase returns a user with no identities when the email is already registered.
+    if (data.user && data.user.identities?.length === 0) throw new Error('An account with this email already exists. Try signing in.')
+    authService.clearGuest()
+    return !!data.session
   },
-  async signUp(name, email) {
-    await wait()
-    return persist({ kind: 'user', user: { id: 'demo-user', name, email, emailVerified: false, role: 'member' } })!
+
+  async verifyEmail(email: string, token: string) {
+    if (!/^\d{6}$/.test(token)) throw new Error('Enter the 6-digit code from your email.')
+    const { error } = await supabase.auth.verifyOtp({ email, token, type: 'email' })
+    if (error) throw friendlyError(error)
   },
-  continueAsGuest() {
-    return persist({ kind: 'guest' })!
+
+  async resendVerification(email: string) {
+    const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: appUrl() } })
+    if (error) throw friendlyError(error)
   },
-  async verifyEmail(code) {
-    await wait()
-    if (!/^\d{6}$/.test(code)) throw new Error('Enter the 6-digit code from your email.')
-    const s = demoAuth.getSession()
-    if (!s?.user) throw new Error('Session expired. Please sign in again.')
-    return persist({ ...s, user: { ...s.user, emailVerified: true } })!
+
+  async requestPasswordReset(email: string) {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: appUrl({ flow: 'recovery' }) })
+    if (error) throw friendlyError(error)
   },
-  async requestPasswordReset() {
-    await wait()
+
+  async updatePassword(password: string) {
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) throw friendlyError(error)
   },
+
   async signOut() {
-    persist(null)
+    authService.clearGuest()
+    await supabase.auth.signOut()
   },
-  async deleteAccount() {
-    await wait(900)
-    persist(null)
+
+  /** Removes the member's files, then deletes the account via a server-side function. */
+  async deleteAccount(userId: string) {
+    for (const bucket of ['avatars', 'member-documents']) {
+      const { data } = await supabase.storage.from(bucket).list(userId, { limit: 1000 })
+      if (data?.length) await supabase.storage.from(bucket).remove(data.map((f) => `${userId}/${f.name}`))
+    }
+    const { error } = await supabase.rpc('delete_my_account')
+    if (error) throw friendlyError(error)
+    await supabase.auth.signOut({ scope: 'local' })
   },
 }
-
-export const authService: AuthService = demoAuth

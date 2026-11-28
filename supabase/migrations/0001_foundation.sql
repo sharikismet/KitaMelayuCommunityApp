@@ -2,7 +2,7 @@
 -- Private by default. Authorization is enforced here via Row Level Security,
 -- never only in the client. Run with the Supabase CLI: `supabase db push`.
 
-create extension if not exists "pgcrypto";
+-- gen_random_uuid() is built into PostgreSQL 13+; no extension required.
 
 -- ---------------------------------------------------------------- roles
 create type public.app_role as enum ('member', 'verified_rep', 'moderator', 'admin');
@@ -25,7 +25,7 @@ create table public.profiles (
 create table public.user_roles (
   user_id uuid not null references auth.users (id) on delete cascade,
   role public.app_role not null,
-  granted_by uuid references auth.users (id),
+  granted_by uuid references auth.users (id) on delete set null,
   granted_at timestamptz not null default now(),
   primary key (user_id, role)
 );
@@ -51,7 +51,7 @@ create table public.matrimony_profiles (
   is_visible boolean not null default false,
   hide_photos boolean not null default true,
   family_involvement boolean not null default false,
-  guardian_user_id uuid references auth.users (id),
+  guardian_user_id uuid references auth.users (id) on delete set null,
   allow_ancestor_check boolean not null default false,
   answers jsonb not null default '{}'::jsonb,
   preferences jsonb not null default '{}'::jsonb,
@@ -89,6 +89,12 @@ returns boolean language sql stable security definer set search_path = public as
   )
 $$;
 
+-- Used by the matrimony discovery policy (a policy may not query its own table).
+create or replace function public.has_active_matrimony_profile()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.matrimony_profiles where user_id = auth.uid() and deactivated_at is null)
+$$;
+
 -- ------------------------------------------------------------- messaging
 create table public.conversations (
   id uuid primary key default gen_random_uuid(),
@@ -112,7 +118,7 @@ create index on public.messages (conversation_id, created_at desc);
 -- --------------------------------------------------------------- janazah
 create table public.janazah_announcements (
   id uuid primary key default gen_random_uuid(),
-  submitted_by uuid not null references auth.users (id),
+  submitted_by uuid references auth.users (id) on delete set null,
   deceased_name text not null,
   photo_path text,
   photo_approved boolean not null default false,
@@ -124,7 +130,7 @@ create table public.janazah_announcements (
   district text not null,
   family_contact text not null,
   status public.review_status not null default 'pending',
-  reviewed_by uuid references auth.users (id),
+  reviewed_by uuid references auth.users (id) on delete set null,
   reviewed_at timestamptz,
   created_at timestamptz not null default now()
 );
@@ -135,7 +141,7 @@ create table public.associations (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   verified boolean not null default false,
-  owner_id uuid not null references auth.users (id)
+  owner_id uuid references auth.users (id) on delete set null
 );
 create table public.events (
   id uuid primary key default gen_random_uuid(),
@@ -152,7 +158,7 @@ create index on public.events (status, starts_at);
 create table public.event_rsvps (
   event_id uuid not null references public.events (id) on delete cascade,
   user_id uuid not null references auth.users (id) on delete cascade,
-  ticket_code text not null default encode(gen_random_bytes(12), 'hex'),
+  ticket_code text not null default replace(gen_random_uuid()::text, '-', ''),
   checked_in_at timestamptz,
   primary key (event_id, user_id)
 );
@@ -201,7 +207,7 @@ create table public.persons (
   death_year int,
   is_living boolean not null default true,
   ancestral_place text,
-  linked_user_id uuid references auth.users (id)
+  linked_user_id uuid references auth.users (id) on delete set null
 );
 create index on public.persons (tree_id);
 create index on public.persons (lower(surname));
@@ -219,7 +225,7 @@ create table public.tree_link_requests (
   id uuid primary key default gen_random_uuid(),
   from_person uuid not null references public.persons (id) on delete cascade,
   to_person uuid not null references public.persons (id) on delete cascade,
-  requested_by uuid not null references auth.users (id),
+  requested_by uuid references auth.users (id) on delete set null,
   approved_by_source boolean not null default false,
   approved_by_target boolean not null default false,
   created_at timestamptz not null default now()
@@ -233,7 +239,7 @@ $$;
 
 create table public.audit_logs (
   id bigint generated always as identity primary key,
-  actor_id uuid references auth.users (id),
+  actor_id uuid references auth.users (id) on delete set null,
   action text not null,
   target text,
   meta jsonb,
@@ -275,7 +281,7 @@ create policy "admins manage roles" on public.user_roles for all using (public.h
 create policy "matrimony owner" on public.matrimony_profiles for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "matrimony discoverable" on public.matrimony_profiles for select using (
   is_visible and deactivated_at is null
-  and exists (select 1 from public.matrimony_profiles me where me.user_id = auth.uid() and me.deactivated_at is null)
+  and public.has_active_matrimony_profile()
   and not exists (select 1 from public.blocks b where (b.blocker = user_id and b.blocked = auth.uid()) or (b.blocker = auth.uid() and b.blocked = user_id))
 );
 create policy "guardian view" on public.matrimony_profiles for select using (family_involvement and guardian_user_id = auth.uid());
@@ -355,12 +361,4 @@ create policy "link requests create" on public.tree_link_requests for insert wit
 
 create policy "audit staff only" on public.audit_logs for select using (public.has_role('admin'));
 
--- Create a profile row for every new auth user.
-create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer set search_path = public as $$
-begin
-  insert into public.profiles (id, full_name) values (new.id, coalesce(new.raw_user_meta_data ->> 'full_name', 'Member'));
-  insert into public.user_roles (user_id, role) values (new.id, 'member');
-  return new;
-end $$;
-create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
+-- New-user provisioning (profile, settings, member role) is defined in 0002.

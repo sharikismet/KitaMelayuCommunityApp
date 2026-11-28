@@ -4,7 +4,7 @@
 
 ## Status
 
-This build runs on **synthetic demonstration data**, and the UI labels it as demo content. Authentication uses a local demo service, so any email works with a password of 8 or more characters. Any 6 digits will pass email verification.
+Authentication, sessions, profiles, profile photos, privacy settings, roles and account deletion run on **Supabase**. Community feeds, matrimony introductions and messages still show **labelled demonstration content** until their modules are connected.
 
 ## Structure
 
@@ -22,11 +22,21 @@ supabase/migrations/   schema, indexes and Row Level Security policies
 
 Design tokens such as colours, fonts, radii, shadows and motion are defined in `src/index.css`. Dark mode is the default. Setting `data-theme="light"` on `<html>` turns on the ivory theme.
 
-## Connecting Supabase
+## Supabase setup (one-time)
 
-1. Run `supabase db push` to apply `supabase/migrations`.
-2. Copy `.env.example` to `.env` and fill in the **public** URL and anon key. Never ship the service-role key.
-3. Replace the demo implementations in `src/services/auth.ts` and `src/services/api.ts` with `supabase-js` calls. Screens will not need to change.
+The browser client (`src/lib/supabase.ts`) uses only the public anon key from `utils/supabase/info.tsx`. Every rule is enforced in Postgres through RLS, triggers and `SECURITY DEFINER` functions. No service-role key is used in the frontend.
+
+1. **Apply the migrations.** In Supabase Dashboard → SQL Editor, run `supabase/migrations/0001_foundation.sql` and then `0002_auth_profiles_storage.sql`, in that order. You can also use `supabase db push`.
+2. **Set the auth URLs.** In Authentication → URL Configuration, set the Site URL to your published app URL. Add the published URL and the Make preview URL to Redirect URLs. Email confirmation and password-reset links return to these URLs.
+3. **Optional: 6-digit codes.** By default, confirmation emails contain a link. To also allow codes, edit Authentication → Email Templates → "Confirm signup" and include `{{ .Token }}`.
+4. **Grant the first administrator.** Run this in the SQL editor:
+   `insert into public.user_roles (user_id, role) select id, 'admin' from auth.users where email = 'you@example.com';`
+   After that, admins manage roles through `select set_user_role('<user-id>', 'moderator', true);`. Every change is written to `audit_logs`.
+5. **Production email.** The built-in mailer is heavily rate-limited. Configure custom SMTP under Authentication → Emails before launch.
+
+### Database tests
+
+`pnpm test:db` runs both migrations in an in-process PostgreSQL (PGlite) with stubbed `auth` and `storage` schemas. It then checks RLS, role escalation, storage isolation, guest access and account deletion.
 
 ## Android (Capacitor)
 

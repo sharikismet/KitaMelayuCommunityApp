@@ -53,17 +53,17 @@ export function Verified({ className }: { className?: string }) {
   return <BadgeCheck aria-label="Verified" className={cn('size-4 shrink-0 text-gold', className)} strokeWidth={1.8} />
 }
 
-export function Avatar({ initials, size = 44, gold, className }: { initials: string; size?: number; gold?: boolean; className?: string }) {
+export function Avatar({ initials, src, size = 44, gold, className }: { initials: string; src?: string | null; size?: number; gold?: boolean; className?: string }) {
   return (
     <div
       className={cn(
-        'grid shrink-0 place-items-center rounded-full border bg-gradient-to-br from-graphite to-carbon font-brand text-gold',
+        'grid shrink-0 place-items-center overflow-hidden rounded-full border bg-gradient-to-br from-graphite to-carbon font-brand text-gold',
         gold ? 'border-gold/60' : 'border-gunmetal',
         className,
       )}
       style={{ width: size, height: size, fontSize: size * 0.34 }}
     >
-      {initials}
+      {src ? <img src={src} alt="" className="size-full rounded-full object-cover" /> : initials}
     </div>
   )
 }

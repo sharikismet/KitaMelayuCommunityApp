@@ -2,7 +2,7 @@ import { createHashRouter } from 'react-router'
 import { Root, RequireSession } from './Root'
 import { AppShell } from '@/components/layout/AppShell'
 import { Onboarding } from '@/screens/Onboarding'
-import { Login, Register, VerifyEmail, ForgotPassword } from '@/screens/auth/AuthScreens'
+import { Login, Register, VerifyEmail, ForgotPassword, ResetPassword } from '@/screens/auth/AuthScreens'
 import { Home } from '@/screens/home/Home'
 import { Explore, ModulePreview } from '@/screens/explore/Explore'
 import { Matches } from '@/screens/matches/Matches'
@@ -22,6 +22,7 @@ export const router = createHashRouter([
       { path: 'auth/register', Component: Register },
       { path: 'auth/verify', Component: VerifyEmail },
       { path: 'auth/forgot', Component: ForgotPassword },
+      { path: 'auth/reset', Component: ResetPassword },
       {
         Component: RequireSession,
         children: [

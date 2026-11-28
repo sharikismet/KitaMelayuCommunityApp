@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ChevronRight, GitFork, Globe, Heart, LayoutDashboard, LogOut, Moon, Pencil, Shield, Trash2, UserRound, Bookmark, HelpCircle, MapPin } from 'lucide-react'
-import { useApp } from '@/app/AppContext'
+import { ChevronRight, GitFork, Globe, Heart, LogOut, Moon, Pencil, Shield, Trash2, UserRound, Bookmark, HelpCircle, MapPin } from 'lucide-react'
+import { initialsOf, useApp } from '@/app/AppContext'
+import { profileService, type ProfileStats } from '@/services/profile'
 import { LOCALES } from '@/i18n/locales'
 import { Songket, GoldRule } from '@/components/brand/Songket'
 import { Page } from '@/components/layout/PageHeader'
@@ -35,12 +36,21 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function Profile() {
-  const { session, signOut, theme, locale } = useApp()
+  const { session, profile, avatarUrl, signOut, theme, locale } = useApp()
   const nav = useNavigate()
   const user = session?.user
   const guest = session?.kind === 'guest'
-  const initials = user ? user.name.split(' ').map((p) => p[0]).slice(0, 2).join('') : 'G'
+  const initials = initialsOf(user?.name)
   const ico = 'size-[1.1rem]'
+  const [stats, setStats] = useState<ProfileStats | null>(null)
+
+  useEffect(() => {
+    if (!user) return
+    profileService.stats(user.id).then(setStats).catch(() => setStats(null))
+  }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const since = profile ? new Date(profile.created_at).getFullYear() : null
+  const place = profile?.district
 
   const logout = async () => {
     await signOut()
@@ -55,13 +65,20 @@ export function Profile() {
         <Page className="relative flex flex-col items-center pb-8 pt-10 text-center lg:pt-14">
           <div className="relative">
             <span className="absolute -inset-2 rounded-full border border-gold/20" />
-            <Avatar initials={initials} size={96} gold />
+            <Avatar initials={initials} src={avatarUrl} size={96} gold />
           </div>
           <h1 className="mt-6 flex items-center gap-2 text-2xl font-semibold">
-            {user?.name ?? 'Guest'} {user && <Verified />}
+            {user?.name ?? 'Guest'} {user && user.role !== 'member' && <Verified />}
           </h1>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-silver">
-            {guest ? 'Browsing public content' : (<><MapPin className="size-3.5" /> Colombo · Member since 2025</>)}
+            {guest ? (
+              'Browsing public content'
+            ) : (
+              <>
+                {place && <MapPin className="size-3.5" />}
+                {[place, since && `Member since ${since}`].filter(Boolean).join(' · ') || user?.email}
+              </>
+            )}
           </p>
           {guest ? (
             <Button className="mt-6" onClick={logout}>
@@ -71,12 +88,12 @@ export function Profile() {
             <>
               <div className="mt-7 grid w-full max-w-sm grid-cols-3">
                 {[
-                  ['18', 'Posts'],
-                  ['6', 'Events'],
-                  ['42', 'Family'],
+                  [stats?.posts, 'Posts'],
+                  [stats?.events, 'Events'],
+                  [stats?.family, 'Trees'],
                 ].map(([n, l]) => (
                   <div key={l} className="border-r border-gunmetal last:border-0">
-                    <p className="font-display text-xl font-semibold">{n}</p>
+                    <p className="font-display text-xl font-semibold">{n ?? '–'}</p>
                     <p className="mt-0.5 text-[0.65rem] uppercase tracking-[0.18em] text-silver">{l}</p>
                   </div>
                 ))}
@@ -94,7 +111,7 @@ export function Profile() {
       <Page className="flex flex-col gap-8 py-8 pb-12">
         {!guest && (
           <Group title="Your spaces">
-            <Row icon={<UserRound className={ico} />} label="Community profile" to="/profile/edit" value="Public" />
+            <Row icon={<UserRound className={ico} />} label="Community profile" to="/profile/edit" value={profile?.is_public === false ? 'Hidden' : 'Members'} />
             <Row icon={<Heart className={ico} />} label="Matrimonial profile" to="/matches" value="Private" />
             <Row icon={<GitFork className={ico} />} label="Family tree" to="/module/family-tree" value="Private" />
             <Row icon={<Bookmark className={ico} />} label="Saved items" to="/module/groups" />
@@ -105,11 +122,6 @@ export function Profile() {
           <Row icon={<Globe className={ico} />} label="Language" to="/settings/preferences" value={LOCALES.find((l) => l.code === locale)?.label} />
           {!guest && <Row icon={<Shield className={ico} />} label="Privacy & visibility" to="/settings/privacy" />}
         </Group>
-        {user?.role === 'admin' || user?.role === 'moderator' ? (
-          <Group title="Administration">
-            <Row icon={<LayoutDashboard className={ico} />} label="Admin dashboard" to="/module/admin" />
-          </Group>
-        ) : null}
         <Group title="Support">
           <Row icon={<HelpCircle className={ico} />} label="Help & community guidelines" to="/module/sahabat" />
         </Group>
@@ -122,7 +134,7 @@ export function Profile() {
         <div className="pt-4 text-center">
           <GoldRule className="mx-auto max-w-[10rem]" />
           <p className="mt-4 font-brand text-xs tracking-[0.3em] text-silver">KITA MELAYU</p>
-          <p className="mt-1 text-[0.65rem] text-silver/70">Version 0.1 · Demonstration build</p>
+          <p className="mt-1 text-[0.65rem] text-silver/70">Version 0.2</p>
         </div>
       </Page>
     </div>
