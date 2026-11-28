@@ -17,6 +17,18 @@ import { MySubmissions } from '@/screens/janazah/MySubmissions'
 import { Moderation } from '@/screens/janazah/Moderation'
 import { JanazahAlerts } from '@/screens/janazah/Alerts'
 import { Notifications } from '@/screens/notifications/Notifications'
+import { EventsFeed } from '@/screens/events/EventsFeed'
+import { EventDetail } from '@/screens/events/EventDetail'
+import { EventForm } from '@/screens/events/EventForm'
+import { EventTicket } from '@/screens/events/EventTicket'
+import { EventManage } from '@/screens/events/EventManage'
+import { EventModeration } from '@/screens/events/EventModeration'
+import { MyEvents } from '@/screens/events/MyEvents'
+import { AssociationsDirectory } from '@/screens/associations/Directory'
+import { AssociationProfile } from '@/screens/associations/AssociationProfile'
+import { AssociationForm } from '@/screens/associations/AssociationForm'
+import { AssociationManage } from '@/screens/associations/AssociationManage'
+import { AssociationModeration } from '@/screens/associations/AssociationModeration'
 
 // Hash routing keeps deep links working inside Capacitor's file-based WebView.
 export const router = createHashRouter([
@@ -48,6 +60,20 @@ export const router = createHashRouter([
               { path: 'janazah/:id/edit', element: <JanazahForm mode="edit" /> },
               { path: 'janazah/:id/correct', element: <JanazahForm mode="correct" /> },
               { path: 'notifications', Component: Notifications },
+              { path: 'events', Component: EventsFeed },
+              { path: 'events/new', element: <EventForm mode="new" /> },
+              { path: 'events/mine', Component: MyEvents },
+              { path: 'events/moderation', Component: EventModeration },
+              { path: 'events/:id', Component: EventDetail },
+              { path: 'events/:id/edit', element: <EventForm mode="edit" /> },
+              { path: 'events/:id/ticket', Component: EventTicket },
+              { path: 'events/:id/manage', Component: EventManage },
+              { path: 'associations', Component: AssociationsDirectory },
+              { path: 'associations/new', element: <AssociationForm mode="new" /> },
+              { path: 'associations/moderation', Component: AssociationModeration },
+              { path: 'associations/:id', Component: AssociationProfile },
+              { path: 'associations/:id/edit', element: <AssociationForm mode="edit" /> },
+              { path: 'associations/:id/manage', Component: AssociationManage },
               { path: 'matches', Component: Matches },
               { path: 'messages', Component: Messages },
               { path: 'messages/:id', Component: Thread },

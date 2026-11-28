@@ -17,7 +17,6 @@ const latency = <T,>(data: T, ms = 650) => new Promise<T>((r) => setTimeout(() =
 export const api = {
   home: {
     announcements: () => latency(demo.announcements, 400),
-    events: () => latency(demo.events),
     feed: () => latency(demo.posts, 900),
     businesses: () => latency(demo.businesses),
     heritage: () => latency(demo.heritage),

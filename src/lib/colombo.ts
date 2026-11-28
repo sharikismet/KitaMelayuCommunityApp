@@ -57,3 +57,21 @@ export function relative(iso: string) {
   if (diff < 172800) return 'Yesterday'
   return new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: 'numeric', month: 'short' }).format(new Date(iso))
 }
+
+/** "Sat 14 Dec, 6:30 PM – 9:30 PM" (or across days), always in Sri Lanka time. */
+export function formatRange(start: string, end?: string | null) {
+  const s = fromIso(start)
+  const head = `${formatDate(start, 'short')}, ${formatTime(start)}`
+  if (!end) return head
+  const e = fromIso(end)
+  return e.date === s.date ? `${head} – ${formatTime(end)}` : `${head} – ${formatDate(end, 'short')}, ${formatTime(end)}`
+}
+
+/** Day and short month for date badges, in Colombo. */
+export function dayBadge(iso: string) {
+  const d = new Date(iso)
+  return {
+    day: new Intl.DateTimeFormat('en-GB', { timeZone: TZ, day: '2-digit' }).format(d),
+    month: new Intl.DateTimeFormat('en-GB', { timeZone: TZ, month: 'short' }).format(d).toUpperCase(),
+  }
+}

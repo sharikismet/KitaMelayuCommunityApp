@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Camera, Info, Trash2 } from 'lucide-react'
 import { useApp } from '@/app/AppContext'
@@ -11,8 +11,8 @@ import { Button } from '@/components/ui/Button'
 import { Field, TextArea } from '@/components/ui/Field'
 import { Card, EmptyState, ErrorState, Skeleton } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
-import { cn } from '@/lib/asset'
 import { canModerate, InnaLillah } from './shared'
+import { Check, Section, Segmented, Select } from '@/components/ui/FormBits'
 
 type Mode = 'new' | 'edit' | 'correct'
 
@@ -373,71 +373,6 @@ function JanazahFormInner({ mode }: { mode: Mode }) {
         </form>
       </Page>
     </>
-  )
-}
-
-function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
-  return (
-    <section>
-      <h2 className="text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-gold">{title}</h2>
-      {hint && <p className="mt-1 text-xs leading-relaxed text-silver">{hint}</p>}
-      <div className="mt-4 flex flex-col gap-5">{children}</div>
-    </section>
-  )
-}
-
-function Select({ label, value, onChange, options, error, placeholder }: { label: string; value: string; onChange: (v: string) => void; options: string[]; error?: string; placeholder: string }) {
-  return (
-    <div>
-      <label className="mb-2 block text-[0.72rem] font-medium uppercase tracking-[0.16em] text-silver">
-        {label}
-        <select
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className={cn('mt-2 h-[3.25rem] w-full rounded-2xl border bg-graphite px-4 text-[0.95rem] normal-case tracking-normal text-pearl outline-none focus:border-gold/60', error ? 'border-red-400/60' : 'border-gunmetal')}
-        >
-          <option value="">{placeholder}</option>
-          {options.map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
-      </label>
-      {error && <p className="mt-1.5 text-xs text-red-300 light:text-red-700">{error}</p>}
-    </div>
-  )
-}
-
-function Segmented({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
-  return (
-    <div role="radiogroup" aria-label={label}>
-      <p className="mb-2 text-[0.72rem] font-medium uppercase tracking-[0.16em] text-silver">{label}</p>
-      <div className="grid gap-1 rounded-2xl border border-gunmetal bg-graphite p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
-        {options.map(([v, l]) => (
-          <button
-            key={v}
-            type="button"
-            role="radio"
-            aria-checked={value === v}
-            onClick={() => onChange(v)}
-            className={cn('h-10 rounded-xl px-2 text-[0.78rem] font-medium transition-colors', value === v ? 'bg-carbon text-gold shadow-[inset_0_0_0_1px_rgb(201_170_115/0.4)]' : 'text-silver hover:text-pearl')}
-          >
-            {l}
-          </button>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function Check({ checked, onChange, error, children }: { checked: boolean; onChange: (v: boolean) => void; error?: string; children: ReactNode }) {
-  return (
-    <label className="mt-3 flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-silver">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1 size-4 shrink-0 accent-[var(--km-gold)]" />
-      <span>
-        {children}
-        {error && <span className="mt-1 block text-xs text-red-300 light:text-red-700">{error}</span>}
-      </span>
-    </label>
   )
 }
 

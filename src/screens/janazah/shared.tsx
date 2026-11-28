@@ -1,11 +1,7 @@
-import { useState, type ReactNode } from 'react'
 import { ShieldCheck } from 'lucide-react'
 import type { Session } from '@/services/auth'
 import type { ArrangementStatus, Janazah } from '@/services/janazah'
 import { formatDate, formatTime } from '@/lib/colombo'
-import { Button } from '@/components/ui/Button'
-import { TextArea } from '@/components/ui/Field'
-import { Sheet } from '@/components/ui/Sheet'
 import { cn } from '@/lib/asset'
 
 export const INNA_LILLAH = 'إِنَّا لِلَّٰهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ'
@@ -82,71 +78,4 @@ export function shareText(j: Janazah) {
 
 export const whatsappUrl = (j: Janazah) => `https://wa.me/?text=${encodeURIComponent(shareText(j))}`
 
-/** A sheet asking for a reason/note before a consequential action. */
-export function ReasonSheet({
-  open,
-  onClose,
-  title,
-  description,
-  label = 'Reason',
-  confirm,
-  tone = 'primary',
-  required = true,
-  onConfirm,
-  children,
-}: {
-  open: boolean
-  onClose: () => void
-  title: string
-  description?: string
-  label?: string
-  confirm: string
-  tone?: 'primary' | 'danger'
-  required?: boolean
-  onConfirm: (note: string) => Promise<void>
-  children?: ReactNode
-}) {
-  const [note, setNote] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string>()
-  const submit = async () => {
-    if (required && note.trim().length < 5) return setError('Please write at least a few words.')
-    setBusy(true)
-    setError(undefined)
-    try {
-      await onConfirm(note.trim())
-      setNote('')
-      onClose()
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <Sheet open={open} onClose={onClose} title={title}>
-      <div className="flex flex-col gap-5">
-        {description && <p className="text-sm leading-relaxed text-silver">{description}</p>}
-        {children}
-        <TextArea label={required ? label : `${label} (optional)`} value={note} onChange={setNote} rows={3} />
-        {error && <p role="alert" className="text-sm text-red-300 light:text-red-700">{error}</p>}
-        <Button variant={tone === 'danger' ? 'danger' : 'primary'} block loading={busy} onClick={submit}>
-          {confirm}
-        </Button>
-      </div>
-    </Sheet>
-  )
-}
-
-export function DetailRow({ icon, label, children, action }: { icon: ReactNode; label: string; children: ReactNode; action?: ReactNode }) {
-  return (
-    <div className="flex gap-4 px-5 py-4">
-      <span className="mt-0.5 text-gold">{icon}</span>
-      <div className="min-w-0 flex-1">
-        <p className="text-[0.64rem] font-semibold uppercase tracking-[0.2em] text-silver">{label}</p>
-        <div className="mt-1 text-[0.92rem] leading-relaxed text-pearl">{children}</div>
-      </div>
-      {action}
-    </div>
-  )
-}
+export { DetailRow, ReasonSheet } from '@/components/ui/FormBits'

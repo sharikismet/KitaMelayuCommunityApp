@@ -8,17 +8,6 @@ import type { MatrimonyAnswers } from '@/lib/compatibility'
 export const DISTRICTS = ['Colombo', 'Kandy', 'Hambantota', 'Gampaha', 'Kurunegala', 'Badulla', 'Trincomalee'] as const
 
 export type Announcement = { id: string; eyebrow: string; title: string; body: string; cta: string }
-export type CommunityEvent = {
-  id: string
-  title: string
-  category: string
-  date: string
-  day: string
-  month: string
-  venue: string
-  organizer: string
-  attending: number
-}
 export type Post = {
   id: string
   author: string
@@ -57,12 +46,6 @@ export const announcements: Announcement[] = [
     body: 'A week of songket, music and remembrance across Colombo and Hambantota.',
     cta: 'View programme',
   },
-]
-
-export const events: CommunityEvent[] = [
-  { id: 'e1', title: 'Annual Malay Cultural Evening', category: 'Culture', date: 'Sat, 14 Dec · 6:30 PM', day: '14', month: 'DEC', venue: 'BMICH, Colombo', organizer: 'Sri Lanka Malay Confederation', attending: 412 },
-  { id: 'e2', title: 'Inter-Association Rugby Sevens', category: 'Sports', date: 'Sun, 22 Dec · 9:00 AM', day: '22', month: 'DEC', venue: 'Havelock Park', organizer: 'Malay Sports Club', attending: 238 },
-  { id: 'e3', title: 'Bahasa Melayu Weekend Circle', category: 'Learning', date: 'Sat, 4 Jan · 10:00 AM', day: '04', month: 'JAN', venue: 'Kompannaveediya', organizer: 'Bahasa Initiative', attending: 64 },
 ]
 
 export const posts: Post[] = [

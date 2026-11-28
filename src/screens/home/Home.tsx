@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Bell, Bookmark, ChevronRight, Clock, Heart, MapPin, MessageSquare, ShieldCheck, Star, Users } from 'lucide-react'
+import { Bell, Bookmark, ChevronRight, Clock, Heart, MapPin, MessageSquare, ShieldCheck, Star } from 'lucide-react'
 import { initialsOf, useApp } from '@/app/AppContext'
 import { api } from '@/services/api'
 import { useAsync } from '@/hooks/useAsync'
@@ -9,6 +9,11 @@ import { useNotifications } from '@/app/Notifications'
 import { janazahService } from '@/services/janazah'
 import { formatDate } from '@/lib/colombo'
 import { InnaLillah, prayerLine } from '@/screens/janazah/shared'
+import { eventService } from '@/services/events'
+import { associationService } from '@/services/associations'
+import { useMedia } from '@/hooks/useMedia'
+import { EventCard } from '@/screens/events/shared'
+import { AssocLogo } from '@/screens/associations/shared'
 import type { Post } from '@/data/demo'
 import { Songket } from '@/components/brand/Songket'
 import { Logo } from '@/components/brand/Logo'
@@ -87,6 +92,7 @@ export function Home() {
         <ForeverCard />
         <JanazahSection />
         <EventsSection />
+        <AssociationsSection />
         <FeedSection />
         <BusinessesSection />
         <HeritageSection />
@@ -110,7 +116,7 @@ function AnnouncementBanner() {
             <Eyebrow>{a.eyebrow}</Eyebrow>
             <h2 className="mt-3 font-brand text-xl leading-snug tracking-wide text-pearl">{a.title}</h2>
             <p className="mt-2 text-sm leading-relaxed text-silver">{a.body}</p>
-            <Link to="/module/events" className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-gold">
+            <Link to="/events" className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-gold">
               {a.cta} <ChevronRight className="size-4" />
             </Link>
           </div>
@@ -204,32 +210,51 @@ function JanazahSection() {
 
 function EventsSection() {
   const { t } = useApp()
-  const { data, loading } = useAsync(api.home.events)
+  const { data, loading, error, reload } = useAsync(() => eventService.upcoming(6))
+  const covers = useMedia((data ?? []).map((e) => e.cover_path))
   return (
     <section>
-      <SectionHeader title={t('home.events')} to="/module/events" className="px-5 lg:px-10" />
-      <div className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-1 lg:px-10">
-        {loading && [0, 1].map((i) => <Skeleton key={i} className="h-48 w-72 shrink-0 rounded-card" />)}
-        {data?.map((e) => (
-          <Link key={e.id} to="/module/events" className="w-72 shrink-0 snap-start">
-            <Card className="h-full p-5 transition-colors duration-300 hover:border-gold/40">
-              <div className="flex items-start justify-between">
-                <div className="flex size-14 flex-col items-center justify-center rounded-2xl border hairline-gold">
-                  <span className="font-display text-lg font-semibold leading-none text-pearl">{e.day}</span>
-                  <span className="mt-1 text-[0.58rem] font-semibold tracking-[0.18em] text-gold">{e.month}</span>
-                </div>
-                <span className="rounded-pill border border-gunmetal px-3 py-1 text-[0.65rem] uppercase tracking-[0.14em] text-silver">{e.category}</span>
-              </div>
-              <h3 className="mt-5 text-[1rem] font-semibold leading-snug text-pearl">{e.title}</h3>
-              <p className="mt-1.5 flex items-center gap-1.5 text-xs text-silver">
-                <MapPin className="size-3" /> {e.venue}
+      <SectionHeader title={t('home.events')} to="/events" className="px-5 lg:px-10" />
+      {error ? (
+        <div className="px-5 lg:px-10">
+          <ErrorState message={error.message} onRetry={reload} />
+        </div>
+      ) : data && data.length === 0 ? (
+        <div className="px-5 lg:px-10">
+          <Card className="px-5 py-8 text-center">
+            <p className="text-sm text-pearl">No upcoming events yet</p>
+            <p className="mt-1 text-xs leading-relaxed text-silver">Events from verified associations will appear here once published.</p>
+            <Link to="/associations" className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-gold">
+              Explore associations <ChevronRight className="size-3.5" />
+            </Link>
+          </Card>
+        </div>
+      ) : (
+        <div className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-1 lg:px-10">
+          {loading && [0, 1].map((i) => <Skeleton key={i} className="h-72 w-72 shrink-0 rounded-card" />)}
+          {data?.map((e) => <EventCard key={e.id} e={e} cover={covers[e.cover_path ?? '']} className="w-72 shrink-0 snap-start" />)}
+        </div>
+      )}
+    </section>
+  )
+}
+
+function AssociationsSection() {
+  const { data } = useAsync(() => associationService.featured(8))
+  const logos = useMedia((data ?? []).map((a) => a.logo_path))
+  if (!data?.length) return null
+  return (
+    <section>
+      <SectionHeader title="Verified associations" to="/associations" className="px-5 lg:px-10" />
+      <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto px-5 lg:px-10">
+        {data.map((a) => (
+          <Link key={a.id} to={`/associations/${a.id}`} className="w-44 shrink-0 snap-start">
+            <Card className="h-full p-4 transition-colors hover:border-gold/40">
+              <AssocLogo a={a} url={logos[a.logo_path ?? '']} size={48} />
+              <p className="mt-3 flex items-center gap-1 text-sm font-medium">
+                <span className="line-clamp-2">{a.name}</span>
               </p>
-              <div className="mt-5 flex items-center justify-between border-t border-gunmetal pt-4 text-xs text-silver">
-                <span>{e.date}</span>
-                <span className="flex items-center gap-1 text-gold">
-                  <Users className="size-3.5" /> {e.attending}
-                </span>
-              </div>
+              <p className="mt-1 text-[0.7rem] text-silver">{[a.district, `${a.follower_count} followers`].filter(Boolean).join(' · ')}</p>
             </Card>
           </Link>
         ))}

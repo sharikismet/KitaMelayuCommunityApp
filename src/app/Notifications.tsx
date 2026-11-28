@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { useApp } from './AppContext'
 import { supabase } from '@/lib/supabase'
 import { notificationService } from '@/services/notifications'
+import { eventService } from '@/services/events'
 
 type Ctx = { unread: number; refresh: () => Promise<void>; version: number }
 const NotificationsCtx = createContext<Ctx>({ unread: 0, refresh: async () => {}, version: 0 })
@@ -21,6 +22,12 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void refresh()
     if (!userId) return
+    // Fallback reminder trigger (idempotent server function) when pg_cron is not enabled.
+    const last = Number(localStorage.getItem('km.reminders') ?? 0)
+    if (Date.now() - last > 15 * 60 * 1000) {
+      localStorage.setItem('km.reminders', String(Date.now()))
+      void eventService.nudgeReminders().catch(() => {})
+    }
     const channel = supabase
       .channel(`notifications:${userId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, () => {

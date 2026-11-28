@@ -8,12 +8,13 @@
     "build": "vite build",
     "preview": "vite preview",
     "format": "oxfmt",
-    "test:db": "node supabase/tests/rls.test.mjs && node supabase/tests/janazah.test.mjs",
+    "test:db": "node supabase/tests/rls.test.mjs && node supabase/tests/janazah.test.mjs && node supabase/tests/events.test.mjs",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
     "lucide-react": "^1.83.0",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router": "^8.5.3"
