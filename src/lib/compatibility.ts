@@ -41,12 +41,13 @@ export type CompatibilityResult = {
   score: number
   categories: { key: CategoryKey; score: number | null }[]
   highlights: string[]
+  coverage: number
 }
 
 const ordinal = (a: number, b: number, range: number) => 1 - Math.abs(a - b) / range
 const jaccard = (a: string[], b: string[]) => {
   const A = new Set(a)
-  const inter = b.filter((x) => A.has(x)).length
+  const inter = [...new Set(b)].filter((x) => A.has(x)).length
   const union = new Set([...a, ...b]).size
   return union ? inter / union : 0
 }
@@ -103,5 +104,5 @@ export function computeCompatibility(a: MatrimonyAnswers, b: MatrimonyAnswers): 
   const sharedInterests = (a.interests ?? []).filter((v) => b.interests?.includes(v))
   if (sharedInterests.length) highlights.push(`Shared interest in ${sharedInterests.slice(0, 2).join(' and ').toLowerCase()}`)
 
-  return { score: weight ? Math.round((total / weight) * 100) : 0, categories, highlights }
+  return { score: weight ? Math.round((total / weight) * 100) : 0, categories, highlights, coverage: Math.round(weight * 100) }
 }
