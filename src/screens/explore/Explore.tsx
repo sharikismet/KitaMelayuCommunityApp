@@ -1,0 +1,96 @@
+import { useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { ChevronRight, Search, Sparkles } from 'lucide-react'
+import { MODULES } from '@/data/modules'
+import { Page, PageHeader } from '@/components/layout/PageHeader'
+import { Songket } from '@/components/brand/Songket'
+import { Button } from '@/components/ui/Button'
+import { Card, Chip, EmptyState, Eyebrow } from '@/components/ui/primitives'
+import { NotFound } from '@/screens/NotFound'
+
+const GROUPS = ['All', 'Community', 'Heritage', 'Life', 'Services'] as const
+
+export function Explore() {
+  const [q, setQ] = useState('')
+  const [group, setGroup] = useState<(typeof GROUPS)[number]>('All')
+  const list = useMemo(
+    () =>
+      MODULES.filter((m) => (group === 'All' || m.group === group) && (m.title + m.description).toLowerCase().includes(q.trim().toLowerCase())),
+    [q, group],
+  )
+
+  return (
+    <div className="pt-safe">
+      <Page className="pt-8 lg:pt-12">
+        <Eyebrow>Explore</Eyebrow>
+        <h1 className="mt-2 text-[1.85rem] font-semibold">Everything Kita</h1>
+        <label className="mt-6 flex h-[3.25rem] items-center gap-3 rounded-2xl border border-gunmetal bg-carbon px-4 focus-within:border-gold/50">
+          <Search className="size-4 text-silver" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search services, heritage, people…" className="w-full bg-transparent text-[0.95rem] outline-none placeholder:text-silver/70" aria-label="Search" />
+        </label>
+        <div className="no-scrollbar -mx-5 mt-5 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:px-0">
+          {GROUPS.map((g) => (
+            <Chip key={g} active={g === group} onClick={() => setGroup(g)}>
+              {g}
+            </Chip>
+          ))}
+        </div>
+
+        <div className="mt-7 grid gap-3 pb-10 sm:grid-cols-2">
+          {list.map(({ slug, title, description, icon: Icon }) => (
+            <Link key={slug} to={slug === 'matrimony' ? '/matches' : `/module/${slug}`} className="group">
+              <Card className="flex h-full items-center gap-4 p-4 transition-all duration-300 hover:border-gold/40 active:scale-[0.99]">
+                <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-gunmetal bg-obsidian">
+                  <Icon className="size-5 text-gold" strokeWidth={1.4} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[0.92rem] font-medium text-pearl">{title}</p>
+                  <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-silver">{description}</p>
+                </div>
+                <ChevronRight className="size-4 shrink-0 text-silver transition-transform group-hover:translate-x-0.5 group-hover:text-gold" />
+              </Card>
+            </Link>
+          ))}
+          {list.length === 0 && (
+            <div className="sm:col-span-2">
+              <EmptyState icon={<Search className="size-5" strokeWidth={1.5} />} title="No results" body={`Nothing matches “${q}”. Try a different word.`} />
+            </div>
+          )}
+        </div>
+      </Page>
+    </div>
+  )
+}
+
+/** Placeholder for modules scheduled for the next incremental releases. */
+export function ModulePreview() {
+  const { slug } = useParams()
+  const mod = MODULES.find((m) => m.slug === slug)
+  if (!mod) return <NotFound />
+  const Icon = mod.icon
+  return (
+    <>
+      <PageHeader title={mod.title} />
+      <Page className="py-10">
+        <Card gold className="px-7 py-12 text-center">
+          <Songket opacity={0.05} />
+          <div className="relative">
+            <div className="mx-auto grid size-20 place-items-center rounded-full border hairline-gold">
+              <Icon className="size-8 text-gold" strokeWidth={1.2} />
+            </div>
+            <h2 className="mt-7 font-brand text-2xl tracking-wide">{mod.title}</h2>
+            <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-silver">{mod.description}</p>
+            <p className="mx-auto mt-8 inline-flex items-center gap-2 rounded-pill border border-gunmetal px-4 py-2 text-xs text-silver">
+              <Sparkles className="size-3.5 text-gold" /> Arriving in an upcoming release
+            </p>
+            <div className="mt-8">
+              <Link to="/explore">
+                <Button variant="outline">Back to Explore</Button>
+              </Link>
+            </div>
+          </div>
+        </Card>
+      </Page>
+    </>
+  )
+}

@@ -1,0 +1,11 @@
+{
+  "description": "A premium community app for Sri Lankan Malays to connect, discover events and businesses, preserve heritage, share announcements, and explore trusted matrimonial matches.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  },
+  "title": "Kita Melayu"
+}

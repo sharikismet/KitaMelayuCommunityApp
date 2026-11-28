@@ -1,0 +1,42 @@
+import {
+  Bot,
+  Briefcase,
+  BookOpen,
+  CalendarDays,
+  ChefHat,
+  GitFork,
+  HandHeart,
+  Landmark,
+  Languages,
+  MoonStar,
+  Store,
+  Trophy,
+  Users,
+  Building2,
+  Heart,
+  type LucideIcon,
+} from 'lucide-react'
+
+export type ModuleDef = { slug: string; title: string; short: string; description: string; icon: LucideIcon; group: 'Community' | 'Heritage' | 'Life' | 'Services' }
+
+export const MODULES: ModuleDef[] = [
+  { slug: 'janazah', title: 'Janazah announcements', short: 'Janazah', description: 'Verified funeral notices by district, with prayer times and condolences.', icon: MoonStar, group: 'Community' },
+  { slug: 'events', title: 'Events', short: 'Events', description: 'Cultural evenings, tournaments and gatherings with RSVP and tickets.', icon: CalendarDays, group: 'Community' },
+  { slug: 'groups', title: 'Community groups', short: 'Groups', description: 'Conversations among associations, alumni and families.', icon: Users, group: 'Community' },
+  { slug: 'associations', title: 'Association directory', short: 'Associations', description: 'Malay associations, clubs and their leadership.', icon: Building2, group: 'Community' },
+  { slug: 'family-tree', title: 'Ancestry & family tree', short: 'Family tree', description: 'Build your genealogy privately and invite relatives to collaborate.', icon: GitFork, group: 'Heritage' },
+  { slug: 'heritage', title: 'Cultural heritage archive', short: 'Heritage', description: 'Photographs, documents and oral histories of our community.', icon: Landmark, group: 'Heritage' },
+  { slug: 'language', title: 'Sri Lankan Malay language', short: 'Language', description: 'Daily lessons, phrases and pronunciation from native speakers.', icon: Languages, group: 'Heritage' },
+  { slug: 'recipes', title: 'Traditional recipes', short: 'Recipes', description: 'Watalappan, nasi goreng, dodol and family recipes.', icon: ChefHat, group: 'Heritage' },
+  { slug: 'matrimony', title: 'Matrimony', short: 'Matrimony', description: 'Marriage-oriented introductions with family involvement.', icon: Heart, group: 'Life' },
+  { slug: 'jobs', title: 'Jobs & careers', short: 'Jobs', description: 'Opportunities posted by community employers and mentors.', icon: Briefcase, group: 'Life' },
+  { slug: 'sports', title: 'Sports & tournaments', short: 'Sports', description: 'Rugby, cricket and hockey fixtures, teams and results.', icon: Trophy, group: 'Life' },
+  { slug: 'businesses', title: 'Business directory', short: 'Businesses', description: 'Malay-owned businesses, verified by the community.', icon: Store, group: 'Services' },
+  { slug: 'mosques', title: 'Mosque directory', short: 'Mosques', description: 'Mosques, prayer times and directions across the island.', icon: BookOpen, group: 'Services' },
+  { slug: 'assistance', title: 'Assistance & fundraising', short: 'Assistance', description: 'Verified appeals and community welfare programmes.', icon: HandHeart, group: 'Services' },
+  { slug: 'sahabat', title: 'Sahabat AI', short: 'Sahabat AI', description: 'Your community assistant for questions, guidance and discovery.', icon: Bot, group: 'Services' },
+]
+
+export const QUICK_ACCESS = ['janazah', 'events', 'businesses', 'family-tree', 'mosques', 'jobs', 'heritage', 'sahabat'].map(
+  (s) => MODULES.find((m) => m.slug === s)!,
+)

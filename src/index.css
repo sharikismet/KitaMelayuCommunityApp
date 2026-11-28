@@ -1,0 +1,174 @@
+@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cinzel:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+/* ------------------------------------------------------------------
+   Kita Melayu design tokens
+   Dark (default): obsidian + champagne gold
+   Light (optional): ivory + gold
+------------------------------------------------------------------- */
+@custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
+
+:root {
+  --km-obsidian: #080808;
+  --km-carbon: #121212;
+  --km-graphite: #1c1c1e;
+  --km-gold: #c9aa73;
+  --km-platinum: #e3c99a;
+  --km-pearl: #f5f5f5;
+  --km-silver: #969696;
+  --km-gunmetal: #292929;
+  --km-on-gold: #080808;
+  --km-glass: rgb(18 18 18 / 0.72);
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --km-obsidian: #faf7f0;
+  --km-carbon: #ffffff;
+  --km-graphite: #f2ede3;
+  --km-gold: #a4813f;
+  --km-platinum: #c9aa73;
+  --km-pearl: #1a1712;
+  --km-silver: #6f685c;
+  --km-gunmetal: #e6ddcc;
+  --km-on-gold: #ffffff;
+  --km-glass: rgb(255 255 255 / 0.78);
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-obsidian: var(--km-obsidian);
+  --color-carbon: var(--km-carbon);
+  --color-graphite: var(--km-graphite);
+  --color-gold: var(--km-gold);
+  --color-platinum: var(--km-platinum);
+  --color-pearl: var(--km-pearl);
+  --color-silver: var(--km-silver);
+  --color-gunmetal: var(--km-gunmetal);
+  --color-on-gold: var(--km-on-gold);
+  --color-glass: var(--km-glass);
+
+  --font-brand: 'Cinzel', 'Times New Roman', serif;
+  --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-arabic: 'Amiri', serif;
+
+  --radius-card: 1.25rem;
+  --radius-sheet: 1.75rem;
+  --radius-pill: 999px;
+
+  --shadow-lux: 0 24px 48px -24px rgb(0 0 0 / 0.75);
+  --shadow-gold: 0 0 0 1px rgb(201 170 115 / 0.22), 0 18px 40px -22px rgb(201 170 115 / 0.35);
+
+  --ease-lux: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-page: page-in 520ms var(--ease-lux) both;
+  --animate-fade-up: fade-up 700ms var(--ease-lux) both;
+  --animate-fade: fade 600ms ease both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+  --animate-sheet: sheet-in 420ms var(--ease-lux) both;
+
+  @keyframes page-in {
+    from { opacity: 0; transform: translate3d(0, 12px, 0); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fade-up {
+    from { opacity: 0; transform: translate3d(0, 18px, 0); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes shimmer {
+    from { background-position: -200% 0; }
+    to { background-position: 200% 0; }
+  }
+  @keyframes sheet-in {
+    from { transform: translate3d(0, 100%, 0); }
+    to { transform: none; }
+  }
+}
+
+@utility pt-safe {
+  padding-top: max(env(safe-area-inset-top), 0px);
+}
+@utility pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0px);
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+@utility text-gold-gradient {
+  background: linear-gradient(120deg, var(--km-platinum), var(--km-gold) 55%, var(--km-platinum));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@utility hairline-gold {
+  border-color: color-mix(in oklab, var(--km-gold) 22%, transparent);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+  body {
+    background: var(--km-obsidian);
+    color: var(--km-pearl);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+    transition: background-color 400ms ease, color 400ms ease;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--km-gold) 40%, transparent);
+  }
+  :focus-visible {
+    outline: 1.5px solid var(--km-gold);
+    outline-offset: 2px;
+  }
+  button {
+    cursor: pointer;
+  }
+}
+
+.logo-draw path,
+.logo-draw line,
+.logo-draw polyline {
+  stroke-dasharray: 200;
+  stroke-dashoffset: 200;
+  animation: logo-draw 1.6s var(--ease-lux) forwards;
+}
+.logo-draw .logo-frame {
+  animation-delay: 0.1s;
+}
+.logo-draw .logo-mark {
+  animation-delay: 0.55s;
+}
+@keyframes logo-draw {
+  to { stroke-dashoffset: 0; }
+}
+.logo-glow {
+  animation: logo-glow 2.4s ease-in-out infinite;
+}
+@keyframes logo-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 rgb(201 170 115 / 0)); }
+  50% { filter: drop-shadow(0 0 18px rgb(201 170 115 / 0.35)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

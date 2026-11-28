@@ -1,0 +1,100 @@
+import { NavLink, Outlet, useLocation } from 'react-router'
+import { CloudOff, Settings } from 'lucide-react'
+import { useApp } from '@/app/AppContext'
+import { Logo, Wordmark } from '@/components/brand/Logo'
+import { Songket } from '@/components/brand/Songket'
+import { Avatar } from '@/components/ui/primitives'
+import { useOnline } from '@/hooks/useOnline'
+import { cn } from '@/lib/asset'
+import { NAV } from './nav'
+
+export function AppShell() {
+  const { t, session } = useApp()
+  const location = useLocation()
+  const online = useOnline()
+  const name = session?.user?.name ?? 'Guest'
+  const initials = session?.user ? name.split(' ').map((p) => p[0]).slice(0, 2).join('') : 'G'
+  // Detail routes hide the tab bar for an immersive, native feel.
+  const immersive = /^\/messages\/.+/.test(location.pathname)
+
+  return (
+    <div className="min-h-dvh bg-obsidian lg:flex">
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col border-r border-gunmetal bg-carbon/60 px-6 py-8 lg:flex">
+        <div className="relative mb-12 flex items-center gap-3">
+          <Logo size={40} />
+          <Wordmark />
+        </div>
+        <nav className="flex flex-col gap-1" aria-label="Primary">
+          {NAV.map(({ to, key, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === '/'}
+              className={({ isActive }) =>
+                cn(
+                  'group relative flex h-12 items-center gap-4 rounded-2xl px-4 text-[0.9rem] font-medium transition-all duration-300',
+                  isActive ? 'bg-gold/[0.07] text-gold' : 'text-silver hover:bg-pearl/[0.03] hover:text-pearl',
+                )
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span className={cn('absolute left-0 h-5 w-[2px] rounded-full bg-gold transition-opacity', isActive ? 'opacity-100' : 'opacity-0')} />
+                  <Icon className="size-[1.15rem]" strokeWidth={isActive ? 1.9 : 1.5} />
+                  <span className="font-display">{t(key)}</span>
+                </>
+              )}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="relative mt-auto overflow-hidden rounded-card border border-gunmetal p-4">
+          <Songket opacity={0.06} />
+          <div className="relative flex items-center gap-3">
+            <Avatar initials={initials} size={40} gold />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-pearl">{name}</p>
+              <p className="text-xs text-silver">{session?.kind === 'guest' ? 'Browsing as guest' : 'Member'}</p>
+            </div>
+            <NavLink to="/settings/preferences" aria-label="Settings" className="text-silver hover:text-gold">
+              <Settings className="size-4" />
+            </NavLink>
+          </div>
+        </div>
+      </aside>
+
+      <main className={cn('relative min-w-0 flex-1', !immersive && 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0')}>
+        {!online && (
+          <div className="sticky top-0 z-40 flex items-center justify-center gap-2 bg-graphite py-2 pt-safe text-xs text-silver">
+            <CloudOff className="size-3.5 text-gold" /> Offline — showing saved content
+          </div>
+        )}
+        <div key={location.pathname} className="animate-page">
+          <Outlet />
+        </div>
+      </main>
+
+      {/* Mobile / tablet bottom navigation */}
+      {!immersive && (
+        <nav
+          aria-label="Primary"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-gunmetal/80 bg-glass pb-safe backdrop-blur-2xl lg:hidden"
+        >
+          <div className="mx-auto flex h-[4.25rem] max-w-xl items-stretch justify-around px-2">
+            {NAV.map(({ to, key, icon: Icon }) => (
+              <NavLink key={to} to={to} end={to === '/'} className="relative flex flex-1 flex-col items-center justify-center gap-1">
+                {({ isActive }) => (
+                  <>
+                    <span className={cn('absolute top-0 h-[2px] w-6 rounded-full bg-gold transition-all duration-500 ease-lux', isActive ? 'opacity-100' : 'w-0 opacity-0')} />
+                    <Icon className={cn('size-[1.3rem] transition-colors duration-300', isActive ? 'text-gold' : 'text-silver')} strokeWidth={isActive ? 1.9 : 1.5} />
+                    <span className={cn('text-[0.62rem] font-medium tracking-wide transition-colors duration-300', isActive ? 'text-gold' : 'text-silver')}>{t(key)}</span>
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </div>
+        </nav>
+      )}
+    </div>
+  )
+}

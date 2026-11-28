@@ -1,0 +1,13 @@
+{
+  "name": "Kita Melayu",
+  "short_name": "Kita Melayu",
+  "description": "Uniting all Sri Lankan Malays",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#080808",
+  "theme_color": "#080808",
+  "icons": [
+    { "src": "favicon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
