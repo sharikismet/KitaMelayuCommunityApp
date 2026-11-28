@@ -31,7 +31,7 @@ type PgError = { code?: string; message?: string; status?: number } | null | und
 export function friendlyError(error: PgError, fallback = 'Something went wrong. Please try again.'): Error {
   if (!error) return new Error(fallback)
   const msg = error.message ?? ''
-  if (error.code === 'PGRST205' || error.code === 'PGRST202' || error.code === '42P01' || /schema cache/i.test(msg))
+  if (error.code === 'PGRST205' || error.code === 'PGRST202' || error.code === 'PGRST204' || error.code === '42703' || error.code === '42P01' || /schema cache/i.test(msg))
     return new Error('The community database is not set up yet. An administrator needs to apply the Supabase migrations.')
   if (error.code === '42501' || /row-level security|permission denied/i.test(msg)) return new Error('You do not have permission to do that.')
   if (/invalid login credentials/i.test(msg)) return new Error('Incorrect email or password.')

@@ -17,10 +17,10 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-export type ModuleDef = { slug: string; title: string; short: string; description: string; icon: LucideIcon; group: 'Community' | 'Heritage' | 'Life' | 'Services' }
+export type ModuleDef = { slug: string; title: string; short: string; description: string; icon: LucideIcon; group: 'Community' | 'Heritage' | 'Life' | 'Services'; path?: string }
 
 export const MODULES: ModuleDef[] = [
-  { slug: 'janazah', title: 'Janazah announcements', short: 'Janazah', description: 'Verified funeral notices by district, with prayer times and condolences.', icon: MoonStar, group: 'Community' },
+  { slug: 'janazah', title: 'Janazah announcements', short: 'Janazah', description: 'Verified funeral notices by district, with prayer times and condolences.', icon: MoonStar, group: 'Community', path: '/janazah' },
   { slug: 'events', title: 'Events', short: 'Events', description: 'Cultural evenings, tournaments and gatherings with RSVP and tickets.', icon: CalendarDays, group: 'Community' },
   { slug: 'groups', title: 'Community groups', short: 'Groups', description: 'Conversations among associations, alumni and families.', icon: Users, group: 'Community' },
   { slug: 'associations', title: 'Association directory', short: 'Associations', description: 'Malay associations, clubs and their leadership.', icon: Building2, group: 'Community' },
@@ -40,3 +40,6 @@ export const MODULES: ModuleDef[] = [
 export const QUICK_ACCESS = ['janazah', 'events', 'businesses', 'family-tree', 'mosques', 'jobs', 'heritage', 'sahabat'].map(
   (s) => MODULES.find((m) => m.slug === s)!,
 )
+
+/** Route for a module: its own screens when built, otherwise the module preview. */
+export const moduleHref = (m: ModuleDef) => m.path ?? (m.slug === 'matrimony' ? '/matches' : `/module/${m.slug}`)

@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "format": "oxfmt",
-    "test:db": "node supabase/tests/rls.test.mjs",
+    "test:db": "node supabase/tests/rls.test.mjs && node supabase/tests/janazah.test.mjs",
     "typecheck": "tsc --noEmit -p ."
   },
   "dependencies": {

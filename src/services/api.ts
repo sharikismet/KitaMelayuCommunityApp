@@ -4,7 +4,7 @@
  * Screens call these functions only. While no backend is connected they
  * resolve synthetic demo data with realistic latency. When Supabase is
  * connected each function becomes a typed query, e.g.
- *   supabase.from('janazah_announcements').select('*').eq('status','published')
+ *   supabase.from('events').select('*').eq('status','approved')
  * Row Level Security on the server decides what each user may read.
  */
 import * as demo from '@/data/demo'
@@ -17,7 +17,6 @@ const latency = <T,>(data: T, ms = 650) => new Promise<T>((r) => setTimeout(() =
 export const api = {
   home: {
     announcements: () => latency(demo.announcements, 400),
-    janazah: () => latency(demo.janazah.slice(0, 2)),
     events: () => latency(demo.events),
     feed: () => latency(demo.posts, 900),
     businesses: () => latency(demo.businesses),

@@ -8,16 +8,6 @@ import type { MatrimonyAnswers } from '@/lib/compatibility'
 export const DISTRICTS = ['Colombo', 'Kandy', 'Hambantota', 'Gampaha', 'Kurunegala', 'Badulla', 'Trincomalee'] as const
 
 export type Announcement = { id: string; eyebrow: string; title: string; body: string; cta: string }
-export type Janazah = {
-  id: string
-  name: string
-  age: number
-  district: string
-  dateOfDeath: string
-  prayerTime: string
-  mosque: string
-  burial: string
-}
 export type CommunityEvent = {
   id: string
   title: string
@@ -67,12 +57,6 @@ export const announcements: Announcement[] = [
     body: 'A week of songket, music and remembrance across Colombo and Hambantota.',
     cta: 'View programme',
   },
-]
-
-export const janazah: Janazah[] = [
-  { id: 'j1', name: 'Haji Abdul Raheem Saldin', age: 84, district: 'Colombo', dateOfDeath: '27 Nov', prayerTime: 'After Asr, 3:45 PM', mosque: 'Masjid Al-Abrar, Slave Island', burial: 'Kuppiyawatte Burial Ground' },
-  { id: 'j2', name: 'Hajjah Noor Zaneeya Bongso', age: 76, district: 'Hambantota', dateOfDeath: '26 Nov', prayerTime: 'After Zuhr, 1:15 PM', mosque: 'Grand Mosque, Hambantota', burial: 'Hambantota Muslim Cemetery' },
-  { id: 'j3', name: 'Mr. Tuan Mohamed Dole', age: 68, district: 'Kandy', dateOfDeath: '25 Nov', prayerTime: 'After Maghrib, 6:20 PM', mosque: 'Meera Makam Mosque', burial: 'Kandy Muslim Burial Ground' },
 ]
 
 export const events: CommunityEvent[] = [

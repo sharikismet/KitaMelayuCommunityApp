@@ -4,17 +4,21 @@ import { Bell, Bookmark, ChevronRight, Clock, Heart, MapPin, MessageSquare, Shie
 import { initialsOf, useApp } from '@/app/AppContext'
 import { api } from '@/services/api'
 import { useAsync } from '@/hooks/useAsync'
-import { QUICK_ACCESS } from '@/data/modules'
+import { QUICK_ACCESS, moduleHref } from '@/data/modules'
+import { useNotifications } from '@/app/Notifications'
+import { janazahService } from '@/services/janazah'
+import { formatDate } from '@/lib/colombo'
+import { InnaLillah, prayerLine } from '@/screens/janazah/shared'
 import type { Post } from '@/data/demo'
 import { Songket } from '@/components/brand/Songket'
 import { Logo } from '@/components/brand/Logo'
-import { IconButton } from '@/components/ui/Button'
 import { Avatar, Card, DemoBadge, ErrorState, Eyebrow, SectionHeader, Skeleton, Verified } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
 import { asset, cn } from '@/lib/asset'
 
 export function Home() {
   const { t, session, avatarUrl } = useApp()
+  const { unread } = useNotifications()
   const first = session?.user?.name.split(' ')[0]
   const initials = initialsOf(session?.user?.name)
 
@@ -30,9 +34,14 @@ export function Home() {
             <DemoBadge />
           </div>
           <div className="flex items-center gap-2.5">
-            <IconButton label="Notifications" dot>
+            <Link
+              to="/notifications"
+              aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
+              className="relative grid size-11 place-items-center rounded-full border border-gunmetal bg-carbon text-pearl transition-all duration-300 hover:border-gold/40 active:scale-95"
+            >
               <Bell className="size-[1.1rem]" strokeWidth={1.6} />
-            </IconButton>
+              {unread > 0 && <span className="absolute right-2.5 top-2.5 size-2 rounded-full bg-gold ring-2 ring-carbon" />}
+            </Link>
             <Link to="/profile" aria-label="Profile">
               <Avatar initials={initials} src={avatarUrl} size={44} gold />
             </Link>
@@ -62,10 +71,10 @@ export function Home() {
         <section className="px-5 lg:px-10">
           <SectionHeader title={t('home.quick')} to="/explore" />
           <div className="grid grid-cols-4 gap-3 sm:gap-4">
-            {QUICK_ACCESS.map(({ slug, short, icon: Icon }) => (
+            {QUICK_ACCESS.map(({ slug, short, icon: Icon, ...m }) => (
               <Link
                 key={slug}
-                to={`/module/${slug}`}
+                to={moduleHref({ slug, short, icon: Icon, ...m })}
                 className="group flex aspect-square flex-col items-center justify-center gap-2.5 rounded-card border border-gunmetal bg-carbon transition-all duration-300 ease-lux hover:-translate-y-0.5 hover:border-gold/40 active:scale-95"
               >
                 <Icon className="size-[1.35rem] text-gold transition-transform duration-500 group-hover:scale-110" strokeWidth={1.4} />
@@ -142,15 +151,13 @@ function ForeverCard() {
 
 function JanazahSection() {
   const { t } = useApp()
-  const { data, loading, error, reload } = useAsync(api.home.janazah)
+  const { data, loading, error, reload } = useAsync(() => janazahService.latest(3))
   return (
     <section className="px-5 lg:px-10">
-      <SectionHeader title={t('home.janazah')} to="/module/janazah" />
+      <SectionHeader title={t('home.janazah')} to="/janazah" />
       <Card className="divide-y divide-gunmetal">
         <div className="flex items-center justify-between px-5 py-3.5">
-          <p className="font-arabic text-base text-platinum" lang="ar" dir="rtl">
-            إِنَّا لِلَّٰهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ
-          </p>
+          <InnaLillah />
           <span className="flex items-center gap-1 text-[0.65rem] uppercase tracking-[0.16em] text-silver">
             <ShieldCheck className="size-3.5 text-gold" /> Verified
           </span>
@@ -162,24 +169,31 @@ function JanazahSection() {
               <Skeleton className="h-3 w-1/2" />
             </div>
           ))}
-        {error && <ErrorState onRetry={reload} />}
+        {error && <ErrorState message={error.message} onRetry={reload} />}
+        {data && data.length === 0 && (
+          <div className="px-5 py-8 text-center">
+            <p className="text-sm text-pearl">No announcements at this time</p>
+            <p className="mt-1 text-xs leading-relaxed text-silver">Verified Janazah announcements will appear here as soon as they are published.</p>
+            <Link to="/janazah" className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-gold">
+              Open Kita Janazah <ChevronRight className="size-3.5" />
+            </Link>
+          </div>
+        )}
         {data?.map((j) => (
-          <Link key={j.id} to="/module/janazah" className="block px-5 py-5 transition-colors hover:bg-pearl/[0.02]">
-            <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="font-display text-[0.98rem] font-medium text-pearl">{j.name}</p>
-                <p className="mt-0.5 text-xs text-silver">
-                  Aged {j.age} · {j.district} · Returned to Allah on {j.dateOfDeath}
-                </p>
-              </div>
-            </div>
+          <Link key={j.id} to={`/janazah/${j.id}`} className="block px-5 py-5 transition-colors hover:bg-pearl/[0.02]">
+            <p className="font-display text-[0.98rem] font-medium text-pearl">{j.deceased_name}</p>
+            <p className="mt-0.5 text-xs text-silver">
+              {[j.age ? `Aged ${j.age}` : null, j.district, `Returned to Allah on ${formatDate(j.date_of_death, 'short')}`].filter(Boolean).join(' · ')}
+            </p>
             <div className="mt-3 flex flex-col gap-1.5 text-[0.8rem] text-silver">
-              <span className="flex items-center gap-2">
-                <Clock className="size-3.5 text-gold" strokeWidth={1.6} /> Janazah prayer {j.prayerTime}
+              <span className="flex items-start gap-2">
+                <Clock className="mt-0.5 size-3.5 shrink-0 text-gold" strokeWidth={1.6} /> Janazah prayer · {prayerLine(j)}
               </span>
-              <span className="flex items-center gap-2">
-                <MapPin className="size-3.5 text-gold" strokeWidth={1.6} /> {j.mosque}
-              </span>
+              {j.mosque && (
+                <span className="flex items-start gap-2">
+                  <MapPin className="mt-0.5 size-3.5 shrink-0 text-gold" strokeWidth={1.6} /> {j.mosque}
+                </span>
+              )}
             </div>
           </Link>
         ))}

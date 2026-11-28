@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, Navigate, useParams } from 'react-router'
 import { ChevronRight, Search, Sparkles } from 'lucide-react'
-import { MODULES } from '@/data/modules'
+import { MODULES, moduleHref } from '@/data/modules'
 import { Page, PageHeader } from '@/components/layout/PageHeader'
 import { Songket } from '@/components/brand/Songket'
 import { Button } from '@/components/ui/Button'
@@ -37,8 +37,10 @@ export function Explore() {
         </div>
 
         <div className="mt-7 grid gap-3 pb-10 sm:grid-cols-2">
-          {list.map(({ slug, title, description, icon: Icon }) => (
-            <Link key={slug} to={slug === 'matrimony' ? '/matches' : `/module/${slug}`} className="group">
+          {list.map((m) => {
+            const { slug, title, description, icon: Icon } = m
+            return (
+            <Link key={slug} to={moduleHref(m)} className="group">
               <Card className="flex h-full items-center gap-4 p-4 transition-all duration-300 hover:border-gold/40 active:scale-[0.99]">
                 <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-gunmetal bg-obsidian">
                   <Icon className="size-5 text-gold" strokeWidth={1.4} />
@@ -50,7 +52,8 @@ export function Explore() {
                 <ChevronRight className="size-4 shrink-0 text-silver transition-transform group-hover:translate-x-0.5 group-hover:text-gold" />
               </Card>
             </Link>
-          ))}
+            )
+          })}
           {list.length === 0 && (
             <div className="sm:col-span-2">
               <EmptyState icon={<Search className="size-5" strokeWidth={1.5} />} title="No results" body={`Nothing matches “${q}”. Try a different word.`} />
@@ -67,6 +70,7 @@ export function ModulePreview() {
   const { slug } = useParams()
   const mod = MODULES.find((m) => m.slug === slug)
   if (!mod) return <NotFound />
+  if (mod.path) return <Navigate to={mod.path} replace />
   const Icon = mod.icon
   return (
     <>
