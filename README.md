@@ -36,3 +36,7 @@ pnpm build && npx cap add android && npx cap sync android
 ```
 
 `capacitor.config.json` and `public/manifest.webmanifest` are already in place.
+
+## Production readiness
+
+See [the production launch checklist](docs/PRODUCTION.md). Member demo login is enabled only in Vite development or when `VITE_ENABLE_DEMO=true` is set explicitly. The Android demo workflow creates a debug APK for testing only. The staging safety migration intentionally locks unsafe data paths until real APIs and authorization tests exist.
