@@ -146,6 +146,8 @@ const FAQ: { q: string; a: string; to?: [string, string] }[] = [
   { q: 'How do I post a Janazah announcement?', a: 'Open Janazah and choose “Submit announcement”. A moderator or verified community representative checks every submission before it is published. You can follow its status under “My submissions”.', to: ['/janazah', 'Open Janazah'] },
   { q: 'How do I get Janazah alerts for my district?', a: 'Choose the districts you want under Janazah district alerts. Alerts arrive in your in-app notification inbox; phone push notifications are not yet available.', to: ['/janazah/alerts', 'District alerts'] },
   { q: 'How do I register for an event?', a: 'Open an event and tap “Register”. If it is full you can join the waiting list and will be notified if a place opens. Your QR ticket is under “My events & tickets”.', to: ['/events/mine', 'My events & tickets'] },
+  { q: 'Does Kita Melayu approve each event?', a: 'No. An organisation is verified once by a Kita administrator. After that its owner, president and event organisers draft and publish events directly. Administrators step in only for safety issues.', to: ['/events/drafts', 'Event drafts'] },
+  { q: 'Who manages an organisation?', a: 'Each organisation has one owner, who handles membership, officer roles, the profile and announcements and can transfer ownership. The president and event organisers manage events, registrations, check-in and galleries. Secretary, treasurer and committee are official positions.', to: ['/associations', 'Organisations'] },
   { q: 'Who can see my profile?', a: 'Guests never see member profiles. Signed-in members can see your community profile unless you hide it in Privacy & visibility. Your matrimonial and family records are kept separate.', to: ['/settings/privacy', 'Privacy & visibility'] },
   { q: 'I forgot my password.', a: 'Use “Forgot password?” on the sign-in screen, or “Send password reset link” in Account & security while signed in.', to: ['/settings/security', 'Account & security'] },
 ]
@@ -157,7 +159,7 @@ export function Help() {
       <Page className="flex flex-col gap-8 py-6 pb-14">
         <section>
           <h2 className="mb-1 text-[1.05rem] font-semibold">Hosting community events</h2>
-          <p className="mb-4 text-sm text-silver">Events are published by verified organisations.</p>
+          <p className="mb-4 text-sm text-silver">Verified organisations publish their own events — Kita Melayu verifies each organisation once and does not approve individual events.</p>
           <OnboardingSteps />
           <div className="mt-4 flex flex-wrap gap-2">
             <Link to="/associations/new">
@@ -169,7 +171,7 @@ export function Help() {
               </Button>
             </Link>
           </div>
-          <p className="mt-4 text-xs leading-relaxed text-silver">Already a member of an organisation? Ask its owner, president or secretary to give you the Event organiser role from their organiser dashboard.</p>
+          <p className="mt-4 text-xs leading-relaxed text-silver">Already a member of an organisation? Ask its owner to appoint you President or Event organiser from the owner dashboard.</p>
         </section>
         <section>
           <h2 className="mb-3 text-[1.05rem] font-semibold">Common questions</h2>

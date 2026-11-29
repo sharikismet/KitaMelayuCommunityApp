@@ -52,14 +52,15 @@ export const ORG_TITLE = 'Organisations & Associations'
 export const ORG_DESCRIPTION = 'Register, join or manage organisations and host community events.'
 
 /** The three-step path from registration to hosting events. */
-export function OnboardingSteps({ className }: { className?: string }) {
+export function OnboardingSteps({ className, compact }: { className?: string; compact?: boolean }) {
   const steps = [
     ['Register your organisation', 'Tell us about your association, club or society. You become its owner.'],
-    ['Obtain administrator verification', 'A Kita administrator checks the registration before it appears publicly.'],
-    ['Create and manage community events', 'Appoint officers and organisers, publish events and run check-in.'],
+    ['One-time platform verification', 'A Kita administrator verifies the organisation once before it appears publicly.'],
+    ['Appoint your officers', 'As owner, appoint a president, secretary, treasurer, committee and event organisers.'],
+    ['Create & publish events', 'Your officers draft and publish events independently — no further approval needed.'],
   ]
   return (
-    <ol className={cn('grid gap-3 sm:grid-cols-3', className)}>
+    <ol className={cn('grid gap-3', !compact && 'sm:grid-cols-2', className)}>
       {steps.map(([title, body], i) => (
         <li key={title} className="rounded-card border border-gunmetal bg-carbon p-4">
           <span className="grid size-7 place-items-center rounded-full border hairline-gold font-display text-xs font-semibold text-gold">{i + 1}</span>
@@ -74,7 +75,13 @@ export function OnboardingSteps({ className }: { className?: string }) {
 /** Verification status of the organisation itself. */
 export function OrgStatusBadge({ status }: { status: Association['status'] }) {
   const [label, tone] =
-    status === 'approved' ? ['Verified', 'border-gold/50 text-gold'] : status === 'pending' ? ['Awaiting verification', 'border-gunmetal text-silver'] : ['Not verified', 'border-red-400/40 text-red-300 light:text-red-700']
+    status === 'approved'
+      ? ['Verified', 'border-gold/50 text-gold']
+      : status === 'pending'
+        ? ['Awaiting verification', 'border-gunmetal text-silver']
+        : status === 'cancelled'
+          ? ['Suspended', 'border-amber-400/40 text-amber-300 light:text-amber-700']
+          : ['Not verified', 'border-red-400/40 text-red-300 light:text-red-700']
   return <span className={cn('inline-flex shrink-0 rounded-pill border px-2.5 py-1 text-[0.58rem] font-medium uppercase tracking-[0.14em]', tone)}>{label}</span>
 }
 

@@ -1,4 +1,4 @@
-import { createHashRouter } from 'react-router'
+import { createHashRouter, Navigate } from 'react-router'
 import { Root, RequireSession } from './Root'
 import { AppShell } from '@/components/layout/AppShell'
 import { Onboarding } from '@/screens/Onboarding'
@@ -23,7 +23,7 @@ import { EventDetail } from '@/screens/events/EventDetail'
 import { EventForm } from '@/screens/events/EventForm'
 import { EventTicket } from '@/screens/events/EventTicket'
 import { EventManage } from '@/screens/events/EventManage'
-import { EventModeration } from '@/screens/events/EventModeration'
+import { EventDrafts } from '@/screens/events/EventDrafts'
 import { MyEvents } from '@/screens/events/MyEvents'
 import { AssociationsDirectory } from '@/screens/associations/Directory'
 import { AssociationProfile } from '@/screens/associations/AssociationProfile'
@@ -64,7 +64,9 @@ export const router = createHashRouter([
               { path: 'events', Component: EventsFeed },
               { path: 'events/new', element: <EventForm mode="new" /> },
               { path: 'events/mine', Component: MyEvents },
-              { path: 'events/moderation', Component: EventModeration },
+              { path: 'events/drafts', Component: EventDrafts },
+              // Former platform approval queue: routine events are now published by organisations.
+              { path: 'events/moderation', element: <Navigate to="/events/drafts" replace /> },
               { path: 'events/:id', Component: EventDetail },
               { path: 'events/:id/edit', element: <EventForm mode="edit" /> },
               { path: 'events/:id/ticket', Component: EventTicket },

@@ -1,7 +1,7 @@
-/** Community associations. Authorisation is enforced by RLS + functions in 0004. */
+/** Organisations & associations. Authorisation is enforced by RLS + functions (0004, 0005 governance). */
 import { friendlyError, supabase } from '@/lib/supabase'
 
-export type AssocRole = 'owner' | 'president' | 'secretary' | 'committee' | 'organizer' | 'member'
+export type AssocRole = 'owner' | 'president' | 'secretary' | 'treasurer' | 'committee' | 'organizer' | 'member'
 export type Association = {
   id: string
   name: string
@@ -17,6 +17,7 @@ export type Association = {
   status: 'pending' | 'approved' | 'rejected' | 'cancelled'
   verified: boolean
   owner_id: string | null
+  founder_id: string | null
   review_note: string | null
   member_count: number
   follower_count: number
@@ -25,7 +26,8 @@ export type Association = {
 export type AssociationInput = Pick<Association, 'name' | 'description' | 'history' | 'district' | 'contact_email' | 'contact_phone' | 'website' | 'founded_year'>
 export type Membership = { association_id: string; role: AssocRole; status: 'pending' | 'active'; show_on_profile: boolean; public_title: string | null }
 export type MemberRow = { user_id: string; full_name: string | null; role: AssocRole; status: 'pending' | 'active'; show_on_profile: boolean; public_title: string | null; requested_at: string; joined_at: string | null }
-export type CommitteeRow = { full_name: string; role: AssocRole; public_title: string | null }
+export type CommitteeRow = { full_name: string; role: AssocRole; is_founder: boolean }
+export type OwnershipTransfer = { association_id: string; from_user: string; to_user: string; created_at: string; expires_at: string }
 export type Announcement = { id: string; association_id: string; title: string; body: string; members_only: boolean; created_at: string }
 export type GalleryItem = { id: string; path: string; caption: string | null; created_at: string }
 
@@ -33,12 +35,29 @@ export const ROLE_LABEL: Record<AssocRole, string> = {
   owner: 'Owner',
   president: 'President',
   secretary: 'Secretary',
+  treasurer: 'Treasurer',
   committee: 'Committee member',
   organizer: 'Event organiser',
   member: 'Member',
 }
-export const canManage = (r?: AssocRole | null) => r === 'owner' || r === 'president' || r === 'secretary'
-export const canOrganize = (r?: AssocRole | null) => canManage(r) || r === 'organizer'
+
+/** What each organisation role may do (mirrors the database permission checks). */
+export const ROLE_PERMISSIONS: Record<AssocRole, string> = {
+  owner: 'Full authority: membership requests, roles and committee positions, organisation profile, announcements, events, check-in and galleries.',
+  president: 'Manages events: drafts, publishing, registrations, ticket check-in and the event and organisation galleries.',
+  organizer: 'Manages events: drafts, publishing, registrations, ticket check-in and the event and organisation galleries.',
+  secretary: 'An official position. It does not include publishing events or administering membership.',
+  treasurer: 'An official position. It does not include publishing events or administering membership.',
+  committee: 'An official committee position. It does not include publishing events or administering membership.',
+  member: 'Takes part in the organisation’s activities and registers for its events.',
+}
+
+/** Owner-only governance (membership, roles, profile, announcements). */
+export const canManage = (r?: AssocRole | null) => r === 'owner'
+/** Event management: owner, president, event organiser. */
+export const canOrganize = (r?: AssocRole | null) => r === 'owner' || r === 'president' || r === 'organizer'
+/** Roles the owner may assign through the normal role workflow (ownership is transferred separately). */
+export const ASSIGNABLE_ROLES: AssocRole[] = ['president', 'secretary', 'treasurer', 'committee', 'organizer', 'member']
 
 const clean = (q: string) => q.replace(/[%_,()*\\]/g, ' ').replace(/\s+/g, ' ').trim()
 const ok = <T,>(r: { data: T | null; error: unknown }) => {
@@ -103,8 +122,24 @@ export const associationService = {
   async removeMember(id: string, user: string) {
     ok(await supabase.rpc('remove_association_member', { _aid: id, _user: user }))
   },
-  async setCommitteeListing(id: string, visible: boolean, title: string | null) {
-    ok(await supabase.rpc('set_committee_listing', { _aid: id, _visible: visible, _title: title }))
+  /** Consent only — the displayed role is always the officially assigned one. */
+  async setCommitteeListing(id: string, visible: boolean) {
+    ok(await supabase.rpc('set_committee_listing', { _aid: id, _visible: visible }))
+  },
+  async transfer(id: string) {
+    return ok(await supabase.from('association_ownership_transfers').select('*').eq('association_id', id).maybeSingle()) as OwnershipTransfer | null
+  },
+  async offerTransfer(id: string, to: string) {
+    ok(await supabase.rpc('offer_ownership_transfer', { _aid: id, _to: to }))
+  },
+  async cancelTransfer(id: string) {
+    ok(await supabase.rpc('cancel_ownership_transfer', { _aid: id }))
+  },
+  async acceptTransfer(id: string) {
+    ok(await supabase.rpc('accept_ownership_transfer', { _aid: id }))
+  },
+  async byStatus(status: Association['status']) {
+    return ok(await supabase.from('associations').select('*').eq('status', status).order('name').limit(200)) as Association[]
   },
   async announcements(id: string) {
     return ok(await supabase.from('association_announcements').select('*').eq('association_id', id).order('created_at', { ascending: false }).limit(50)) as Announcement[]
@@ -127,7 +162,7 @@ export const associationService = {
   async pendingVerification() {
     return ok(await supabase.from('associations').select('*').eq('status', 'pending').order('created_at')) as Association[]
   },
-  async verify(id: string, decision: 'approve' | 'reject' | 'revoke', note: string) {
+  async verify(id: string, decision: 'approve' | 'reject' | 'suspend' | 'reinstate' | 'revoke', note: string) {
     ok(await supabase.rpc('verify_association', { _id: id, _decision: decision, _note: note || null }))
   },
 }

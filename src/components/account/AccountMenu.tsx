@@ -26,7 +26,7 @@ import { initialsOf, useApp } from '@/app/AppContext'
 import { useNotifications } from '@/app/Notifications'
 import { useMyOrganisations } from '@/hooks/useMyOrganisations'
 import { useSignOut } from '@/hooks/useSignOut'
-import { canReviewJanazah, isAdmin, isStaff, platformRoleLabel } from '@/lib/roles'
+import { canReviewJanazah, isAdmin, platformRoleLabel } from '@/lib/roles'
 import { LOCALES } from '@/i18n/locales'
 import { Avatar } from '@/components/ui/primitives'
 import { cn } from '@/lib/asset'
@@ -62,13 +62,13 @@ function useAccountGroups(): { groups: Group[]; signOutItem: Item | null } {
   }
 
   const dashboards: Item[] = orgs.dashboards.slice(0, 3).map((m) => ({
-    label: orgs.dashboards.length > 1 ? `Dashboard · ${m.association.name}` : 'Organiser dashboard',
+    label: orgs.dashboards.length > 1 ? `Dashboard · ${m.association.name}` : 'Organisation dashboard',
     to: `/associations/${m.association.id}/manage`,
     icon: <LayoutDashboard className={ico} />,
   }))
+  if (orgs.dashboards.length) dashboards.push({ label: 'Event drafts', to: '/events/drafts', icon: <ClipboardCheck className={ico} /> })
   const moderation: Item[] = [
     ...(canReviewJanazah(roles) ? [{ label: 'Janazah moderation', to: '/janazah/moderation', icon: <ShieldCheck className={ico} /> }] : []),
-    ...(isStaff(roles) ? [{ label: 'Event approvals', to: '/events/moderation', icon: <ClipboardCheck className={ico} /> }] : []),
     ...(isAdmin(roles) ? [{ label: 'Organisation verification', to: '/associations/moderation', icon: <Building2 className={ico} /> }] : []),
   ]
 

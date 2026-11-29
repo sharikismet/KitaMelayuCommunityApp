@@ -62,7 +62,7 @@ const t = (s: string) => s.trim() || null
 
 export function EventForm({ mode }: { mode: 'new' | 'edit' }) {
   return (
-    <GuestGate title="Create an event" body="Sign in as an organiser of a verified association to create events.">
+    <GuestGate title="Create an event" body="Sign in as an officer of a verified organisation to create events.">
       <Inner mode={mode} />
     </GuestGate>
   )
@@ -163,8 +163,12 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
     visibility: f.visibility,
   })
 
+  const [intent, setIntent] = useState<'draft' | 'publish'>('draft')
+  const isDraft = mode === 'new' || existing?.status === 'pending'
+
   const submit = async (ev: FormEvent) => {
     ev.preventDefault()
+    const publish = isDraft && intent === 'publish'
     const errs = validate()
     setErrors(errs)
     setFormError(Object.keys(errs).length ? 'Please review the highlighted fields.' : undefined)
@@ -177,7 +181,14 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
           const path = await uploadMedia(`events/${e.id}`, cover)
           e = await eventService.update(e.id, { cover_path: path })
         }
-        toast('Event submitted for approval')
+        if (publish) {
+          try {
+            await eventService.publish(e.id)
+            toast('Event published')
+          } catch (err) {
+            toast(`Saved as a draft — not yet published: ${(err as Error).message}`)
+          }
+        } else toast('Draft saved — preview it, then publish when ready')
         nav(`/events/${e.id}`, { replace: true })
       } else if (existing) {
         const { association_id: _ignored, ...patch } = toInput()
@@ -185,7 +196,10 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
         if (cover) cover_path = await uploadMedia(`events/${existing.id}`, cover)
         await eventService.update(existing.id, { ...patch, cover_path })
         if (cover && existing.cover_path) await removeMedia([existing.cover_path])
-        toast('Event updated')
+        if (publish) {
+          await eventService.publish(existing.id)
+          toast('Event published')
+        } else toast(isDraft ? 'Draft saved' : 'Event updated')
         nav(`/events/${existing.id}`, { replace: true })
       }
     } catch (err) {
@@ -215,7 +229,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
           ) : (
             <EmptyState
               title={mode === 'new' ? 'Organiser access required' : 'This event cannot be edited'}
-              body={mode === 'new' ? 'Events are created by the owner, president, secretary or an event organiser of a verified association.' : 'Only organisers of the association can edit pending or published events.'}
+              body={mode === 'new' ? 'Events are created by the owner, president or an event organiser of a verified organisation.' : 'Only the owner, president or an event organiser of this organisation can edit its events.'}
               action={
                 <Link to="/associations">
                   <Button variant="outline">Browse associations</Button>
@@ -233,7 +247,10 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
       <Page className="py-8">
         <form onSubmit={submit} noValidate className="flex flex-col gap-8 pb-16">
           <p className="text-xs leading-relaxed text-silver">
-            {mode === 'new' ? 'New events are reviewed by a Kita moderator before they are published.' : 'Changes to the date, time or venue of a published event notify everyone registered.'} Times are in Sri Lanka time.
+            {isDraft
+              ? 'Save a draft to preview it and review it with your fellow officers, or publish it straight away. Published events appear in Kita Events immediately and your followers and members are notified.'
+              : 'Changes to the date, time or venue of a published event notify everyone registered.'}{' '}
+            Times are in Sri Lanka time.
           </p>
 
           <Section title="The event">
@@ -326,9 +343,20 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
               {formError}
             </p>
           )}
-          <Button type="submit" size="lg" block loading={saving}>
-            {mode === 'new' ? 'Submit for approval' : 'Save changes'}
-          </Button>
+          {isDraft ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Button type="submit" size="lg" variant="outline" block loading={saving && intent === 'draft'} disabled={saving} onClick={() => setIntent('draft')}>
+                Save draft
+              </Button>
+              <Button type="submit" size="lg" block loading={saving && intent === 'publish'} disabled={saving} onClick={() => setIntent('publish')}>
+                {mode === 'new' ? 'Publish now' : 'Save & publish'}
+              </Button>
+            </div>
+          ) : (
+            <Button type="submit" size="lg" block loading={saving}>
+              Save changes
+            </Button>
+          )}
         </form>
       </Page>
     </>

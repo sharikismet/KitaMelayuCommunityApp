@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { Bookmark, CalendarPlus, Clock, ExternalLink, Mail, MapPin, Navigation, Pencil, Phone, Settings2, Share2, Star, Ticket, Users, XCircle } from 'lucide-react'
+import { Bookmark, CalendarPlus, Clock, ExternalLink, Mail, MapPin, Navigation, Pencil, Phone, Settings2, Share2, ShieldAlert, Star, Ticket, Users, XCircle } from 'lucide-react'
 import { useApp } from '@/app/AppContext'
 import { eventService, categoryLabel, type KitaEvent, type Registration } from '@/services/events'
 import { associationService, canOrganize } from '@/services/associations'
@@ -17,6 +17,7 @@ import { mapsUrl } from '@/screens/janazah/shared'
 import { cn } from '@/lib/asset'
 import { EventCover, eventUrl, spotsLabel } from './shared'
 import { Gallery } from './Gallery'
+import { DraftActions } from './DraftActions'
 
 export function EventDetail() {
   const { id = '' } = useParams()
@@ -31,7 +32,7 @@ export function EventDetail() {
   const [saved, setSaved] = useState(false)
   const [organizer, setOrganizer] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
-  const [sheet, setSheet] = useState<'cancel' | null>(null)
+  const [sheet, setSheet] = useState<'cancel' | 'remove' | null>(null)
   const covers = useMedia([e?.cover_path])
 
   const load = useCallback(async () => {
@@ -106,6 +107,8 @@ export function EventDetail() {
   const closed = e ? now > new Date(e.registration_deadline ?? e.starts_at).getTime() : true
   const full = !!e?.capacity && e.confirmed_count >= e.capacity
   const active = reg && reg.status !== 'cancelled'
+  // Events of suspended or revoked organisations stay readable for registrants but take no new registrations.
+  const orgOk = (e?.association?.status ?? 'approved') === 'approved'
 
   return (
     <>
@@ -132,14 +135,27 @@ export function EventDetail() {
       )}
       {state === 'ready' && e && (
         <Page className="flex flex-col gap-6 py-6 pb-14">
-          {e.status !== 'approved' && (
-            <Card className={cn('p-5', e.status !== 'pending' && 'border-red-400/30')}>
-              <p className="text-sm font-medium">{e.status === 'pending' ? 'Awaiting approval' : e.status === 'rejected' ? 'Not approved' : 'This event has been cancelled'}</p>
-              <p className="mt-1 text-sm text-silver">
-                {e.status === 'pending' && 'Only organisers and moderators can see this event until it is approved.'}
-                {e.status === 'rejected' && (e.moderator_note ?? '')}
-                {e.status === 'cancelled' && (e.cancel_reason ?? '')}
-              </p>
+          {e.status === 'pending' && (
+            <Card gold className="p-5">
+              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-gold">Draft preview</p>
+              <p className="mt-1.5 text-sm text-silver">This is how your event will look once published. Only your organisation’s owner, president and event organisers can see it.</p>
+              {organizer && (
+                <div className="mt-4">
+                  <DraftActions e={e} preview={false} verified={orgOk} onChanged={() => void load()} />
+                </div>
+              )}
+            </Card>
+          )}
+          {(e.status === 'rejected' || e.status === 'cancelled') && (
+            <Card className="border-red-400/30 p-5">
+              <p className="text-sm font-medium">{e.status === 'rejected' ? (e.removed_by_platform ? 'Removed by Kita Melayu' : 'This event is unavailable') : 'This event has been cancelled'}</p>
+              <p className="mt-1 text-sm text-silver">{e.status === 'rejected' ? (e.moderator_note ?? '') : (e.cancel_reason ?? '')}</p>
+            </Card>
+          )}
+          {e.status === 'approved' && !orgOk && (
+            <Card className="border-amber-400/30 p-5">
+              <p className="text-sm font-medium">Temporarily unavailable</p>
+              <p className="mt-1 text-sm text-silver">The organising body is currently not verified on Kita Melayu, so this event is hidden and new registrations are paused. If you are registered, your ticket remains available here.</p>
             </Card>
           )}
 
@@ -222,6 +238,8 @@ export function EventDetail() {
                         {reg!.status === 'confirmed' ? 'Cancel registration' : 'Leave waiting list'}
                       </Button>
                     </div>
+                  ) : !orgOk ? (
+                    <p className="text-center text-sm text-silver">New registrations are paused.</p>
                   ) : closed ? (
                     <p className="text-center text-sm text-silver">Registration has closed.</p>
                   ) : (
@@ -268,37 +286,25 @@ export function EventDetail() {
             </section>
           )}
 
-          {(organizer || staff) && (
+          {organizer && e.status !== 'pending' && (
             <section>
-              <h2 className="mb-3 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">{organizer ? 'Organiser tools' : 'Moderator tools'}</h2>
+              <h2 className="mb-3 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">Organiser tools</h2>
               <div className="flex flex-wrap gap-2">
-                {organizer && (
+                {e.status !== 'rejected' && (
                   <Link to={`/events/${e.id}/manage`}>
                     <Button size="sm" icon={<Settings2 className="size-3.5" />}>
                       Attendance & check-in
                     </Button>
                   </Link>
                 )}
-                {organizer && (e.status === 'pending' || e.status === 'approved') && (
+                {e.status === 'approved' && (
                   <Link to={`/events/${e.id}/edit`}>
                     <Button size="sm" variant="outline" icon={<Pencil className="size-3.5" />}>
                       Edit
                     </Button>
                   </Link>
                 )}
-                {staff && e.status === 'approved' && (
-                  <Button size="sm" variant="outline" loading={busy === 'feature'} icon={<Star className={cn('size-3.5', e.featured && 'fill-gold')} />} onClick={feature}>
-                    {e.featured ? 'Unfeature' : 'Feature'}
-                  </Button>
-                )}
-                {staff && e.status === 'pending' && !organizer && (
-                  <Link to="/events/moderation">
-                    <Button size="sm" variant="outline">
-                      Review in approvals
-                    </Button>
-                  </Link>
-                )}
-                {(e.status === 'pending' || e.status === 'approved') && (
+                {e.status === 'approved' && (
                   <Button size="sm" variant="ghost" className="border border-gunmetal" icon={<XCircle className="size-3.5" />} onClick={() => setSheet('cancel')}>
                     Cancel event
                   </Button>
@@ -307,7 +313,24 @@ export function EventDetail() {
             </section>
           )}
 
-          <Gallery kind="event" ownerId={e.id} canEdit={organizer} title={started ? 'Gallery' : 'Photos'} />
+          {staff && e.status === 'approved' && (
+            <section className="rounded-card border border-dashed border-gunmetal p-5">
+              <h2 className="flex items-center gap-2 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">
+                <ShieldAlert className="size-3.5" /> Platform safety
+              </h2>
+              <p className="mt-2 text-xs leading-relaxed text-silver">Organisations publish their own events. Remove an event only for safety, legal or policy reasons — the action is recorded in the audit log and the organisers are notified.</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" loading={busy === 'feature'} icon={<Star className={cn('size-3.5', e.featured && 'fill-gold')} />} onClick={feature}>
+                  {e.featured ? 'Unfeature' : 'Feature'}
+                </Button>
+                <Button size="sm" variant="ghost" className="border border-red-400/30 text-red-300 light:text-red-700" icon={<ShieldAlert className="size-3.5" />} onClick={() => setSheet('remove')}>
+                  Remove for safety
+                </Button>
+              </div>
+            </section>
+          )}
+
+          {e.status !== 'pending' && <Gallery kind="event" ownerId={e.id} canEdit={organizer && orgOk && e.status !== 'rejected'} title={started ? 'Gallery' : 'Photos'} />}
         </Page>
       )}
 
@@ -321,6 +344,19 @@ export function EventDetail() {
         onConfirm={async (reason) => {
           await eventService.cancel(id, reason)
           toast('Event cancelled')
+          await load()
+        }}
+      />
+      <ReasonSheet
+        open={sheet === 'remove'}
+        onClose={() => setSheet(null)}
+        title="Remove for safety"
+        description="Use only for safety, legal or policy violations. Registrants and organisers are notified and the action is audited. Minimum 10 characters."
+        confirm="Remove event"
+        tone="danger"
+        onConfirm={async (reason) => {
+          await eventService.platformRemove(id, reason)
+          toast('Event removed')
           await load()
         }}
       />

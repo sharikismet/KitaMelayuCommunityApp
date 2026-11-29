@@ -87,8 +87,11 @@ function Inner() {
                 <span className="absolute -right-3 size-6 rounded-full bg-obsidian" />
               </div>
               <div className="relative flex flex-col items-center px-6 pb-7 pt-6">
-                {data.event.status === 'cancelled' ? (
-                  <p className="py-16 text-center text-sm text-red-300">This event has been cancelled. The ticket is no longer valid.</p>
+                {data.event.status === 'approved' && data.event.association && data.event.association.status !== 'approved' && (
+                  <p className="mb-4 rounded-2xl border border-amber-400/30 px-4 py-2.5 text-center text-xs text-silver">The organising body is temporarily not verified on Kita Melayu. Your registration is kept — please check with the organisers before attending.</p>
+                )}
+                {data.event.status === 'cancelled' || data.event.status === 'rejected' ? (
+                  <p className="py-16 text-center text-sm text-red-300 light:text-red-700">{data.event.status === 'cancelled' ? 'This event has been cancelled.' : 'This event was removed by Kita Melayu.'} The ticket is no longer valid.</p>
                 ) : data.reg.checked_in_at ? (
                   <div className="flex flex-col items-center py-10 text-center">
                     <CheckCircle2 className="size-12 text-gold" strokeWidth={1.2} />

@@ -1,15 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { Bell, BellOff, CalendarDays, Globe, LayoutDashboard, Mail, MapPin, Megaphone, Phone, UserPlus, Users } from 'lucide-react'
+import { Bell, BellOff, CalendarDays, Crown, Globe, LayoutDashboard, Mail, MapPin, Megaphone, Phone, UserPlus, Users } from 'lucide-react'
 import { useApp } from '@/app/AppContext'
-import { associationService, canManage, canOrganize, ROLE_LABEL, type Association, type Membership } from '@/services/associations'
+import { associationService, canOrganize, ROLE_LABEL, type Association, type Membership } from '@/services/associations'
 import { eventService } from '@/services/events'
 import { useAsync } from '@/hooks/useAsync'
 import { useMedia } from '@/hooks/useMedia'
 import { relative } from '@/lib/colombo'
 import { Page, PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
-import { Field } from '@/components/ui/Field'
 import { Card, ErrorState, Skeleton, Toggle, Verified } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
 import { NotFound } from '@/screens/NotFound'
@@ -54,6 +53,7 @@ export function AssociationProfile() {
   const events = useAsync(() => (a ? eventService.byAssociation(id) : Promise.resolve([])), [id, a?.id])
   const news = useAsync(() => (a ? associationService.announcements(id) : Promise.resolve([])), [id, a?.id, m?.status])
   const covers = useMedia((events.data ?? []).map((e) => e.cover_path))
+  const transfer = useAsync(() => (uid && m?.status === 'active' ? associationService.transfer(id) : Promise.resolve(null)), [id, uid, m?.role, m?.status])
 
   if (state === 'missing') return <NotFound />
 
@@ -83,7 +83,15 @@ export function AssociationProfile() {
   const leave = () =>
     act('leave', async () => {
       await associationService.removeMember(id, uid!)
-      toast(m?.status === 'pending' ? 'Request withdrawn' : 'You have left the association')
+      toast(m?.status === 'pending' ? 'Request withdrawn' : 'You have left the organisation')
+      await load()
+    })
+  const respondTransfer = (accept: boolean) =>
+    act(accept ? 'accept' : 'decline', async () => {
+      if (accept) await associationService.acceptTransfer(id)
+      else await associationService.cancelTransfer(id)
+      toast(accept ? 'You are now the owner of this organisation' : 'Ownership offer declined')
+      transfer.reload()
       await load()
     })
 
@@ -131,9 +139,34 @@ export function AssociationProfile() {
             </div>
 
             {a.status !== 'approved' && (
-              <Card className={a.status === 'rejected' ? 'border-red-400/30 p-4' : 'p-4'}>
-                <p className="text-sm font-medium">{a.status === 'pending' ? 'Awaiting verification' : 'Not verified'}</p>
-                <p className="mt-1 text-xs text-silver">{a.status === 'pending' ? 'Only members and administrators can see this profile until it is verified.' : a.review_note}</p>
+              <Card className={a.status === 'pending' ? 'p-4' : a.status === 'cancelled' ? 'border-amber-400/30 p-4' : 'border-red-400/30 p-4'}>
+                <p className="text-sm font-medium">{a.status === 'pending' ? 'Awaiting verification' : a.status === 'cancelled' ? 'Suspended by Kita Melayu' : 'Not verified'}</p>
+                <p className="mt-1 text-xs text-silver">
+                  {a.status === 'pending'
+                    ? 'Only members and administrators can see this profile until it is verified.'
+                    : a.status === 'cancelled'
+                      ? `This organisation is temporarily hidden. Its events are unavailable and new registrations, publishing and uploads are paused.${a.review_note ? ` Note: ${a.review_note}` : ''}`
+                      : a.review_note}
+                </p>
+              </Card>
+            )}
+
+            {transfer.data && transfer.data.to_user === uid && new Date(transfer.data.expires_at).getTime() > Date.now() && (
+              <Card gold className="p-5">
+                <p className="flex items-center gap-2 text-sm font-medium">
+                  <Crown className="size-4 text-gold" /> You have been offered ownership
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-silver">
+                  The current owner wants to transfer {a.name} to you. As owner you become solely responsible for membership, officer roles, the profile and announcements. The current owner will become President. Offer expires {relative(transfer.data.expires_at)}.
+                </p>
+                <div className="mt-4 flex gap-2">
+                  <Button size="sm" loading={busy === 'accept'} onClick={() => respondTransfer(true)}>
+                    Accept ownership
+                  </Button>
+                  <Button size="sm" variant="ghost" className="border border-gunmetal" loading={busy === 'decline'} onClick={() => respondTransfer(false)}>
+                    Decline
+                  </Button>
+                </div>
               </Card>
             )}
 
@@ -156,7 +189,7 @@ export function AssociationProfile() {
               {active && canOrganize(m!.role) && (
                 <Link to={`/associations/${a.id}/manage`}>
                   <Button size="sm" icon={<LayoutDashboard className="size-3.5" />}>
-                    Organiser dashboard
+                    {m!.role === 'owner' ? 'Owner dashboard' : 'Organiser dashboard'}
                   </Button>
                 </Link>
               )}
@@ -170,11 +203,14 @@ export function AssociationProfile() {
             </div>
             {active && (
               <p className="-mt-3 text-xs text-silver">
-                You are a {ROLE_LABEL[m!.role].toLowerCase()} ·{' '}
+                Your officially assigned role: <span className="text-pearl">{ROLE_LABEL[m!.role]}</span>
                 {m!.role !== 'owner' && (
-                  <button onClick={leave} className="text-gold">
-                    Leave
-                  </button>
+                  <>
+                    {' · '}
+                    <button onClick={leave} className="text-gold">
+                      Leave
+                    </button>
+                  </>
                 )}
               </p>
             )}
@@ -218,8 +254,11 @@ export function AssociationProfile() {
                 <Card className="divide-y divide-gunmetal">
                   {committee.data!.map((c, i) => (
                     <div key={i} className="flex items-center justify-between gap-3 px-5 py-3">
-                      <p className="text-sm">{c.full_name}</p>
-                      <p className="text-xs text-gold">{c.public_title || ROLE_LABEL[c.role]}</p>
+                      <p className="text-sm">
+                        {c.full_name}
+                        {c.is_founder && <span className="ml-2 rounded-pill border border-gunmetal px-2 py-0.5 text-[0.56rem] uppercase tracking-[0.14em] text-silver">Founder</span>}
+                      </p>
+                      <p className="text-xs text-gold">{ROLE_LABEL[c.role]}</p>
                     </div>
                   ))}
                 </Card>
@@ -270,7 +309,7 @@ export function AssociationProfile() {
               </section>
             )}
 
-            <Gallery kind="association" ownerId={a.id} canEdit={!!active && canManage(m!.role)} />
+            <Gallery kind="association" ownerId={a.id} canEdit={!!active && canOrganize(m!.role) && a.status === 'approved'} />
           </Page>
         </div>
       )}
@@ -281,37 +320,27 @@ export function AssociationProfile() {
 function CommitteeConsent({ id, m, onSaved }: { id: string; m: Membership; onSaved: () => void }) {
   const toast = useToast()
   const [visible, setVisible] = useState(m.show_on_profile)
-  const [title, setTitle] = useState(m.public_title ?? '')
-  const [saving, setSaving] = useState(false)
-  const save = async (v = visible) => {
-    setSaving(true)
+  const save = async (v: boolean) => {
+    setVisible(v)
     try {
-      await associationService.setCommitteeListing(id, v, title || null)
+      await associationService.setCommitteeListing(id, v)
       toast(v ? 'You are listed on the committee' : 'Removed from the public committee list')
       onSaved()
     } catch (e) {
+      setVisible(!v)
       toast((e as Error).message)
-    } finally {
-      setSaving(false)
     }
   }
   return (
     <Card className="p-5">
       <div className="flex items-center gap-4">
         <div className="flex-1">
-          <p className="text-sm">Show me on the public committee list</p>
-          <p className="text-xs text-silver">Your name and role appear only with your consent.</p>
+          <p className="text-[0.6rem] font-semibold uppercase tracking-[0.18em] text-silver">Officially assigned role</p>
+          <p className="mt-1 font-display text-[1rem] font-medium text-gold">{ROLE_LABEL[m.role]}</p>
+          <p className="mt-1 text-xs leading-relaxed text-silver">Roles are assigned by the organisation’s owner and cannot be edited here. Your name and role appear publicly only with your consent.</p>
         </div>
-        <Toggle label="Show on committee list" checked={visible} onChange={(v) => { setVisible(v); void save(v) }} />
+        <Toggle label="Show me on the public committee list" checked={visible} onChange={(v) => void save(v)} />
       </div>
-      {visible && (
-        <div className="mt-4 flex items-end gap-2">
-          <Field className="flex-1" label="Public title (optional)" value={title} maxLength={80} placeholder={ROLE_LABEL[m.role]} onChange={(e) => setTitle(e.target.value)} />
-          <Button size="sm" variant="outline" loading={saving} onClick={() => save()} className="mb-1">
-            Save
-          </Button>
-        </div>
-      )}
     </Card>
   )
 }

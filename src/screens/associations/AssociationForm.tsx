@@ -63,7 +63,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
     if (mode !== 'edit' || !id) return
     ;(async () => {
       const [a, m] = await Promise.all([associationService.get(id), associationService.membership(id, uid)])
-      if (!a || !m || m.status !== 'active' || !canManage(m.role) || a.status === 'rejected') return setState('denied')
+      if (!a || !m || m.status !== 'active' || !canManage(m.role) || a.status === 'rejected' || a.status === 'cancelled') return setState('denied')
       setExisting(a)
       setF({ name: a.name, district: a.district ?? '', founded_year: a.founded_year?.toString() ?? '', description: a.description ?? '', history: a.history ?? '', contact_email: a.contact_email ?? '', contact_phone: a.contact_phone ?? '', website: a.website ?? '' })
       setState('ready')
@@ -138,7 +138,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
       <>
         <PageHeader title={title} />
         <Page className="py-8">
-          <EmptyState title="Managers only" body="Only the owner, president or secretary can edit the association profile." action={<Link to="/associations"><Button variant="outline">Back</Button></Link>} />
+          <EmptyState title="Owner only" body="Only the organisation’s owner can edit its profile, and not while it is suspended or not verified." action={<Link to="/associations"><Button variant="outline">Back</Button></Link>} />
         </Page>
       </>
     )

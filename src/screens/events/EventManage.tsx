@@ -123,7 +123,7 @@ function Inner() {
       <>
         <PageHeader title="Attendance" />
         <Page className="py-10">
-          <EmptyState icon={<ShieldAlert className="size-5" strokeWidth={1.5} />} title="Organisers only" body="Attendance is managed by the organisers of the event’s association." />
+          <EmptyState icon={<ShieldAlert className="size-5" strokeWidth={1.5} />} title="Organisers only" body="Registrations and check-in are managed by the owner, president and event organisers of the event’s organisation." />
         </Page>
       </>
     )

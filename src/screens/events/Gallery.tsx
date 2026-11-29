@@ -28,7 +28,7 @@ export function Gallery({ kind, ownerId, canEdit, title = 'Gallery' }: { kind: '
     setUploading(true)
     try {
       for (const f of Array.from(files).slice(0, 10)) {
-        const path = await uploadMedia(`${kind === 'event' ? 'events' : 'associations'}/${ownerId}`, f)
+        const path = await uploadMedia(kind === 'event' ? `events/${ownerId}` : `associations/${ownerId}/gallery`, f)
         await svc.addGallery(ownerId, session.user.id, path, null)
       }
       toast('Photos added')

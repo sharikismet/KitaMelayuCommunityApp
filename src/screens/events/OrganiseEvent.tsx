@@ -39,7 +39,7 @@ export function OrganiseEventButton({ block }: { block?: boolean }) {
 
           {guest ? (
             <>
-              <OnboardingSteps className="sm:grid-cols-1" />
+              <OnboardingSteps compact />
               <div className="grid grid-cols-2 gap-2">
                 <Link to="/auth/login" onClick={leaveGuest}>
                   <Button block variant="outline" icon={<LogIn className="size-3.5" />}>
@@ -90,7 +90,7 @@ export function OrganiseEventButton({ block }: { block?: boolean }) {
                         <p className="mt-1 text-xs text-silver">Your role here: {ROLE_LABEL[m.role]}</p>
                         <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-silver">
                           <Info className="mt-0.5 size-3.5 shrink-0 text-gold" />
-                          To host events, ask this organisation’s owner, president or secretary to assign you the <span className="text-pearl">Event organiser</span> role from their organiser dashboard.
+                          To host events, ask this organisation’s owner to appoint you <span className="text-pearl">President</span> or <span className="text-pearl">Event organiser</span>.
                         </p>
                       </Card>
                     </Link>
@@ -106,7 +106,7 @@ export function OrganiseEventButton({ block }: { block?: boolean }) {
                       <Card className="flex items-center gap-3 p-4">
                         <Users className="size-4 shrink-0 text-gold" />
                         <p className="min-w-0 flex-1 text-sm">
-                          Your request to join <span className="text-pearl">{a.name}</span> is awaiting approval by its managers.
+                          Your request to join <span className="text-pearl">{a.name}</span> is awaiting approval by its owner.
                         </p>
                       </Card>
                     </Link>
@@ -114,7 +114,7 @@ export function OrganiseEventButton({ block }: { block?: boolean }) {
                 </section>
               )}
 
-              {!orgs.loading && orgs.all.length === 0 && <OnboardingSteps className="sm:grid-cols-1" />}
+              {!orgs.loading && orgs.all.length === 0 && <OnboardingSteps compact />}
 
               <div className="grid grid-cols-2 gap-2">
                 <Link to="/associations/new" onClick={close}>

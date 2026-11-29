@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { Building2, CalendarDays, ChevronLeft, ChevronRight, LayoutList, Search, ShieldCheck, Ticket } from 'lucide-react'
+import { Building2, CalendarDays, ChevronLeft, ChevronRight, FileText, LayoutList, Search, Ticket } from 'lucide-react'
 import { useApp } from '@/app/AppContext'
 import { eventService, CATEGORIES, type KitaEvent } from '@/services/events'
 import { DISTRICTS } from '@/data/districts'
@@ -13,10 +13,11 @@ import { Chip, EmptyState, ErrorState, Eyebrow, Skeleton } from '@/components/ui
 import { cn } from '@/lib/asset'
 import { EventCard, EventRow } from './shared'
 import { OrganiseEventButton } from './OrganiseEvent'
-import { isStaff } from '@/lib/roles'
+import { useMyOrganisations } from '@/hooks/useMyOrganisations'
 
 export function EventsFeed() {
   const { session } = useApp()
+  const orgs = useMyOrganisations()
   const [view, setView] = useState<'list' | 'calendar'>('list')
   const [scope, setScope] = useState<'upcoming' | 'past'>('upcoming')
   const [district, setDistrict] = useState('')
@@ -71,10 +72,10 @@ export function EventsFeed() {
               Organisations
             </Button>
           </Link>
-          {isStaff(session?.user?.roles) && (
-            <Link to="/events/moderation">
-              <Button size="sm" variant="outline" block icon={<ShieldCheck className="size-3.5" />}>
-                Event approvals
+          {orgs.dashboards.length > 0 && (
+            <Link to="/events/drafts">
+              <Button size="sm" variant="outline" block icon={<FileText className="size-3.5" />}>
+                Drafts
               </Button>
             </Link>
           )}

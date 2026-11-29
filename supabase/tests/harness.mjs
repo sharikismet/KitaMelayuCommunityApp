@@ -4,7 +4,8 @@
 import { PGlite } from '@electric-sql/pglite'
 import fs from 'node:fs'
 
-export async function setup(suite) {
+/** opts.until: apply migrations up to and including this prefix (e.g. '0004'); call applyRest() later. */
+export async function setup(suite, opts = {}) {
   const db = new PGlite()
   const dir = new URL('../migrations/', import.meta.url).pathname
   await db.exec(`
@@ -23,10 +24,15 @@ export async function setup(suite) {
     create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name,'/'))[1:array_length(string_to_array(name,'/'),1)-1] $$;
     grant usage on schema storage to anon, authenticated; grant all on storage.objects to anon, authenticated;
   `)
-  for (const f of fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()) {
-    await db.exec(fs.readFileSync(dir + f, 'utf8'))
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()
+  const first = opts.until ? files.filter((f) => f.slice(0, 4) <= opts.until) : files
+  const rest = files.filter((f) => !first.includes(f))
+  for (const f of first) await db.exec(fs.readFileSync(dir + f, 'utf8'))
+  console.log(`[${suite}] migrations applied: ${first.join(', ')}`)
+  const applyRest = async () => {
+    for (const f of rest) await db.exec(fs.readFileSync(dir + f, 'utf8'))
+    console.log(`[${suite}] then applied: ${rest.join(', ')}`)
   }
-  console.log(`[${suite}] migrations applied`)
 
   /** Run SQL as a signed-in user (uid) or as a guest (null). Returns rows or 'ERR: …'. */
   const as = async (uid, sql) => {
@@ -51,5 +57,5 @@ export async function setup(suite) {
     console.log(`[${suite}] ${passed} passed, ${failed} failed`)
     if (failed) process.exitCode = 1
   }
-  return { db, as, check, finish, isErr: (r) => typeof r === 'string' && r.startsWith('ERR') }
+  return { db, as, check, finish, applyRest, isErr: (r) => typeof r === 'string' && r.startsWith('ERR') }
 }

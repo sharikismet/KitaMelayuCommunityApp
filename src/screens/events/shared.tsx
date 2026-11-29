@@ -105,9 +105,9 @@ export function EventRow({ e, cover }: { e: KitaEvent; cover?: string }) {
 
 export function EventStatus({ e }: { e: KitaEvent }) {
   const map = {
-    pending: ['Awaiting approval', 'border-gunmetal text-silver'],
+    pending: ['Draft', 'border-gunmetal text-silver'],
     approved: ['Published', 'border-gold/50 text-gold'],
-    rejected: ['Not approved', 'border-red-400/40 text-red-300 light:text-red-700'],
+    rejected: ['Removed', 'border-red-400/40 text-red-300 light:text-red-700'],
     cancelled: ['Cancelled', 'border-red-400/40 text-red-300 light:text-red-700'],
   } as const
   const [label, tone] = map[e.status]

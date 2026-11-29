@@ -1,4 +1,4 @@
-/** Kita Events. Registration, capacity and check-in are server functions (0004). */
+/** Kita Events. Publishing, registration, capacity and check-in are server functions (0004, 0005). */
 import { friendlyError, supabase } from '@/lib/supabase'
 import type { GalleryItem } from './associations'
 
@@ -28,11 +28,13 @@ export type KitaEvent = {
   created_by: string | null
   moderator_note: string | null
   published_at: string | null
+  published_by: string | null
+  removed_by_platform: boolean
   cancel_reason: string | null
   confirmed_count: number
   waitlist_count: number
   created_at: string
-  association?: { id: string; name: string; logo_path: string | null; verified: boolean } | null
+  association?: { id: string; name: string; logo_path: string | null; verified: boolean; status: string } | null
 }
 export type EventInput = Pick<
   KitaEvent,
@@ -55,7 +57,7 @@ export const CATEGORIES: { id: EventCategory; label: string }[] = [
 ]
 export const categoryLabel = (c: string) => CATEGORIES.find((x) => x.id === c)?.label ?? c
 
-const SELECT = '*, association:associations(id, name, logo_path, verified)'
+const SELECT = '*, association:associations(id, name, logo_path, verified, status)'
 const clean = (q: string) => q.replace(/[%_,()*\\.]/g, ' ').replace(/\s+/g, ' ').trim()
 const ok = <T,>(r: { data: T | null; error: unknown }) => {
   if (r.error) throw friendlyError(r.error as never)
@@ -104,14 +106,23 @@ export const eventService = {
   async cancel(id: string, reason: string) {
     ok(await supabase.rpc('cancel_event', { _id: id, _reason: reason }))
   },
-  async review(id: string, decision: 'approve' | 'reject', note: string) {
-    ok(await supabase.rpc('review_event', { _id: id, _decision: decision, _note: note || null }))
+  /** Officers (owner, president, event organiser) of a verified organisation publish directly. */
+  async publish(id: string) {
+    ok(await supabase.rpc('publish_event', { _id: id }))
+  },
+  async deleteDraft(id: string) {
+    ok(await supabase.rpc('delete_event_draft', { _id: id }))
+  },
+  /** Separate, audited platform safety action (moderators/admins only). */
+  async platformRemove(id: string, reason: string) {
+    ok(await supabase.rpc('platform_remove_event', { _id: id, _reason: reason }))
   },
   async setFeatured(id: string, featured: boolean) {
     ok(await supabase.rpc('set_event_featured', { _id: id, _featured: featured }))
   },
-  async pending() {
-    return ok(await supabase.from('events').select(SELECT).eq('status', 'pending').order('created_at')) as KitaEvent[]
+  /** Drafts visible to the caller — RLS limits these to organisations they organise. */
+  async drafts() {
+    return ok(await supabase.from('events').select(SELECT).eq('status', 'pending').order('starts_at')) as KitaEvent[]
   },
   async myRegistration(id: string, userId: string) {
     return ok(await supabase.from('event_rsvps').select('event_id, user_id, status, ticket_code, registered_at, checked_in_at').eq('event_id', id).eq('user_id', userId).maybeSingle()) as Registration | null
