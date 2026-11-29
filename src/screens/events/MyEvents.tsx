@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { Bookmark, Ticket } from 'lucide-react'
 import { useApp } from '@/app/AppContext'
 import { eventService } from '@/services/events'
@@ -23,7 +23,12 @@ export function MyEvents() {
 function Inner() {
   const { session } = useApp()
   const uid = session?.user?.id ?? ''
-  const [tab, setTab] = useState<'registrations' | 'saved'>('registrations')
+  const [params, setParams] = useSearchParams()
+  const [tab, setTabState] = useState<'registrations' | 'saved'>(params.get('tab') === 'saved' ? 'saved' : 'registrations')
+  const setTab = (t: 'registrations' | 'saved') => {
+    setTabState(t)
+    setParams(t === 'saved' ? { tab: 'saved' } : {}, { replace: true })
+  }
   const regs = useAsync(() => eventService.myRegistrations(uid), [uid])
   const saved = useAsync(() => (tab === 'saved' ? eventService.saved(uid) : Promise.resolve([])), [uid, tab])
   const covers = useMedia([...(regs.data ?? []).map((r) => r.event.cover_path), ...(saved.data ?? []).map((e) => e.cover_path)])
@@ -33,7 +38,7 @@ function Inner() {
 
   return (
     <>
-      <PageHeader title="My events" />
+      <PageHeader title="My events & tickets" />
       <Page className="py-6 pb-14">
         <div className="flex gap-2">
           <Chip active={tab === 'registrations'} onClick={() => setTab('registrations')}>

@@ -18,7 +18,7 @@ export function AssociationModeration() {
   if (!session?.user?.roles.includes('admin'))
     return (
       <>
-        <PageHeader title="Association verification" />
+        <PageHeader title="Organisation verification" />
         <Page className="py-10">
           <EmptyState icon={<ShieldAlert className="size-5" strokeWidth={1.5} />} title="Administrators only" body="Associations are verified by Kita Melayu administrators." />
         </Page>
@@ -50,7 +50,7 @@ function Queue() {
 
   return (
     <>
-      <PageHeader title="Association verification" />
+      <PageHeader title="Organisation verification" />
       <Page className="flex flex-col gap-4 py-6 pb-14">
         <p className="text-xs leading-relaxed text-silver">Confirm the association is genuine — for example registration documents or a known committee — before verifying. You cannot verify an association you belong to. Every decision is recorded.</p>
         {loading && <Skeleton className="h-40 rounded-card" />}

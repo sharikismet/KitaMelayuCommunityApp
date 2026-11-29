@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
-import { ChevronRight, Search, Sparkles } from 'lucide-react'
-import { MODULES, moduleHref } from '@/data/modules'
+import { Building2, ChevronRight, Search, Sparkles } from 'lucide-react'
+import { MODULES, isUpcoming, moduleHref } from '@/data/modules'
 import { Page, PageHeader } from '@/components/layout/PageHeader'
 import { Songket } from '@/components/brand/Songket'
 import { Button } from '@/components/ui/Button'
@@ -36,7 +36,21 @@ export function Explore() {
           ))}
         </div>
 
-        <div className="mt-7 grid gap-3 pb-10 sm:grid-cols-2">
+        <Link to="/associations" className="mt-7 block">
+          <Card gold className="flex items-center gap-4 p-5">
+            <Songket opacity={0.05} />
+            <div className="relative grid size-12 shrink-0 place-items-center rounded-2xl border hairline-gold bg-obsidian">
+              <Building2 className="size-5 text-gold" strokeWidth={1.4} />
+            </div>
+            <div className="relative min-w-0 flex-1">
+              <p className="text-[0.95rem] font-medium">Organisations & Associations</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-silver">Register, join or manage organisations and host community events.</p>
+            </div>
+            <ChevronRight className="relative size-4 text-gold" />
+          </Card>
+        </Link>
+
+        <div className="mt-4 grid gap-3 pb-10 sm:grid-cols-2">
           {list.map((m) => {
             const { slug, title, description, icon: Icon } = m
             return (
@@ -46,7 +60,10 @@ export function Explore() {
                   <Icon className="size-5 text-gold" strokeWidth={1.4} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[0.92rem] font-medium text-pearl">{title}</p>
+                  <p className="flex items-center gap-2 text-[0.92rem] font-medium text-pearl">
+                    {title}
+                    {isUpcoming(m) && <span className="rounded-pill border border-gunmetal px-2 py-0.5 text-[0.55rem] font-medium uppercase tracking-[0.14em] text-silver">Upcoming</span>}
+                  </p>
                   <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-silver">{description}</p>
                 </div>
                 <ChevronRight className="size-4 shrink-0 text-silver transition-transform group-hover:translate-x-0.5 group-hover:text-gold" />

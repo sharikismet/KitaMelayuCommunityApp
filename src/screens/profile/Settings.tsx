@@ -289,6 +289,7 @@ export function Preferences() {
               </button>
             ))}
           </Card>
+          <p className="mt-3 px-1 text-xs leading-relaxed text-silver">Only English is complete. Other languages are in progress and show English wherever a translation is missing. Your choice is saved on this device and to your profile.</p>
         </section>
       </Page>
     </>
@@ -307,7 +308,8 @@ export function DeleteAccount() {
     setError(undefined)
     try {
       await authService.deleteAccount(session.user.id)
-      await signOut()
+      // The account no longer exists; clear any remaining local state regardless.
+      await signOut().catch(() => {})
       nav('/auth/login', { replace: true })
     } catch (e) {
       setError((e as Error).message)

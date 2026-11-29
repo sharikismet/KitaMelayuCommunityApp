@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { CalendarDays, ChevronLeft, ChevronRight, LayoutList, Plus, Search, ShieldCheck, Ticket } from 'lucide-react'
+import { Building2, CalendarDays, ChevronLeft, ChevronRight, LayoutList, Search, ShieldCheck, Ticket } from 'lucide-react'
 import { useApp } from '@/app/AppContext'
 import { eventService, CATEGORIES, type KitaEvent } from '@/services/events'
-import { associationService, canOrganize } from '@/services/associations'
 import { DISTRICTS } from '@/data/districts'
 import { useAsync } from '@/hooks/useAsync'
 import { useMedia } from '@/hooks/useMedia'
@@ -13,12 +12,11 @@ import { Button } from '@/components/ui/Button'
 import { Chip, EmptyState, ErrorState, Eyebrow, Skeleton } from '@/components/ui/primitives'
 import { cn } from '@/lib/asset'
 import { EventCard, EventRow } from './shared'
-
-const isStaff = (roles?: string[]) => !!roles?.some((r) => r === 'moderator' || r === 'admin')
+import { OrganiseEventButton } from './OrganiseEvent'
+import { isStaff } from '@/lib/roles'
 
 export function EventsFeed() {
   const { session } = useApp()
-  const uid = session?.user?.id
   const [view, setView] = useState<'list' | 'calendar'>('list')
   const [scope, setScope] = useState<'upcoming' | 'past'>('upcoming')
   const [district, setDistrict] = useState('')
@@ -33,7 +31,6 @@ export function EventsFeed() {
     return () => clearTimeout(t)
   }, [query])
 
-  const organizer = useAsync(async () => (uid ? (await associationService.mine(uid)).some((m) => m.membership.status === 'active' && canOrganize(m.membership.role) && m.association.status === 'approved') : false), [uid])
   const featured = useAsync(() => eventService.featured(), [])
 
   const range = useMemo(() => {
@@ -59,6 +56,9 @@ export function EventsFeed() {
         <h1 className="mt-2 text-[1.85rem] font-semibold">Gatherings & occasions</h1>
 
         <div className="mt-6 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          <div className="col-span-2 sm:col-span-1">
+            <OrganiseEventButton block />
+          </div>
           {session?.kind === 'user' && (
             <Link to="/events/mine">
               <Button size="sm" variant="outline" block icon={<Ticket className="size-3.5" />}>
@@ -66,13 +66,11 @@ export function EventsFeed() {
               </Button>
             </Link>
           )}
-          {organizer.data && (
-            <Link to="/events/new">
-              <Button size="sm" block icon={<Plus className="size-3.5" />}>
-                Create event
-              </Button>
-            </Link>
-          )}
+          <Link to="/associations">
+            <Button size="sm" variant="outline" block icon={<Building2 className="size-3.5" />}>
+              Organisations
+            </Button>
+          </Link>
           {isStaff(session?.user?.roles) && (
             <Link to="/events/moderation">
               <Button size="sm" variant="outline" block icon={<ShieldCheck className="size-3.5" />}>

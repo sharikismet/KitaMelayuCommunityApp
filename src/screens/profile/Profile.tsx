@@ -1,15 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { ChevronRight, GitFork, Globe, Heart, LogOut, Moon, Pencil, Shield, Trash2, UserRound, Bookmark, HelpCircle, MapPin } from 'lucide-react'
+import { Link } from 'react-router'
+import { Bell, Bookmark, Building2, ChevronRight, GitFork, Globe, Heart, HelpCircle, KeyRound, LayoutDashboard, LogIn, LogOut, MapPin, Moon, Pencil, Plus, Settings, Shield, Ticket, Trash2, UserPlus, UserRound } from 'lucide-react'
 import { initialsOf, useApp } from '@/app/AppContext'
 import { profileService, type ProfileStats } from '@/services/profile'
 import { LOCALES } from '@/i18n/locales'
 import { Songket, GoldRule } from '@/components/brand/Songket'
 import { Page } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
-import { Avatar, Card, Verified } from '@/components/ui/primitives'
+import { Avatar, Card, Skeleton, Verified } from '@/components/ui/primitives'
+import { useMyOrganisations } from '@/hooks/useMyOrganisations'
+import { useSignOut } from '@/hooks/useSignOut'
+import { platformRoleLabel } from '@/lib/roles'
+import { membershipLabel, OrgStatusBadge } from '@/screens/associations/shared'
 
-function Row({ icon, label, to, value, onClick, danger }: { icon: ReactNode; label: string; to?: string; value?: string; onClick?: () => void; danger?: boolean }) {
+function Row({ icon, label, to, value, onClick, danger, disabled }: { icon: ReactNode; label: string; to?: string; value?: string; onClick?: () => void; danger?: boolean; disabled?: boolean }) {
   const inner = (
     <div className="flex h-14 items-center gap-4 px-5 transition-colors hover:bg-pearl/[0.02]">
       <span className={danger ? 'text-red-300 light:text-red-700' : 'text-gold'}>{icon}</span>
@@ -20,7 +24,7 @@ function Row({ icon, label, to, value, onClick, danger }: { icon: ReactNode; lab
   )
   if (to) return <Link to={to}>{inner}</Link>
   return (
-    <button onClick={onClick} className="block w-full text-left">
+    <button onClick={onClick} disabled={disabled} className="block w-full text-left disabled:opacity-50">
       {inner}
     </button>
   )
@@ -37,7 +41,8 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 
 export function Profile() {
   const { session, profile, avatarUrl, signOut, theme, locale } = useApp()
-  const nav = useNavigate()
+  const { signOut: logout, busy: signingOut } = useSignOut()
+  const orgs = useMyOrganisations()
   const user = session?.user
   const guest = session?.kind === 'guest'
   const initials = initialsOf(user?.name)
@@ -52,14 +57,14 @@ export function Profile() {
   const since = profile ? new Date(profile.created_at).getFullYear() : null
   const place = profile?.district
 
-  const logout = async () => {
-    await signOut()
-    nav('/auth/login', { replace: true })
-  }
+  const leaveGuest = () => void signOut().catch(() => {})
 
   return (
     <div className="pt-safe">
       <div className="relative overflow-hidden border-b border-gunmetal">
+        <Link to="/account" aria-label="Account and settings" className="absolute right-4 top-4 z-10 grid size-10 place-items-center rounded-full border border-gunmetal bg-carbon/80 text-silver backdrop-blur hover:text-gold lg:hidden">
+          <Settings className="size-4" />
+        </Link>
         <Songket opacity={0.06} className="[mask-image:linear-gradient(to_bottom,black,transparent)]" />
         <div className="absolute left-1/2 top-0 h-48 w-80 -translate-x-1/2 rounded-full bg-gold/10 blur-3xl" />
         <Page className="relative flex flex-col items-center pb-8 pt-10 text-center lg:pt-14">
@@ -70,6 +75,11 @@ export function Profile() {
           <h1 className="mt-6 flex items-center gap-2 text-2xl font-semibold">
             {user?.name ?? 'Guest'} {user && user.role !== 'member' && <Verified />}
           </h1>
+          {user && (
+            <p className="mt-2 rounded-pill border hairline-gold px-3 py-1 text-[0.62rem] font-medium uppercase tracking-[0.16em] text-gold" title="Your role on the Kita Melayu platform">
+              Platform role · {platformRoleLabel(user.roles)}
+            </p>
+          )}
           <p className="mt-1 flex items-center gap-1.5 text-sm text-silver">
             {guest ? (
               'Browsing public content'
@@ -81,9 +91,16 @@ export function Profile() {
             )}
           </p>
           {guest ? (
-            <Button className="mt-6" onClick={logout}>
-              Sign in or join
-            </Button>
+            <div className="mt-6 flex gap-2">
+              <Link to="/auth/login" onClick={leaveGuest}>
+                <Button variant="outline" icon={<LogIn className="size-4" />}>
+                  Sign in
+                </Button>
+              </Link>
+              <Link to="/auth/register" onClick={leaveGuest}>
+                <Button icon={<UserPlus className="size-4" />}>Create account</Button>
+              </Link>
+            </div>
           ) : (
             <>
               <div className="mt-7 grid w-full max-w-sm grid-cols-3">
@@ -114,22 +131,56 @@ export function Profile() {
             <Row icon={<UserRound className={ico} />} label="Community profile" to="/profile/edit" value={profile?.is_public === false ? 'Hidden' : 'Members'} />
             <Row icon={<Heart className={ico} />} label="Matrimonial profile" to="/matches" value="Private" />
             <Row icon={<GitFork className={ico} />} label="Family tree" to="/module/family-tree" value="Private" />
-            <Row icon={<Bookmark className={ico} />} label="Saved items" to="/module/groups" />
           </Group>
+        )}
+        {!guest && (
+          <section id="organisations">
+            <h2 className="mb-3 px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">Organisations & Events</h2>
+            <Card className="divide-y divide-gunmetal">
+              {orgs.loading && <Skeleton className="m-4 h-12" />}
+              {orgs.all.map(({ association: a, membership: m }) => (
+                <Link key={a.id} to={`/associations/${a.id}`} className="flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-pearl/[0.02]">
+                  <Building2 className={`${ico} shrink-0 text-gold`} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[0.9rem]">{a.name}</p>
+                    <p className="text-xs text-silver">{membershipLabel(m)}</p>
+                  </div>
+                  <OrgStatusBadge status={a.status} />
+                </Link>
+              ))}
+              {!orgs.loading && orgs.all.length === 0 && <p className="px-5 py-4 text-sm text-silver">You are not part of any organisation yet.</p>}
+              {orgs.dashboards.map(({ association: a }) => (
+                <Row key={`d-${a.id}`} icon={<LayoutDashboard className={ico} />} label={orgs.dashboards.length > 1 ? `Organiser dashboard · ${a.name}` : 'Organiser dashboard'} to={`/associations/${a.id}/manage`} />
+              ))}
+              <Row icon={<Plus className={ico} />} label="Register an organisation" to="/associations/new" />
+              <Row icon={<Building2 className={ico} />} label="Browse organisations" to="/associations" />
+              <Row icon={<Ticket className={ico} />} label="My events & tickets" to="/events/mine" />
+              <Row icon={<Bookmark className={ico} />} label="Saved events" to="/events/mine?tab=saved" />
+            </Card>
+            <p className="mt-2 px-1 text-[0.68rem] text-silver">Organisation roles apply only within that organisation and are separate from your platform role.</p>
+          </section>
         )}
         <Group title="Preferences">
           <Row icon={<Moon className={ico} />} label="Appearance" to="/settings/preferences" value={theme === 'dark' ? 'Obsidian' : 'Ivory'} />
           <Row icon={<Globe className={ico} />} label="Language" to="/settings/preferences" value={LOCALES.find((l) => l.code === locale)?.label} />
           {!guest && <Row icon={<Shield className={ico} />} label="Privacy & visibility" to="/settings/privacy" />}
+          {!guest && <Row icon={<Bell className={ico} />} label="Notifications & Janazah alerts" to="/notifications" />}
         </Group>
         <Group title="Support">
-          <Row icon={<HelpCircle className={ico} />} label="Help & community guidelines" to="/module/sahabat" />
+          <Row icon={<HelpCircle className={ico} />} label="Help & support" to="/help" />
         </Group>
         {!guest && (
-          <Group title="Account">
-            <Row icon={<LogOut className={ico} />} label="Sign out" onClick={logout} />
-            <Row icon={<Trash2 className={ico} />} label="Delete account" to="/settings/account" />
+          <Group title="Account & security">
+            <Row icon={<KeyRound className={ico} />} label="Account & security" to="/settings/security" />
+            <Row icon={<LogOut className={ico} />} label={signingOut ? 'Signing out…' : 'Sign out'} onClick={logout} disabled={signingOut} />
           </Group>
+        )}
+        {!guest && (
+          <section aria-label="Danger zone">
+            <Card className="border-red-400/20">
+              <Row icon={<Trash2 className={ico} />} label="Delete account" to="/settings/account" danger />
+            </Card>
+          </section>
         )}
         <div className="pt-4 text-center">
           <GoldRule className="mx-auto max-w-[10rem]" />

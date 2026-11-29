@@ -9,6 +9,7 @@ import { Matches } from '@/screens/matches/Matches'
 import { Messages, Thread } from '@/screens/messages/Messages'
 import { Profile } from '@/screens/profile/Profile'
 import { EditProfile, PrivacySettings, DeleteAccount, Preferences } from '@/screens/profile/Settings'
+import { AccountHub, AccountSecurity, Help } from '@/screens/profile/Account'
 import { NotFound } from '@/screens/NotFound'
 import { JanazahFeed } from '@/screens/janazah/JanazahFeed'
 import { JanazahDetail } from '@/screens/janazah/JanazahDetail'
@@ -82,6 +83,9 @@ export const router = createHashRouter([
               { path: 'settings/privacy', Component: PrivacySettings },
               { path: 'settings/account', Component: DeleteAccount },
               { path: 'settings/preferences', Component: Preferences },
+              { path: 'settings/security', Component: AccountSecurity },
+              { path: 'account', Component: AccountHub },
+              { path: 'help', Component: Help },
               { path: '*', Component: NotFound },
             ],
           },

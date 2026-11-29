@@ -103,9 +103,15 @@ export const authService = {
     if (error) throw friendlyError(error)
   },
 
-  async signOut() {
-    authService.clearGuest()
-    await supabase.auth.signOut()
+  /**
+   * Ends the session. 'local' revokes this device's session on the server and
+   * clears it from storage; 'others' revokes every other device's session.
+   * Throws if Supabase could not complete the request (the session is kept).
+   */
+  async signOut(scope: 'local' | 'others' = 'local') {
+    if (scope === 'local') authService.clearGuest()
+    const { error } = await supabase.auth.signOut({ scope })
+    if (error) throw friendlyError(error, 'We could not sign you out. Check your connection and try again.')
   },
 
   /** Removes the member's files, then deletes the account via a server-side function. */

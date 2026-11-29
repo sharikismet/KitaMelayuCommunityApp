@@ -13,7 +13,7 @@ import { Field, TextArea } from '@/components/ui/Field'
 import { Section, Select } from '@/components/ui/FormBits'
 import { EmptyState, Skeleton } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
-import { AssocCover, AssocLogo } from './shared'
+import { AssocCover, AssocLogo, OnboardingSteps } from './shared'
 
 type F = { name: string; district: string; founded_year: string; description: string; history: string; contact_email: string; contact_phone: string; website: string }
 const EMPTY: F = { name: '', district: '', founded_year: '', description: '', history: '', contact_email: '', contact_phone: '', website: '' }
@@ -21,7 +21,7 @@ const t = (s: string) => s.trim() || null
 
 export function AssociationForm({ mode }: { mode: 'new' | 'edit' }) {
   return (
-    <GuestGate title="Register an association" body="Sign in to register your association for verification.">
+    <GuestGate title="Register your organisation" body="Sign in to register your organisation for verification.">
       <Inner mode={mode} />
     </GuestGate>
   )
@@ -45,6 +45,19 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
   const [formError, setFormError] = useState<string>()
   const [saving, setSaving] = useState(false)
   const media = useMedia([existing?.logo_path, existing?.cover_path])
+  const [pendingOwn, setPendingOwn] = useState<Association[]>([])
+  const [duplicate, setDuplicate] = useState<Association | null>(null)
+
+  useEffect(() => setDuplicate(null), [f.name])
+
+  // Guide members away from duplicate registrations (UI only; registration rules live in the database).
+  useEffect(() => {
+    if (mode !== 'new' || !uid) return
+    associationService
+      .mine(uid)
+      .then((rows) => setPendingOwn(rows.filter((r) => r.membership.role === 'owner' && r.association.status === 'pending').map((r) => r.association)))
+      .catch(() => {})
+  }, [mode, uid])
 
   useEffect(() => {
     if (mode !== 'edit' || !id) return
@@ -82,6 +95,15 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
       contact_phone: t(f.contact_phone),
       website: t(f.website),
     }
+    if (mode === 'new' && !duplicate) {
+      const name = input.name.toLowerCase()
+      const match = [...(await associationService.directory({ q: input.name }).catch(() => [])), ...pendingOwn].find((x) => x.name.trim().toLowerCase() === name)
+      if (match) {
+        setDuplicate(match)
+        setFormError(undefined)
+        return
+      }
+    }
     setSaving(true)
     try {
       const a = mode === 'new' ? await associationService.register(input, uid) : await associationService.update(existing!.id, input)
@@ -101,7 +123,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
     }
   }
 
-  const title = mode === 'new' ? 'Register an association' : 'Edit association'
+  const title = mode === 'new' ? 'Register your organisation' : 'Edit organisation'
   if (state === 'loading')
     return (
       <>
@@ -126,7 +148,18 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
       <PageHeader title={title} />
       <Page className="py-8">
         <form onSubmit={submit} noValidate className="flex flex-col gap-8 pb-16">
-          {mode === 'new' && <p className="text-xs leading-relaxed text-silver">A Kita administrator will review your registration before the association appears publicly. You will become its owner and can then invite members and appoint officers.</p>}
+          {mode === 'new' && <OnboardingSteps />}
+          {pendingOwn.length > 0 && (
+            <div className="rounded-card border border-gunmetal bg-carbon p-4 text-sm">
+              <p className="font-medium">You already have a registration awaiting verification</p>
+              {pendingOwn.map((p) => (
+                <Link key={p.id} to={`/associations/${p.id}`} className="mt-1 block text-gold">
+                  {p.name} →
+                </Link>
+              ))}
+              <p className="mt-2 text-xs text-silver">There is no need to register it again; an administrator will review it.</p>
+            </div>
+          )}
           <div className="overflow-hidden rounded-card border border-gunmetal">
             <button type="button" onClick={() => coverRef.current?.click()} className="relative block h-36 w-full" aria-label="Choose cover photograph">
               <AssocCover url={preview.cover ?? media[existing?.cover_path ?? '']} className="h-full" />
@@ -168,8 +201,21 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
               {formError}
             </p>
           )}
+          {duplicate && (
+            <div role="alert" className="rounded-card border hairline-gold bg-gold/5 p-4 text-sm">
+              <p className="font-medium">“{duplicate.name}” is already on Kita Melayu</p>
+              <p className="mt-1 text-xs leading-relaxed text-silver">If this is your organisation, request to join it instead of registering again. If it is a different organisation with the same name, you can continue.</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Link to={`/associations/${duplicate.id}`}>
+                  <Button size="sm" variant="outline">
+                    View existing organisation
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          )}
           <Button type="submit" size="lg" block loading={saving}>
-            {mode === 'new' ? 'Submit for verification' : 'Save changes'}
+            {mode === 'new' ? (duplicate ? 'Register as a separate organisation' : 'Submit for verification') : 'Save changes'}
           </Button>
         </form>
       </Page>

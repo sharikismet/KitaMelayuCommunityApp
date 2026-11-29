@@ -9,6 +9,9 @@ const BUCKET = 'community-media'
 const TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const cache = new Map<string, { url: string; exp: number }>()
 
+/** Forget signed URLs (called on sign-out so private images are not reused). */
+export const clearMediaCache = () => cache.clear()
+
 export async function uploadMedia(folder: `associations/${string}` | `events/${string}`, file: File) {
   if (!TYPES.includes(file.type)) throw new Error('Please choose a JPEG, PNG or WebP image.')
   if (file.size > 10 * 1024 * 1024) throw new Error('Images must be smaller than 10 MB.')

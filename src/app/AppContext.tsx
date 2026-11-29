@@ -4,6 +4,7 @@ import { translate, type Locale, type MessageKey } from '@/i18n/locales'
 import { authService, loadRoles, toSessionUser, type Session } from '@/services/auth'
 import { profileService, type Profile } from '@/services/profile'
 import { supabase } from '@/lib/supabase'
+import { clearMediaCache } from '@/lib/media'
 
 type Theme = 'dark' | 'light'
 
@@ -133,10 +134,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     window.history.replaceState(null, '', url.toString())
   }, [])
   const signOut = useCallback(async () => {
+    // Throws (leaving the session intact) if Supabase could not end it.
     await authService.signOut()
+    userIdRef.current = null
     setSession(null)
     setProfileState(null)
     setAvatarUrl(null)
+    clearMediaCache()
+    localStorage.removeItem('km.reminders')
   }, [])
 
   const value = useMemo<AppState>(

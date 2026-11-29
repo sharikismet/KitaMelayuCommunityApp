@@ -1,5 +1,5 @@
-import { NavLink, Outlet, useLocation } from 'react-router'
-import { CloudOff, Settings } from 'lucide-react'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { CloudOff } from 'lucide-react'
 import { initialsOf, useApp } from '@/app/AppContext'
 import { Logo, Wordmark } from '@/components/brand/Logo'
 import { Songket } from '@/components/brand/Songket'
@@ -7,8 +7,8 @@ import { Avatar } from '@/components/ui/primitives'
 import { useOnline } from '@/hooks/useOnline'
 import { cn } from '@/lib/asset'
 import { NAV } from './nav'
-
-const ROLE_LABEL = { member: 'Member', verified_rep: 'Verified representative', moderator: 'Moderator', admin: 'Administrator' } as const
+import { AccountPopover } from '@/components/account/AccountMenu'
+import { platformRoleLabel } from '@/lib/roles'
 
 export function AppShell() {
   const { t, session, avatarUrl } = useApp()
@@ -22,7 +22,7 @@ export function AppShell() {
   return (
     <div className="min-h-dvh bg-obsidian lg:flex">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-72 shrink-0 flex-col border-r border-gunmetal bg-carbon/60 px-6 py-8 lg:flex">
+      <aside className="sticky top-0 z-30 hidden h-dvh w-72 shrink-0 flex-col border-r border-gunmetal bg-carbon/60 px-6 py-8 lg:flex">
         <div className="relative mb-12 flex items-center gap-3">
           <Logo size={40} />
           <Wordmark />
@@ -50,17 +50,23 @@ export function AppShell() {
             </NavLink>
           ))}
         </nav>
-        <div className="relative mt-auto overflow-hidden rounded-card border border-gunmetal p-4">
-          <Songket opacity={0.06} />
-          <div className="relative flex items-center gap-3">
-            <Avatar initials={initials} src={avatarUrl} size={40} gold />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-pearl">{name}</p>
-              <p className="text-xs text-silver">{session?.kind === 'guest' ? 'Browsing as guest' : ROLE_LABEL[session?.user?.role ?? 'member']}</p>
-            </div>
-            <NavLink to="/settings/preferences" aria-label="Settings" className="text-silver hover:text-gold">
-              <Settings className="size-4" />
-            </NavLink>
+        <div className="relative mt-auto rounded-card border border-gunmetal p-3">
+          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-card" aria-hidden>
+            <Songket opacity={0.06} />
+          </div>
+          <div className="relative flex items-center gap-1">
+            <Link
+              to="/profile"
+              aria-label={session?.user ? `Your profile: ${name}` : 'Your profile'}
+              className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-1 transition-colors hover:bg-pearl/[0.04]"
+            >
+              <Avatar initials={initials} src={avatarUrl} size={40} gold />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-pearl">{name}</p>
+                <p className="truncate text-xs text-silver">{session?.user ? platformRoleLabel(session.user.roles) : 'Browsing as guest'}</p>
+              </div>
+            </Link>
+            <AccountPopover />
           </div>
         </div>
       </aside>

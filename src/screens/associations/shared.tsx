@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { Building2, MapPin, Users } from 'lucide-react'
-import type { Association } from '@/services/associations'
+import { ROLE_LABEL, type Association, type Membership } from '@/services/associations'
 import { Songket } from '@/components/brand/Songket'
 import { Card, Verified } from '@/components/ui/primitives'
 import { cn } from '@/lib/asset'
@@ -47,3 +47,36 @@ export function AssociationCard({ a, logo }: { a: Association; logo?: string }) 
     </Link>
   )
 }
+
+export const ORG_TITLE = 'Organisations & Associations'
+export const ORG_DESCRIPTION = 'Register, join or manage organisations and host community events.'
+
+/** The three-step path from registration to hosting events. */
+export function OnboardingSteps({ className }: { className?: string }) {
+  const steps = [
+    ['Register your organisation', 'Tell us about your association, club or society. You become its owner.'],
+    ['Obtain administrator verification', 'A Kita administrator checks the registration before it appears publicly.'],
+    ['Create and manage community events', 'Appoint officers and organisers, publish events and run check-in.'],
+  ]
+  return (
+    <ol className={cn('grid gap-3 sm:grid-cols-3', className)}>
+      {steps.map(([title, body], i) => (
+        <li key={title} className="rounded-card border border-gunmetal bg-carbon p-4">
+          <span className="grid size-7 place-items-center rounded-full border hairline-gold font-display text-xs font-semibold text-gold">{i + 1}</span>
+          <p className="mt-3 text-sm font-medium text-pearl">{title}</p>
+          <p className="mt-1 text-xs leading-relaxed text-silver">{body}</p>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** Verification status of the organisation itself. */
+export function OrgStatusBadge({ status }: { status: Association['status'] }) {
+  const [label, tone] =
+    status === 'approved' ? ['Verified', 'border-gold/50 text-gold'] : status === 'pending' ? ['Awaiting verification', 'border-gunmetal text-silver'] : ['Not verified', 'border-red-400/40 text-red-300 light:text-red-700']
+  return <span className={cn('inline-flex shrink-0 rounded-pill border px-2.5 py-1 text-[0.58rem] font-medium uppercase tracking-[0.14em]', tone)}>{label}</span>
+}
+
+/** The member's standing inside one organisation (not a platform role). */
+export const membershipLabel = (m: Membership) => (m.status === 'pending' ? 'Membership requested' : `Your role here: ${ROLE_LABEL[m.role]}`)
