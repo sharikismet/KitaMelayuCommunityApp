@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
-import { AlertTriangle, Camera, Check, Moon, Sun, Trash2 } from 'lucide-react'
+import { Link, useNavigate } from 'react-router'
+import { AlertTriangle, Camera, Check, ChevronRight, Moon, Sun, Trash2 } from 'lucide-react'
 import { initialsOf, useApp } from '@/app/AppContext'
 import { LOCALES } from '@/i18n/locales'
 import { authService } from '@/services/auth'
@@ -172,17 +172,8 @@ const PRIVACY_GROUPS: { title: string; rows: [PrivacyKey, string, string][] }[] 
       ['show_district', 'Show district', 'Display your district on posts and your profile.'],
     ],
   },
-  {
-    title: 'Matrimony',
-    rows: [
-      ['matrimony_visible', 'Appear in introductions', 'Off by default. Only verified adult members can see you.'],
-      ['hide_photos', 'Hide photographs', 'Photos are revealed only after mutual acceptance.'],
-      ['family_access', 'Family involvement', 'Allow a nominated guardian to view your introductions.'],
-      ['ancestor_check', 'Shared ancestor check', 'Optionally compare confirmed genealogy records with mutual matches.'],
-    ],
-  },
   { title: 'Family tree', rows: [['tree_searchable', 'Searchable by surname', 'Living relatives and children are always hidden.']] },
-  { title: 'Messaging', rows: [['read_receipts', 'Read receipts', 'Let others see when you have read their message.']] },
+  { title: 'Messaging', rows: [['read_receipts', 'Read receipts', 'In Kita Matrimony conversations, shown only when both members enable them.']] },
 ]
 
 export function PrivacySettings() {
@@ -236,6 +227,23 @@ export function PrivacySettings() {
               </Card>
             </section>
           ))}
+        {s && (
+          <section>
+            <h2 className="mb-3 px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">Kita Matrimony</h2>
+            <Link to="/matches/settings" className="block">
+              <Card className="flex items-center gap-4 px-5 py-4 transition-colors hover:border-gold/30">
+                <div className="flex-1">
+                  <p className="text-[0.9rem] text-pearl">Matrimonial privacy</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-silver">
+                    {s.matrimony_visible ? 'Visible to mutually eligible members.' : 'Hidden from introductions.'} Photographs are always private and shared only within an accepted introduction.
+                    {s.family_access ? ' A family representative supports your search.' : ''} Managed separately in Kita Matrimony.
+                  </p>
+                </div>
+                <ChevronRight className="size-4 text-silver" />
+              </Card>
+            </Link>
+          </section>
+        )}
       </Page>
     </>
   )

@@ -1,39 +1,64 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { ChevronLeft, Lock, MessageCircle, MoreHorizontal, SendHorizontal, ShieldCheck } from 'lucide-react'
-import { api } from '@/services/api'
+import { Ban, ChevronLeft, CloudOff, Flag, Heart, Lock, MessageCircle, MoreHorizontal, SendHorizontal, ShieldCheck, UserRound, XCircle } from 'lucide-react'
+import { useApp } from '@/app/AppContext'
+import { supabase } from '@/lib/supabase'
+import { matrimonyService, type ChatMessage } from '@/services/matrimony'
 import { useAsync } from '@/hooks/useAsync'
-import { conversations } from '@/data/demo'
+import { useOnline } from '@/hooks/useOnline'
+import { formatTime, relative } from '@/lib/colombo'
+import { initials } from '@/data/matrimony'
 import { GuestGate } from '@/components/GuestGate'
 import { Page } from '@/components/layout/PageHeader'
-import { Avatar, Card, DemoBadge, EmptyState, ErrorState, Eyebrow, Skeleton } from '@/components/ui/primitives'
+import { Button } from '@/components/ui/Button'
+import { Avatar, Card, EmptyState, ErrorState, Eyebrow, Skeleton, Toggle } from '@/components/ui/primitives'
+import { Sheet } from '@/components/ui/Sheet'
+import { useToast } from '@/components/ui/Toast'
 import { cn } from '@/lib/asset'
+import { ConfirmSheet, ReportSheet } from '@/screens/matches/shared'
+
+/** Subscribes to the caller's own message events (no content, no sender identity) via Supabase Realtime. */
+function useMessageEvents(onEvent: (conversationId: string) => void) {
+  const { session } = useApp()
+  const uid = session?.kind === 'user' ? session.user.id : null
+  const cb = useRef(onEvent)
+  cb.current = onEvent
+  useEffect(() => {
+    if (!uid) return
+    const channel = supabase
+      .channel(`message_events:${uid}:${Math.random().toString(36).slice(2)}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'message_events', filter: `user_id=eq.${uid}` }, (payload) => cb.current(String((payload.new as { conversation_id: string }).conversation_id)))
+      .subscribe()
+    const onFocus = () => document.visibilityState === 'visible' && cb.current('*')
+    document.addEventListener('visibilitychange', onFocus)
+    return () => {
+      void supabase.removeChannel(channel)
+      document.removeEventListener('visibilitychange', onFocus)
+    }
+  }, [uid])
+}
 
 export function Messages() {
   return (
-    <GuestGate title="Private messages" body="Sign in to message associations, businesses and accepted matrimony introductions.">
+    <GuestGate title="Private messages" body="Sign in to message members you have been introduced to through Kita Matrimony.">
       <Inbox />
     </GuestGate>
   )
 }
 
 function Inbox() {
-  const { data, loading, error, reload } = useAsync(api.messages.conversations)
+  const { data, loading, error, reload } = useAsync(() => matrimonyService.conversations(), [])
+  useMessageEvents(() => reload())
   return (
     <div className="pt-safe">
       <Page className="pt-8 lg:pt-12">
-        <div className="flex items-start justify-between">
-          <div>
-            <Eyebrow>Inbox</Eyebrow>
-            <h1 className="mt-2 text-[1.85rem] font-semibold">Messages</h1>
-          </div>
-          <DemoBadge className="mt-1" />
-        </div>
+        <Eyebrow>Inbox</Eyebrow>
+        <h1 className="mt-2 text-[1.85rem] font-semibold">Messages</h1>
         <div className="mt-6 flex items-start gap-3 rounded-2xl border border-gunmetal px-4 py-3.5">
           <Lock className="mt-0.5 size-4 shrink-0 text-gold" strokeWidth={1.6} />
-          <p className="text-xs leading-relaxed text-silver">Matrimony conversations open only after both members accept an introduction.</p>
+          <p className="text-xs leading-relaxed text-silver">Private conversations open only after both members accept a Kita Matrimony introduction. Only the two of you can read them. Community and organisation messaging will arrive in a later phase.</p>
         </div>
-        <Card className="mt-6 mb-10 divide-y divide-gunmetal">
+        <Card className="mb-10 mt-6 divide-y divide-gunmetal">
           {loading &&
             [0, 1, 2].map((i) => (
               <div key={i} className="flex items-center gap-4 p-4">
@@ -44,21 +69,34 @@ function Inbox() {
                 </div>
               </div>
             ))}
-          {error && <ErrorState onRetry={reload} />}
-          {data?.length === 0 && <EmptyState icon={<MessageCircle className="size-5" strokeWidth={1.5} />} title="No conversations yet" />}
+          {error && <ErrorState message={error.message} onRetry={reload} />}
+          {data?.length === 0 && (
+            <EmptyState
+              icon={<MessageCircle className="size-5" strokeWidth={1.5} />}
+              title="No conversations yet"
+              body="When you and another member both accept an introduction, your private conversation appears here."
+              action={
+                <Link to="/matches">
+                  <Button variant="outline" size="sm" icon={<Heart className="size-3.5" />}>
+                    Kita Matrimony
+                  </Button>
+                </Link>
+              }
+            />
+          )}
           {data?.map((c) => (
             <Link key={c.id} to={`/messages/${c.id}`} className="flex items-center gap-4 p-4 transition-colors hover:bg-pearl/[0.02]">
-              <Avatar initials={c.initials} size={50} gold={c.kind === 'matrimony'} />
+              <Avatar initials={initials(c.first_name)} size={50} gold={!c.closed} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-3">
-                  <p className="truncate text-[0.95rem] font-medium">{c.name}</p>
-                  <span className={cn('shrink-0 text-[0.7rem]', c.unread ? 'text-gold' : 'text-silver')}>{c.time}</span>
+                  <p className="truncate text-[0.95rem] font-medium">{c.first_name}</p>
+                  <span className={cn('shrink-0 text-[0.7rem]', c.unread ? 'text-gold' : 'text-silver')}>{relative(c.last_at)}</span>
                 </div>
                 <div className="mt-0.5 flex items-center gap-3">
-                  <p className={cn('flex-1 truncate text-[0.82rem]', c.unread ? 'text-pearl/90' : 'text-silver')}>{c.preview}</p>
+                  <p className={cn('flex-1 truncate text-[0.82rem]', c.unread ? 'text-pearl/90' : 'text-silver')}>{c.last_message ? `${c.last_mine ? 'You: ' : ''}${c.last_message}` : 'Say salaam to begin your conversation'}</p>
                   {c.unread > 0 && <span className="grid size-5 place-items-center rounded-full bg-gold text-[0.62rem] font-semibold text-on-gold">{c.unread}</span>}
                 </div>
-                {c.kind === 'matrimony' && <p className="mt-1 text-[0.62rem] uppercase tracking-[0.18em] text-gold">Matrimony · mutual</p>}
+                <p className="mt-1 text-[0.62rem] uppercase tracking-[0.18em] text-gold">{c.closed ? 'Introduction ended' : 'Matrimony · mutual introduction'}</p>
               </div>
             </Link>
           ))}
@@ -69,24 +107,104 @@ function Inbox() {
 }
 
 export function Thread() {
+  return (
+    <GuestGate title="Private messages" body="Sign in to read your messages.">
+      <ThreadInner />
+    </GuestGate>
+  )
+}
+
+function ThreadInner() {
   const { id = '' } = useParams()
   const nav = useNavigate()
-  const convo = conversations.find((c) => c.id === id)
-  const { data, loading, setData } = useAsync(() => api.messages.thread(id), [id])
+  const toast = useToast()
+  const online = useOnline()
+  const info = useAsync(() => matrimonyService.conversation(id), [id])
+  const [msgs, setMsgs] = useState<ChatMessage[]>([])
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [error, setError] = useState<string>()
   const [text, setText] = useState('')
+  const [sending, setSending] = useState(false)
+  const [older, setOlder] = useState<'idle' | 'loading' | 'done'>('idle')
+  const [menu, setMenu] = useState(false)
+  const [sheet, setSheet] = useState<'end' | 'block' | 'report' | null>(null)
+  const [reportMsg, setReportMsg] = useState<ChatMessage | null>(null)
   const end = useRef<HTMLDivElement>(null)
 
-  useEffect(() => end.current?.scrollIntoView({ behavior: 'smooth' }), [data])
+  const refresh = useCallback(async () => {
+    try {
+      const latest = await matrimonyService.messages(id)
+      setMsgs((cur) => {
+        const known = new Map(cur.filter((m) => !m.id.startsWith('tmp-')).map((m) => [m.id, m]))
+        for (const m of latest) known.set(m.id, m)
+        return [...known.values()].sort((a, b) => a.created_at.localeCompare(b.created_at))
+      })
+      if (latest.length < 50) setOlder('done')
+      setState('ready')
+      void matrimonyService.markRead(id).catch(() => {})
+    } catch (e) {
+      setError((e as Error).message)
+      setState('error')
+    }
+  }, [id])
+  useEffect(() => {
+    setMsgs([])
+    setOlder('idle')
+    setState('loading')
+    void refresh()
+  }, [refresh])
+  useMessageEvents((cid) => {
+    if (cid === id || cid === '*') {
+      void refresh()
+      info.reload()
+    }
+  })
+  useEffect(() => end.current?.scrollIntoView({ behavior: 'smooth' }), [msgs.length])
 
-  const send = (e: FormEvent) => {
-    e.preventDefault()
-    if (!text.trim()) return
-    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    setData((d) => [...(d ?? []), { id: String(Date.now()), from: 'me', text: text.trim(), time: now }])
-    setText('')
+  const loadOlder = async () => {
+    if (!msgs.length) return
+    setOlder('loading')
+    try {
+      const page = await matrimonyService.messages(id, msgs[0].created_at)
+      setMsgs((cur) => [...page, ...cur])
+      setOlder(page.length < 50 ? 'done' : 'idle')
+    } catch (e) {
+      toast((e as Error).message)
+      setOlder('idle')
+    }
   }
 
-  if (!convo) return <EmptyState title="Conversation not found" />
+  const send = async (e: FormEvent) => {
+    e.preventDefault()
+    const body = text.trim()
+    if (!body || sending) return
+    const temp: ChatMessage = { id: `tmp-${Date.now()}`, mine: true, body, created_at: new Date().toISOString() }
+    setMsgs((m) => [...m, temp])
+    setText('')
+    setSending(true)
+    try {
+      await matrimonyService.send(id, body)
+      await refresh()
+    } catch (err) {
+      setMsgs((m) => m.filter((x) => x.id !== temp.id))
+      setText(body)
+      toast((err as Error).message)
+      info.reload()
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const c = info.data
+  const lastMine = [...msgs].reverse().find((m) => m.mine && !m.id.startsWith('tmp-'))
+  const seen = !!(c?.their_last_read_at && lastMine && c.their_last_read_at >= lastMine.created_at)
+
+  if (info.error)
+    return (
+      <Page className="py-16">
+        <EmptyState title="Conversation not available" body="This conversation may have been removed, or you may no longer have access to it." action={<Button variant="outline" onClick={() => nav('/messages')}>Back to messages</Button>} />
+      </Page>
+    )
 
   return (
     <div className="flex h-dvh flex-col">
@@ -95,48 +213,143 @@ export function Thread() {
           <button onClick={() => nav('/messages')} aria-label="Back" className="grid size-10 place-items-center rounded-full hover:bg-pearl/5">
             <ChevronLeft className="size-5" />
           </button>
-          <Avatar initials={convo.initials} size={38} gold={convo.kind === 'matrimony'} />
+          <Avatar initials={c ? initials(c.profile.first_name) : '·'} size={38} gold={!c?.closed} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[0.95rem] font-medium">{convo.name}</p>
-            <p className="text-[0.68rem] text-silver">{convo.kind === 'matrimony' ? 'Mutual introduction' : 'Community'}</p>
+            <p className="truncate text-[0.95rem] font-medium">{c?.profile.first_name ?? ' '}</p>
+            <p className="text-[0.68rem] text-silver">{c ? (c.closed ? 'Introduction ended' : 'Mutual introduction · private') : ' '}</p>
           </div>
-          <button aria-label="Options" className="grid size-10 place-items-center rounded-full text-silver hover:bg-pearl/5">
+          <button onClick={() => setMenu(true)} aria-label="Conversation options" disabled={!c} className="grid size-10 place-items-center rounded-full text-silver hover:bg-pearl/5">
             <MoreHorizontal className="size-5" />
           </button>
         </div>
       </header>
+      {!online && (
+        <p className="flex items-center justify-center gap-2 bg-graphite py-2 text-[0.72rem] text-silver">
+          <CloudOff className="size-3.5" /> You are offline — messages will load when you reconnect.
+        </p>
+      )}
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto flex max-w-3xl flex-col gap-3 px-5 py-6 lg:px-8">
-          {convo.kind === 'matrimony' && (
-            <p className="mx-auto mb-3 flex items-center gap-2 rounded-pill border border-gunmetal px-4 py-2 text-[0.68rem] text-silver">
-              <ShieldCheck className="size-3.5 text-gold" /> You both accepted this introduction
-            </p>
+          <p className="mx-auto mb-3 flex items-center gap-2 rounded-pill border border-gunmetal px-4 py-2 text-center text-[0.68rem] text-silver">
+            <ShieldCheck className="size-3.5 shrink-0 text-gold" /> You both accepted this introduction. Keep personal details private until you are comfortable.
+          </p>
+          {state === 'ready' && older !== 'done' && msgs.length >= 50 && (
+            <button onClick={loadOlder} className="mx-auto text-xs text-gold">
+              {older === 'loading' ? 'Loading…' : 'Load earlier messages'}
+            </button>
           )}
-          {loading && <Skeleton className="h-12 w-2/3 rounded-2xl" />}
-          {data?.map((m) => (
-            <div key={m.id} className={cn('flex animate-fade-up', m.from === 'me' ? 'justify-end' : 'justify-start')}>
+          {state === 'loading' && [0, 1, 2].map((i) => <Skeleton key={i} className={cn('h-12 w-2/3 rounded-2xl', i % 2 === 1 && 'self-end')} />)}
+          {state === 'error' && <ErrorState message={error} onRetry={() => void refresh()} />}
+          {state === 'ready' && msgs.length === 0 && <p className="py-10 text-center text-sm text-silver">No messages yet. A respectful salaam is a good beginning.</p>}
+          {msgs.map((m) => (
+            <div key={m.id} className={cn('group flex animate-fade-up items-end gap-2', m.mine ? 'justify-end' : 'justify-start')}>
               <div
                 className={cn(
-                  'max-w-[78%] rounded-3xl px-4 py-3 text-[0.9rem] leading-relaxed',
-                  m.from === 'me' ? 'rounded-br-md bg-gradient-to-b from-platinum to-gold text-on-gold' : 'rounded-bl-md border border-gunmetal bg-carbon text-pearl',
+                  'max-w-[78%] whitespace-pre-wrap break-words rounded-3xl px-4 py-3 text-[0.9rem] leading-relaxed',
+                  m.mine ? 'rounded-br-md bg-gradient-to-b from-platinum to-gold text-on-gold' : 'rounded-bl-md border border-gunmetal bg-carbon text-pearl',
+                  m.id.startsWith('tmp-') && 'opacity-60',
                 )}
               >
-                {m.text}
-                <span className={cn('mt-1 block text-right text-[0.62rem]', m.from === 'me' ? 'text-on-gold/60' : 'text-silver')}>{m.time}</span>
+                {m.body}
+                <span className={cn('mt-1 block text-right text-[0.62rem]', m.mine ? 'text-on-gold/60' : 'text-silver')}>{m.id.startsWith('tmp-') ? 'Sending…' : formatTime(m.created_at)}</span>
               </div>
+              {!m.mine && (
+                <button onClick={() => setReportMsg(m)} aria-label="Report this message" className="mb-1 grid size-8 shrink-0 place-items-center rounded-full text-silver opacity-60 hover:bg-pearl/5 hover:opacity-100 focus:opacity-100 lg:opacity-0 lg:group-hover:opacity-100">
+                  <Flag className="size-3.5" />
+                </button>
+              )}
             </div>
           ))}
+          {seen && <p className="-mt-1 text-right text-[0.62rem] text-silver">Seen</p>}
           <div ref={end} />
         </div>
       </div>
-      <form onSubmit={send} className="border-t border-gunmetal/60 bg-glass pb-safe backdrop-blur-2xl">
-        <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3 lg:px-8">
-          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Write a message" aria-label="Message" className="h-12 flex-1 rounded-pill border border-gunmetal bg-graphite px-5 text-[0.92rem] outline-none placeholder:text-silver/70 focus:border-gold/50" />
-          <button type="submit" aria-label="Send" disabled={!text.trim()} className="grid size-12 place-items-center rounded-full bg-gold text-on-gold transition-all active:scale-95 disabled:opacity-40">
-            <SendHorizontal className="size-4" />
-          </button>
+      {c && !c.can_send ? (
+        <div className="border-t border-gunmetal/60 bg-glass pb-safe backdrop-blur-2xl">
+          <p className="mx-auto max-w-3xl px-5 py-4 text-center text-xs text-silver lg:px-8">{c.closed ? 'This introduction has ended. The conversation is read-only.' : 'Messaging is currently unavailable for this introduction.'}</p>
         </div>
-      </form>
+      ) : (
+        <form onSubmit={send} className="border-t border-gunmetal/60 bg-glass pb-safe backdrop-blur-2xl">
+          <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3 lg:px-8">
+            <input value={text} onChange={(e) => setText(e.target.value.slice(0, 2000))} placeholder={online ? 'Write a message' : 'Offline'} disabled={!online || !c} aria-label="Message" className="h-12 flex-1 rounded-pill border border-gunmetal bg-graphite px-5 text-[0.92rem] outline-none placeholder:text-silver/70 focus:border-gold/50 disabled:opacity-60" />
+            <button type="submit" aria-label="Send" disabled={!text.trim() || !online || sending || !c} className="grid size-12 place-items-center rounded-full bg-gold text-on-gold transition-all active:scale-95 disabled:opacity-40">
+              <SendHorizontal className="size-4" />
+            </button>
+          </div>
+        </form>
+      )}
+
+      {c && (
+        <>
+          <Sheet open={menu} onClose={() => setMenu(false)} title={c.profile.first_name}>
+            <div className="flex flex-col gap-2">
+              <Link to={`/matches/p/${c.profile.public_id}`} onClick={() => setMenu(false)} className="flex items-center gap-3 rounded-2xl px-3 py-3 hover:bg-pearl/5">
+                <UserRound className="size-4 text-gold" /> View matrimonial profile
+              </Link>
+              {!c.closed && (
+                <div className="flex items-center gap-3 rounded-2xl px-3 py-3">
+                  <div className="flex-1">
+                    <p className="text-sm">Share my photographs</p>
+                    <p className="text-[0.7rem] text-silver">{c.they_share_photos ? `${c.profile.first_name} shares photographs with you.` : 'Revocable at any time. Copies already seen cannot be recalled.'}</p>
+                  </div>
+                  <Toggle
+                    label="Share photographs"
+                    checked={c.i_share_photos}
+                    onChange={async (v) => {
+                      try {
+                        await matrimonyService.sharePhotos(c.introduction_id, v)
+                        toast(v ? 'Photographs shared' : 'Photograph access revoked')
+                        info.reload()
+                      } catch (e) {
+                        toast((e as Error).message)
+                      }
+                    }}
+                  />
+                </div>
+              )}
+              <button onClick={() => { setMenu(false); setSheet('report') }} className="flex items-center gap-3 rounded-2xl px-3 py-3 text-left hover:bg-pearl/5">
+                <Flag className="size-4 text-gold" /> Report {c.profile.first_name}
+              </button>
+              {!c.closed && (
+                <button onClick={() => { setMenu(false); setSheet('end') }} className="flex items-center gap-3 rounded-2xl px-3 py-3 text-left hover:bg-pearl/5">
+                  <XCircle className="size-4 text-gold" /> End introduction
+                </button>
+              )}
+              <button onClick={() => { setMenu(false); setSheet('block') }} className="flex items-center gap-3 rounded-2xl px-3 py-3 text-left text-red-300 hover:bg-pearl/5 light:text-red-700">
+                <Ban className="size-4" /> Block {c.profile.first_name}
+              </button>
+            </div>
+          </Sheet>
+          <ConfirmSheet
+            open={sheet === 'end'}
+            onClose={() => setSheet(null)}
+            title="End introduction"
+            tone="danger"
+            confirm="End introduction"
+            body={`${c.profile.first_name} will be told that an introduction has ended, without a reason. Messaging stops and photograph access is revoked for both of you.`}
+            onConfirm={async () => {
+              await matrimonyService.endIntroduction(c.introduction_id)
+              toast('Introduction ended')
+              info.reload()
+            }}
+          />
+          <ConfirmSheet
+            open={sheet === 'block'}
+            onClose={() => setSheet(null)}
+            title={`Block ${c.profile.first_name}`}
+            tone="danger"
+            confirm="Block"
+            body="The introduction ends immediately, this conversation is hidden for both of you, photograph access is revoked and you will not see each other again."
+            onConfirm={async () => {
+              await matrimonyService.block(c.profile.public_id)
+              toast(`${c.profile.first_name} has been blocked`)
+              nav('/messages', { replace: true })
+            }}
+          />
+          <ReportSheet open={sheet === 'report'} onClose={() => setSheet(null)} pid={c.profile.public_id} name={c.profile.first_name} />
+          <ReportSheet open={!!reportMsg} onClose={() => setReportMsg(null)} pid={c.profile.public_id} name={c.profile.first_name} messageId={reportMsg?.id} onDone={() => info.reload()} />
+        </>
+      )}
     </div>
   )
 }

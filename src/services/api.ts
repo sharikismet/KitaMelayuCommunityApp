@@ -1,14 +1,14 @@
 /**
  * Centralized data access.
  *
- * Screens call these functions only. While no backend is connected they
- * resolve synthetic demo data with realistic latency. When Supabase is
+ * Remaining demonstration content (community feed, businesses, heritage) for modules
+ * not yet built. Kita Matrimony and messaging use real Supabase data
+ * (src/services/matrimony.ts) and never use this file. When Supabase is
  * connected each function becomes a typed query, e.g.
  *   supabase.from('events').select('*').eq('status','approved')
  * Row Level Security on the server decides what each user may read.
  */
 import * as demo from '@/data/demo'
-import { computeCompatibility } from '@/lib/compatibility'
 
 export const IS_DEMO = true
 
@@ -21,20 +21,5 @@ export const api = {
     businesses: () => latency(demo.businesses),
     heritage: () => latency(demo.heritage),
   },
-  matrimony: {
-    suggestions: () =>
-      latency(
-        demo.matches
-          .map((m) => ({ ...m, compatibility: computeCompatibility(demo.myAnswers, m.answers) }))
-          .sort((a, b) => b.compatibility.score - a.compatibility.score),
-        800,
-      ),
-    interests: () => latency(demo.interests),
-  },
-  messages: {
-    conversations: () => latency(demo.conversations),
-    thread: (id: string) => latency(demo.messages[id] ?? [], 400),
-  },
 }
 
-export type SuggestedMatch = Awaited<ReturnType<typeof api.matrimony.suggestions>>[number]

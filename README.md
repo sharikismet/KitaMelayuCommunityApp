@@ -4,7 +4,7 @@
 
 ## Status
 
-Authentication, sessions, profiles, profile photos, privacy settings, roles, account deletion, **Kita Janazah**, **Kita Events**, **Organisations & Associations** and in-app notifications run on **Supabase**. The community feed, businesses, heritage, matrimony and messages still show **labelled demonstration content** until their modules are built.
+Authentication, sessions, profiles, profile photos, privacy settings, roles, account deletion, **Kita Janazah**, **Kita Events**, **Organisations & Associations** and in-app notifications run on **Supabase**. **Kita Matrimony** (Phase 4) and its private messaging also run on Supabase, with no demonstration profiles. The community feed, businesses and heritage still show **labelled demonstration content** until their modules are built.
 
 ## Structure
 
@@ -26,7 +26,7 @@ Design tokens such as colours, fonts, radii, shadows and motion are defined in `
 
 The browser client (`src/lib/supabase.ts`) uses only the public anon key from `utils/supabase/info.tsx`. Every rule is enforced in Postgres through RLS, triggers and `SECURITY DEFINER` functions. No service-role key is used in the frontend.
 
-1. **Apply the migrations.** In Supabase Dashboard → SQL Editor, run each file in `supabase/migrations` once, in numeric order: `0001_foundation.sql`, `0002_auth_profiles_storage.sql`, `0003_janazah.sql`, `0004_events_associations.sql`, then `0005_organisation_governance.sql`. You can also use `supabase db push`. Never edit a migration that has already been applied; add a new numbered file instead.
+1. **Apply the migrations.** In Supabase Dashboard → SQL Editor, run each file in `supabase/migrations` once, in numeric order: `0001_foundation.sql`, `0002_auth_profiles_storage.sql`, `0003_janazah.sql`, `0004_events_associations.sql`, `0005_organisation_governance.sql`, then `0006_matrimony.sql`. You can also use `supabase db push`. Never edit a migration that has already been applied; add a new numbered file instead.
 2. **Set the auth URLs.** In Authentication → URL Configuration, set the Site URL to your published app URL. Add the published URL and the Make preview URL to Redirect URLs. Email confirmation and password-reset links return to these URLs.
 3. **Optional: 6-digit codes.** By default, confirmation emails contain a link. To also allow codes, edit Authentication → Email Templates → "Confirm signup" and include `{{ .Token }}`.
 4. **Grant the first administrator.** Run this in the SQL editor:
@@ -76,9 +76,38 @@ Nobody can assign the Owner role through the role workflow or change their own r
 - **Reminders:** `send_event_reminders()` sends a reminder about 24 hours before each event. Reminders are tracked per attendee with `event_rsvps.reminder_sent_at`, so late registrants still get one and nobody gets duplicates. Moving the start time resets them. If **pg_cron** is enabled, the job is scheduled every 15 minutes. If not, signed-in clients trigger it (at most every 15 minutes per device). To schedule it later, enable pg_cron and run:
   `select cron.schedule('kita-event-reminders', '*/15 * * * *', 'select public.send_event_reminders()');`
 
+### Kita Matrimony (migration 0006)
+
+- **Separate and opt-in.** `matrimony_profiles` is private and separate from community profiles.
+  - `matrimony_start()` requires explicit consent and checks on the server that the member is 18 or over.
+  - Profiles start as `draft`. They become `active` only after the member reviews them (`matrimony_activate()`), and stay hidden until the member turns on visibility.
+  - Members can pause, resume or delete their matrimonial profile without affecting their account, organisations or events.
+- **No direct access to other members' data.** Other members' rows can't be selected. Discovery, profile views, interests, introductions, messages, photographs and family access all go through `SECURITY DEFINER` functions that return only authorised summaries. These summaries never include date of birth, contact details, documents or unshared answers.
+- **Matching** (`matrimony_discover`) works in this order:
+  1. It applies mutual eligibility: both members active, visible, consented, not suspended and not blocked; two-way gender preference; and every *essential* requirement met in both directions.
+  2. It then ranks results by a transparent weighted score: marriage goals 30%, faith and values 25%, family 20%, lifestyle 15%, interests 10%.
+  - A score is shown only when at least 30% of questions are shared, including a marriage-goal question, across at least three categories. Otherwise the result is labelled as insufficient.
+  - Results are paginated (24 per page, up to 240) and rate limited.
+  - The rules live in `src/lib/compatibility.ts` and are mirrored by `public.matrimony_compat`. The tests prove the two implementations give the same results.
+- **Interests and introductions.**
+  - Only the recipient can accept or decline an interest.
+  - Duplicate, reverse and self interests are rejected.
+  - After a decline, the sender can't send again. After a withdrawal or an ended introduction, there is a 30-day cooling period and a limit of three attempts.
+  - Accepting atomically creates the introduction and its private two-person conversation. Either member can end it at any time.
+- **Messaging.**
+  - Direct access to `conversations`, `conversation_members` and `messages` is revoked. Members use `matrimony_send_message` and `matrimony_messages` instead.
+  - Realtime delivery uses `message_events`, which carries no content or sender. Read receipts show only when both members enable them.
+  - Blocking, suspension and ending an introduction are enforced on the server.
+- **Photographs** live in the private `matrimony-photos` bucket under `<public_id>/`. Another member can view them only when there is an active introduction and the owner has explicitly authorised that person. Signed URLs last 60 seconds.
+- **Identity verification** is reviewed by moderators. Documents go in the private `matrimony-verification` bucket and only moderators can read them, and only while the request is pending. The file is deleted when a decision is recorded. Email confirmation is shown separately and is never treated as proof of identity or age.
+- **Family representatives** need a real account with a confirmed email and must accept the invitation. They see only the categories the member chooses, and never messages, photographs or questionnaire answers. They can't act on the member's behalf.
+- **Moderation** (`/matches/moderation`) is limited to platform moderators and admins. Organisation roles grant nothing. Moderators see only the report, the single reported message and a profile summary. Every action is audited.
+- **Settings.** `user_settings.matrimony_visible`, `hide_photos`, `family_access` and `ancestor_check` are kept in sync from `matrimony_profiles` by a trigger, so the two can't contradict each other. `read_receipts` is still set in `user_settings`.
+- **Kita Roots boundary.** `matrimony_ancestor_check()` always returns "unavailable" until Phase 5. It never infers relationships from surnames.
+
 ### Database tests
 
-`pnpm test:db` runs every migration in an in-process PostgreSQL (PGlite) with stubbed `auth` and `storage` schemas. It then checks RLS, role escalation, storage isolation, guest access, account deletion and organisation governance. The governance suite seeds data under 0004 and then applies 0005, which exercises the upgrade path.
+`pnpm test:db` runs every migration in an in-process PostgreSQL (PGlite) with stubbed `auth` and `storage` schemas. It then checks RLS, role escalation, storage isolation, guest access, account deletion, organisation governance and Kita Matrimony (`matrimony.test.mjs`, which imports `src/lib/compatibility.ts` to verify scoring parity). The governance suite seeds data under 0004 and then applies 0005, which exercises the upgrade path.
 
 ## Android (Capacitor)
 

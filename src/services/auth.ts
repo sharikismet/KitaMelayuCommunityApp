@@ -4,6 +4,7 @@
  */
 import type { User } from '@supabase/supabase-js'
 import { appUrl, friendlyError, supabase } from '@/lib/supabase'
+import { removeFolder } from './matrimony'
 
 export type Role = 'member' | 'verified_rep' | 'moderator' | 'admin'
 
@@ -114,8 +115,19 @@ export const authService = {
     if (error) throw friendlyError(error, 'We could not sign you out. Check your connection and try again.')
   },
 
-  /** Removes the member's files, then deletes the account via a server-side function. */
+  /**
+   * Checks server-side safeguards first (e.g. organisation ownership), then removes the member's
+   * files — including private matrimonial photographs and any pending identity document — and
+   * finally deletes the account via a server-side function.
+   */
   async deleteAccount(userId: string) {
+    const check = await supabase.rpc('account_deletion_check')
+    if (check.error) throw friendlyError(check.error)
+    if (check.data) throw new Error(check.data as string)
+    const { data: mp } = await supabase.from('matrimony_profiles').select('public_id').eq('user_id', userId).maybeSingle()
+    if (mp?.public_id) {
+      for (const bucket of ['matrimony-photos', 'matrimony-verification']) await removeFolder(bucket, mp.public_id as string)
+    }
     for (const bucket of ['avatars', 'member-documents']) {
       const { data } = await supabase.storage.from(bucket).list(userId, { limit: 1000 })
       if (data?.length) await supabase.storage.from(bucket).remove(data.map((f) => `${userId}/${f.name}`))

@@ -3,8 +3,6 @@
  * Every person, business and announcement below is fictional and exists only
  * to illustrate the interface until the Supabase backend is connected.
  */
-import type { MatrimonyAnswers } from '@/lib/compatibility'
-
 export const DISTRICTS = ['Colombo', 'Kandy', 'Hambantota', 'Gampaha', 'Kurunegala', 'Badulla', 'Trincomalee'] as const
 
 export type Announcement = { id: string; eyebrow: string; title: string; body: string; cta: string }
@@ -20,23 +18,6 @@ export type Post = {
 }
 export type Business = { id: string; name: string; category: string; district: string; rating: number; verified: boolean }
 export type Heritage = { id: string; title: string; kicker: string; minutes: number; image: string }
-export type Match = {
-  id: string
-  initials: string
-  firstName: string
-  age: number
-  district: string
-  profession: string
-  education: string
-  photoHidden: boolean
-  familyInvolved: boolean
-  verified: boolean
-  about: string
-  answers: MatrimonyAnswers
-}
-export type Interest = { id: string; matchId: string; direction: 'received' | 'sent'; status: 'pending' | 'accepted' | 'declined'; when: string }
-export type Conversation = { id: string; matchId?: string; name: string; initials: string; preview: string; time: string; unread: number; kind: 'matrimony' | 'community' }
-export type Message = { id: string; from: 'me' | 'them'; text: string; time: string }
 
 export const announcements: Announcement[] = [
   {
@@ -65,43 +46,3 @@ export const heritage: Heritage[] = [
   { id: 'h1', title: 'The Malay Regiment of Ceylon, 1817–1873', kicker: 'History', minutes: 8, image: 'images/mosque.jpg' },
   { id: 'h2', title: 'Songket: threads of memory', kicker: 'Craft', minutes: 5, image: 'images/songket.jpg' },
 ]
-
-export const myAnswers: MatrimonyAnswers = {
-  marriageTimeline: '1-2-years',
-  religiosity: 4,
-  wantsChildren: 'yes',
-  familyInvolvement: 'moderate',
-  livingPreference: 'nearby',
-  relocate: false,
-  smoking: false,
-  education: 3,
-  values: ['Faith', 'Family', 'Honesty', 'Service'],
-  interests: ['Travel', 'Cooking', 'Reading', 'Cricket'],
-}
-
-export const matches: Match[] = [
-  { id: 'm1', initials: 'AS', firstName: 'Aisha', age: 27, district: 'Colombo', profession: 'Architect', education: 'MSc, University of Moratuwa', photoHidden: true, familyInvolved: true, verified: true, about: 'Calm, curious and close to my family. Looking for a partner who values faith and kindness.', answers: { marriageTimeline: '1-2-years', religiosity: 4, wantsChildren: 'yes', familyInvolvement: 'moderate', livingPreference: 'nearby', relocate: false, smoking: false, education: 4, values: ['Faith', 'Family', 'Kindness'], interests: ['Travel', 'Reading', 'Design'] } },
-  { id: 'm2', initials: 'NJ', firstName: 'Nadia', age: 29, district: 'Kandy', profession: 'Pharmacist', education: 'BPharm, University of Peradeniya', photoHidden: true, familyInvolved: true, verified: true, about: 'Practising, grounded and fond of long drives through the hill country.', answers: { marriageTimeline: 'within-1-year', religiosity: 5, wantsChildren: 'yes', familyInvolvement: 'high', livingPreference: 'with-family', relocate: false, smoking: false, education: 3, values: ['Faith', 'Service'], interests: ['Cooking', 'Gardening'] } },
-  { id: 'm3', initials: 'ZB', firstName: 'Zahra', age: 26, district: 'Gampaha', profession: 'Software engineer', education: 'BSc, SLIIT', photoHidden: false, familyInvolved: false, verified: false, about: 'Ambitious but family first. Weekend baker and cricket fan.', answers: { marriageTimeline: '2-plus-years', religiosity: 3, wantsChildren: 'open', familyInvolvement: 'low', livingPreference: 'independent', relocate: true, smoking: false, education: 3, values: ['Honesty', 'Ambition'], interests: ['Cricket', 'Cooking', 'Tech'] } },
-]
-
-export const interests: Interest[] = [
-  { id: 'i1', matchId: 'm2', direction: 'received', status: 'pending', when: 'Today' },
-  { id: 'i2', matchId: 'm1', direction: 'sent', status: 'accepted', when: 'Yesterday' },
-]
-
-export const conversations: Conversation[] = [
-  { id: 'c1', matchId: 'm1', name: 'Aisha', initials: 'AS', preview: 'My mother would be happy to speak with yours this weekend.', time: '09:42', unread: 2, kind: 'matrimony' },
-  { id: 'c2', name: 'Malay Sports Club', initials: 'MS', preview: 'Your registration for the Sevens is confirmed.', time: 'Tue', unread: 0, kind: 'community' },
-  { id: 'c3', name: 'Rempah House', initials: 'RH', preview: 'Thank you — the catering quote is attached.', time: 'Mon', unread: 0, kind: 'community' },
-]
-
-export const messages: Record<string, Message[]> = {
-  c1: [
-    { id: '1', from: 'them', text: 'Assalamu Alaikum. Thank you for accepting.', time: '09:30' },
-    { id: '2', from: 'me', text: 'Wa alaikum assalam. The pleasure is mine — your profile was very thoughtful.', time: '09:35' },
-    { id: '3', from: 'them', text: 'My mother would be happy to speak with yours this weekend.', time: '09:42' },
-  ],
-  c2: [{ id: '1', from: 'them', text: 'Your registration for the Sevens is confirmed.', time: 'Tue' }],
-  c3: [{ id: '1', from: 'them', text: 'Thank you — the catering quote is attached.', time: 'Mon' }],
-}

@@ -6,6 +6,17 @@ import { Login, Register, VerifyEmail, ForgotPassword, ResetPassword } from '@/s
 import { Home } from '@/screens/home/Home'
 import { Explore, ModulePreview } from '@/screens/explore/Explore'
 import { Matches } from '@/screens/matches/Matches'
+import { MatrimonySetup } from '@/screens/matches/Setup'
+import { MatrimonyProfilePage } from '@/screens/matches/ProfileForm'
+import { QuestionnairePage } from '@/screens/matches/Questionnaire'
+import { PreferencesPage } from '@/screens/matches/PreferencesForm'
+import { PhotosPage } from '@/screens/matches/Photos'
+import { VerificationPage } from '@/screens/matches/Verification'
+import { ProfileView, SelfPreview } from '@/screens/matches/ProfileView'
+import { MatrimonySettings } from '@/screens/matches/MatrimonySettings'
+import { FamilyPage, FamilyViewPage } from '@/screens/matches/Family'
+import { MatrimonySafety } from '@/screens/matches/Safety'
+import { MatrimonyModeration } from '@/screens/matches/Moderation'
 import { Messages, Thread } from '@/screens/messages/Messages'
 import { Profile } from '@/screens/profile/Profile'
 import { EditProfile, PrivacySettings, DeleteAccount, Preferences } from '@/screens/profile/Settings'
@@ -78,6 +89,19 @@ export const router = createHashRouter([
               { path: 'associations/:id/edit', element: <AssociationForm mode="edit" /> },
               { path: 'associations/:id/manage', Component: AssociationManage },
               { path: 'matches', Component: Matches },
+              { path: 'matches/setup', Component: MatrimonySetup },
+              { path: 'matches/profile', Component: MatrimonyProfilePage },
+              { path: 'matches/preview', Component: SelfPreview },
+              { path: 'matches/questionnaire', Component: QuestionnairePage },
+              { path: 'matches/preferences', Component: PreferencesPage },
+              { path: 'matches/photos', Component: PhotosPage },
+              { path: 'matches/verification', Component: VerificationPage },
+              { path: 'matches/settings', Component: MatrimonySettings },
+              { path: 'matches/family', Component: FamilyPage },
+              { path: 'matches/family/:id', Component: FamilyViewPage },
+              { path: 'matches/safety', Component: MatrimonySafety },
+              { path: 'matches/moderation', Component: MatrimonyModeration },
+              { path: 'matches/p/:pid', Component: ProfileView },
               { path: 'messages', Component: Messages },
               { path: 'messages/:id', Component: Thread },
               { path: 'profile', Component: Profile },

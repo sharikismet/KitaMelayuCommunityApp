@@ -7,6 +7,8 @@ import {
   Building2,
   ChevronRight,
   ClipboardCheck,
+  Heart,
+  HeartHandshake,
   HelpCircle,
   KeyRound,
   LayoutDashboard,
@@ -21,12 +23,14 @@ import {
   Ticket,
   UserPlus,
   UserRound,
+  Users,
 } from 'lucide-react'
 import { initialsOf, useApp } from '@/app/AppContext'
 import { useNotifications } from '@/app/Notifications'
 import { useMyOrganisations } from '@/hooks/useMyOrganisations'
+import { useMyMatrimony } from '@/hooks/useMyMatrimony'
 import { useSignOut } from '@/hooks/useSignOut'
-import { canReviewJanazah, isAdmin, platformRoleLabel } from '@/lib/roles'
+import { canReviewJanazah, isAdmin, isStaff, platformRoleLabel } from '@/lib/roles'
 import { LOCALES } from '@/i18n/locales'
 import { Avatar } from '@/components/ui/primitives'
 import { cn } from '@/lib/asset'
@@ -41,6 +45,7 @@ function useAccountGroups(): { groups: Group[]; signOutItem: Item | null } {
   const { session, theme, locale } = useApp()
   const { unread } = useNotifications()
   const orgs = useMyOrganisations()
+  const matrimony = useMyMatrimony()
   const { signOut, busy } = useSignOut()
   const roles = session?.user?.roles
 
@@ -67,9 +72,12 @@ function useAccountGroups(): { groups: Group[]; signOutItem: Item | null } {
     icon: <LayoutDashboard className={ico} />,
   }))
   if (orgs.dashboards.length) dashboards.push({ label: 'Event drafts', to: '/events/drafts', icon: <ClipboardCheck className={ico} /> })
+  const m = matrimony.profile
   const moderation: Item[] = [
     ...(canReviewJanazah(roles) ? [{ label: 'Janazah moderation', to: '/janazah/moderation', icon: <ShieldCheck className={ico} /> }] : []),
     ...(isAdmin(roles) ? [{ label: 'Organisation verification', to: '/associations/moderation', icon: <Building2 className={ico} /> }] : []),
+    // Platform roles only: organisation officers never receive matrimonial moderation access.
+    ...(isStaff(roles) ? [{ label: 'Matrimony moderation', to: '/matches/moderation', icon: <HeartHandshake className={ico} /> }] : []),
   ]
 
   return {
@@ -91,6 +99,21 @@ function useAccountGroups(): { groups: Group[]; signOutItem: Item | null } {
           { label: 'My events & tickets', to: '/events/mine', icon: <Ticket className={ico} /> },
           { label: 'Saved events', to: '/events/mine?tab=saved', icon: <Bookmark className={ico} /> },
         ],
+      },
+      {
+        title: 'Kita Matrimony',
+        items: m
+          ? [
+              { label: 'Matrimonial profile', to: '/matches/profile', icon: <Heart className={ico} />, value: m.suspended_at ? 'Suspended' : m.status === 'draft' ? 'Draft' : m.status === 'paused' ? 'Paused' : m.is_visible ? 'Visible' : 'Hidden' },
+              { label: 'Introductions', to: '/matches?tab=introductions', icon: <HeartHandshake className={ico} /> },
+              { label: 'Saved profiles', to: '/matches?tab=saved', icon: <Bookmark className={ico} /> },
+              { label: 'Matrimony privacy', to: '/matches/settings', icon: <Shield className={ico} /> },
+              { label: 'Family involvement', to: '/matches/family', icon: <Users className={ico} /> },
+            ]
+          : [
+              { label: 'Kita Matrimony', to: '/matches', icon: <Heart className={ico} />, value: 'Not started' },
+              { label: 'Family invitations', to: '/matches/family', icon: <Users className={ico} /> },
+            ],
       },
       {
         title: 'Notifications',

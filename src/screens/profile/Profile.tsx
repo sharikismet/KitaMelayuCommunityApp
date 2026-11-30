@@ -9,6 +9,7 @@ import { Page } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Avatar, Card, Skeleton, Verified } from '@/components/ui/primitives'
 import { useMyOrganisations } from '@/hooks/useMyOrganisations'
+import { useMyMatrimony } from '@/hooks/useMyMatrimony'
 import { useSignOut } from '@/hooks/useSignOut'
 import { platformRoleLabel } from '@/lib/roles'
 import { membershipLabel, OrgStatusBadge } from '@/screens/associations/shared'
@@ -43,6 +44,7 @@ export function Profile() {
   const { session, profile, avatarUrl, signOut, theme, locale } = useApp()
   const { signOut: logout, busy: signingOut } = useSignOut()
   const orgs = useMyOrganisations()
+  const matrimony = useMyMatrimony().profile
   const user = session?.user
   const guest = session?.kind === 'guest'
   const initials = initialsOf(user?.name)
@@ -129,7 +131,13 @@ export function Profile() {
         {!guest && (
           <Group title="Your spaces">
             <Row icon={<UserRound className={ico} />} label="Community profile" to="/profile/edit" value={profile?.is_public === false ? 'Hidden' : 'Members'} />
-            <Row icon={<Heart className={ico} />} label="Matrimonial profile" to="/matches" value="Private" />
+            <Row
+              icon={<Heart className={ico} />}
+              label="Matrimonial profile"
+              to={matrimony ? '/matches/profile' : '/matches'}
+              value={!matrimony ? 'Not started' : matrimony.suspended_at ? 'Suspended' : matrimony.status === 'draft' ? 'Draft · private' : matrimony.status === 'paused' ? 'Paused' : matrimony.is_visible ? 'Visible to eligible members' : 'Hidden'}
+            />
+            {matrimony && <Row icon={<Bookmark className={ico} />} label="Saved matrimonial profiles" to="/matches?tab=saved" />}
             <Row icon={<GitFork className={ico} />} label="Family tree" to="/module/family-tree" value="Private" />
           </Group>
         )}
