@@ -159,7 +159,10 @@ function ThreadInner() {
       info.reload()
     }
   })
-  useEffect(() => end.current?.scrollIntoView({ behavior: 'smooth' }), [msgs.length])
+  useEffect(() => {
+    // Effects must never return the browser's scrollIntoView result as cleanup.
+    end.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [msgs.length])
 
   const loadOlder = async () => {
     if (!msgs.length) return

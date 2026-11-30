@@ -1,6 +1,6 @@
 {
-  "appId": "lk.kitamelayu.app",
-  "appName": "Kita Melayu",
+  "appId": "lk.kitamelayu.app.test",
+  "appName": "Kita Melayu Test",
   "webDir": "dist",
   "backgroundColor": "#080808",
   "android": {

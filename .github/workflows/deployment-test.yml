@@ -1,0 +1,82 @@
+name: Kita Melayu isolated deployment test
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [deployment-test]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deployment-test-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+jobs:
+  web-and-db:
+    if: github.ref_name == 'deployment-test' || github.head_ref == 'deployment-test'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test:db
+      - name: Build isolated web preview
+        run: pnpm build
+        env:
+          VITE_STAGING_SUPABASE_URL: ${{ vars.KITA_STAGING_SUPABASE_URL }}
+          VITE_STAGING_SUPABASE_PUBLIC_KEY: ${{ vars.KITA_STAGING_SUPABASE_PUBLIC_KEY }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kita-melayu-test-web
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+  android:
+    needs: web-and-db
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: kita-melayu-test-web
+          path: dist
+      - name: Check preinstalled Android SDK
+        run: |
+          test -n "$ANDROID_HOME"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list_installed
+      - name: Install SDK 36
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+      - name: Install pinned Capacitor toolchain
+        run: pnpm add --save-exact @capacitor/core@8.0.0 @capacitor/android@8.0.0 @capacitor/cli@8.0.0
+      - run: pnpm exec cap add android
+      - run: pnpm exec cap sync android
+      - name: Assemble debug APK
+        working-directory: android
+        run: bash ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kita-melayu-test-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
