@@ -26,7 +26,7 @@ Design tokens such as colours, fonts, radii, shadows and motion are defined in `
 
 The browser client (`src/lib/supabase.ts`) uses only the public anon key from `utils/supabase/info.tsx`. Every rule is enforced in Postgres through RLS, triggers and `SECURITY DEFINER` functions. No service-role key is used in the frontend.
 
-1. **Apply the migrations.** In Supabase Dashboard → SQL Editor, run each file in `supabase/migrations` once, in numeric order: `0001_foundation.sql`, `0002_auth_profiles_storage.sql`, `0003_janazah.sql`, `0004_events_associations.sql`, `0005_organisation_governance.sql`, then `0006_matrimony.sql`. You can also use `supabase db push`. Never edit a migration that has already been applied; add a new numbered file instead.
+1. **Apply the migrations.** In Supabase Dashboard → SQL Editor, run each file in `supabase/migrations` once, in numeric order: `0001_foundation.sql`, `0002_auth_profiles_storage.sql`, `0003_janazah.sql`, `0004_events_associations.sql`, `0005_organisation_governance.sql`, `0006_matrimony.sql`, then `0007_matrimony_approval.sql`. You can also use `supabase db push`. Never edit a migration that has already been applied; add a new numbered file instead.
 2. **Set the auth URLs.** In Authentication → URL Configuration, set the Site URL to your published app URL. Add the published URL and the Make preview URL to Redirect URLs. Email confirmation and password-reset links return to these URLs.
 3. **Optional: 6-digit codes.** By default, confirmation emails contain a link. To also allow codes, edit Authentication → Email Templates → "Confirm signup" and include `{{ .Token }}`.
 4. **Grant the first administrator.** Run this in the SQL editor:
@@ -105,9 +105,27 @@ Nobody can assign the Owner role through the role workflow or change their own r
 - **Settings.** `user_settings.matrimony_visible`, `hide_photos`, `family_access` and `ancestor_check` are kept in sync from `matrimony_profiles` by a trigger, so the two can't contradict each other. `read_receipts` is still set in `user_settings`.
 - **Kita Roots boundary.** `matrimony_ancestor_check()` always returns "unavailable" until Phase 5. It never infers relationships from surnames.
 
+### Kita Matrimony approval and verification (migration 0007)
+
+- **Review lifecycle.** A profile moves through `draft` → `pending` (the member submits) → `approved`, `changes_requested` or `rejected`. Changes-requested and rejected profiles can be corrected and resubmitted.
+  - Only platform moderators and admins can decide, through `matrimony_mod_review_profile`, and never on their own application.
+  - Review status is kept separate from activation (`status`), visibility, identity verification and suspension.
+  - Approval never activates a profile, makes it visible or verifies anyone.
+- **Live matchmaking requires all of these:** approved, identity verified, adult age verified (`adult_verified_at`), activated by the member, visible, consented and not suspended. This is enforced in `matrimony_is_open`, `matrimony_me`, activation, discovery, interests, photographs and messaging.
+- **Messaging** requires both members to be verified and approved. A member whose profile is re-reviewed after their own edits can keep messaging; if approval is revoked or verification invalidated, messaging stops. Conversation history stays readable.
+- **Material changes.** Editing the name, gender, marital status, country, education, occupation, about text or intentions of an approved profile sends it back to `pending`. Changing the date of birth also clears identity and age verification. Questionnaire and preference edits don't require re-approval.
+- **Verification.** Records are kept separately for email (which never counts as identity), identity, adult age and approval.
+  - The default method is an **in-person check** of an original government ID by an authorised reviewer: `matrimony_request_in_person_verification`, then `matrimony_mod_decide_verification` or `matrimony_mod_record_in_person`. Nothing is uploaded and no ID numbers are recorded.
+  - **Document uploads are disabled by default** (`matrimony_config.document_uploads`). An administrator can enable them with `matrimony_set_document_uploads`.
+  - When a decision is recorded, any document is detached and queued in `matrimony_document_cleanup`. It is marked deleted only after the database confirms the storage object no longer exists. Failed deletions stay queued for retry in the moderation dashboard.
+- **Existing profiles** (from 0006) were moved to `pending`, deactivated and hidden. No data was deleted. Genuine Phase 4 document verifications were preserved as identity and adult verification, and every affected member was notified.
+- **Restrictions** (for example, deleting a profile while suspended) can only be lifted by a moderator with a note, using `matrimony_mod_lift_restriction`. This is audited.
+- **Privacy.** Compatibility explanations name topics only from sections the other member chose to share; otherwise only category scores are shown. Preference changes are limited to 12 per day and discovery to 60 pages per hour (30 when filtered).
+- **Known blocker.** Automatic server-side deletion needs a Supabase Edge Function using the service role, which can't be deployed from Figma Make. Until it exists, keep document uploads off and use in-person verification.
+
 ### Database tests
 
-`pnpm test:db` runs every migration in an in-process PostgreSQL (PGlite) with stubbed `auth` and `storage` schemas. It then checks RLS, role escalation, storage isolation, guest access, account deletion, organisation governance and Kita Matrimony (`matrimony.test.mjs`, which imports `src/lib/compatibility.ts` to verify scoring parity). The governance suite seeds data under 0004 and then applies 0005, which exercises the upgrade path.
+`pnpm test:db` runs every migration in an in-process PostgreSQL (PGlite) with stubbed `auth` and `storage` schemas. It then checks RLS, role escalation, storage isolation, guest access, account deletion, organisation governance and Kita Matrimony (`matrimony.test.mjs`, which imports `src/lib/compatibility.ts` to verify scoring parity) and the approval workflow (`matrimony_approval.test.mjs`, which seeds data under 0006 and then applies 0007). Frontend runtime tests use `pnpm test:ui` (Vitest with jsdom), including a reproduction of the Phase 4 messaging crash. The governance suite seeds data under 0004 and then applies 0005, which exercises the upgrade path.
 
 ## Android (Capacitor)
 

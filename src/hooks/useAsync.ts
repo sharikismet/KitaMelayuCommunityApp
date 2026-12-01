@@ -21,7 +21,9 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[] = []) {
     }
   }, [run])
 
-  useEffect(() => load(), [load])
+  useEffect(() => {
+    return load()
+  }, [load])
 
   return { data, error, loading, reload: load, setData }
 }

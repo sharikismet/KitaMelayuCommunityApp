@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   LogIn,
   LogOut,
+  MessageCircle,
   Moon,
   Pencil,
   Plus,
@@ -43,7 +44,7 @@ const ico = 'size-4'
 /** All account destinations, built from real routes and the member's actual permissions. */
 function useAccountGroups(): { groups: Group[]; signOutItem: Item | null } {
   const { session, theme, locale } = useApp()
-  const { unread } = useNotifications()
+  const { unread, unreadMessages } = useNotifications()
   const orgs = useMyOrganisations()
   const matrimony = useMyMatrimony()
   const { signOut, busy } = useSignOut()
@@ -104,8 +105,9 @@ function useAccountGroups(): { groups: Group[]; signOutItem: Item | null } {
         title: 'Kita Matrimony',
         items: m
           ? [
-              { label: 'Matrimonial profile', to: '/matches/profile', icon: <Heart className={ico} />, value: m.suspended_at ? 'Suspended' : m.status === 'draft' ? 'Draft' : m.status === 'paused' ? 'Paused' : m.is_visible ? 'Visible' : 'Hidden' },
+              { label: 'Matrimonial profile', to: '/matches', icon: <Heart className={ico} />, value: m.suspended_at ? 'Suspended' : m.review_status === 'pending' ? 'In review' : m.review_status === 'changes_requested' ? 'Changes requested' : m.review_status === 'rejected' ? 'Not approved' : m.status === 'draft' ? (m.review_status === 'approved' ? 'Approved' : 'Draft') : m.status === 'paused' ? 'Paused' : m.is_visible ? 'Visible' : 'Hidden' },
               { label: 'Introductions', to: '/matches?tab=introductions', icon: <HeartHandshake className={ico} /> },
+              { label: 'Messages', to: '/messages', icon: <MessageCircle className={ico} />, value: unreadMessages ? `${unreadMessages} unread` : undefined },
               { label: 'Saved profiles', to: '/matches?tab=saved', icon: <Bookmark className={ico} /> },
               { label: 'Matrimony privacy', to: '/matches/settings', icon: <Shield className={ico} /> },
               { label: 'Family involvement', to: '/matches/family', icon: <Users className={ico} /> },
@@ -210,7 +212,9 @@ export function AccountPopover() {
   }
 
   // Close on navigation.
-  useEffect(() => setOpen(false), [location.pathname, location.search])
+  useEffect(() => {
+    setOpen(false)
+  }, [location.pathname, location.search])
 
   useEffect(() => {
     if (!open) return

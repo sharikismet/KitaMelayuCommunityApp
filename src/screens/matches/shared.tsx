@@ -45,7 +45,7 @@ export function TrustBadges({ p, className }: { p: ProfileSummary; className?: s
       ) : (
         <Badge icon={<Info className="size-3" />}>Identity not verified</Badge>
       )}
-      <Badge>{p.age_basis === 'verified' ? 'Age verified' : 'Age self-declared'}</Badge>
+      {p.age_verified ?? p.age_basis === 'verified' ? <Badge tone="gold">Age 18+ verified</Badge> : <Badge>Age self-declared</Badge>}
       {p.email_confirmed && <Badge icon={<MailCheck className="size-3" />}>Email confirmed</Badge>}
     </div>
   )
@@ -99,7 +99,7 @@ export function Facts({ p }: { p: ProfileSummary }) {
 const label = (key: string) => QUESTION_BY_KEY[key]?.label ?? key
 
 /** Human-readable explanation of a compatibility result. Never shows the other member's own answers. */
-export function CompatDetails({ c, compact }: { c: CompatibilityResult; compact?: boolean }) {
+export function CompatDetails({ c, compact }: { c: CompatibilityResult & { explanations_limited?: boolean }; compact?: boolean }) {
   return (
     <div>
       <div className="flex items-center gap-5">
@@ -133,6 +133,9 @@ export function CompatDetails({ c, compact }: { c: CompatibilityResult; compact?
           <Explain title="Important differences" items={c.differences.map((k) => `Different views on ${label(k)}`)} muted />
         </div>
       )}
+      {!compact && c.explanations_limited && (
+        <p className="mt-4 text-[0.72rem] leading-relaxed text-silver">To protect privacy, topic-level explanations cover only the questionnaire sections this member chose to share. Category scores include all answers you both gave.</p>
+      )}
       <p className="mt-6 rounded-2xl border border-gunmetal bg-carbon p-4 text-[0.72rem] leading-relaxed text-silver">{DISCLAIMER}</p>
     </div>
   )
@@ -159,7 +162,9 @@ export function ProfileCard({ card, onChanged, footer }: { card: MatchCard; onCh
   const toast = useToast()
   const [saved, setSaved] = useState(card.relationship.saved)
   const [busy, setBusy] = useState(false)
-  useEffect(() => setSaved(card.relationship.saved), [card.relationship.saved])
+  useEffect(() => {
+    setSaved(card.relationship.saved)
+  }, [card.relationship.saved])
   const toggle = async () => {
     setBusy(true)
     try {
@@ -307,7 +312,9 @@ export function ReportSheet({ open, onClose, pid, name, messageId, onDone }: { o
 export function ConfirmSheet({ open, onClose, title, body, confirm, tone, onConfirm, children }: { open: boolean; onClose: () => void; title: string; body: ReactNode; confirm: string; tone?: 'danger'; onConfirm: () => Promise<void>; children?: ReactNode }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
-  useEffect(() => setError(undefined), [open])
+  useEffect(() => {
+    setError(undefined)
+  }, [open])
   const go = async () => {
     setBusy(true)
     try {

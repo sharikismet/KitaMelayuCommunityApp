@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { BadgeCheck, Eye, Lock, MailCheck, ShieldCheck } from 'lucide-react'
 import { answeredShare } from '@/lib/compatibility'
 import { matrimonyService, type MyMatrimonyProfile } from '@/services/matrimony'
@@ -11,7 +11,6 @@ import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { Check } from '@/components/ui/FormBits'
 import { Card, ErrorState, Skeleton } from '@/components/ui/primitives'
-import { useToast } from '@/components/ui/Toast'
 import { ProfileForm } from './ProfileForm'
 import { QuestionnaireForm } from './Questionnaire'
 import { PreferencesForm } from './PreferencesForm'
@@ -19,8 +18,9 @@ import { PhotoManager } from './Photos'
 import { VerificationPanel } from './Verification'
 import { PreviewCard } from './ProfileView'
 import { PrivacyNote, Steps, Suspended } from './shared'
+import { ReviewStatusCard, basicsDone, prefsDone, reviewStep } from './Review'
 
-const STEPS = ['Consent', 'About you', 'Questionnaire', 'Preferences', 'Photographs', 'Verification', 'Review']
+const STEPS = ['Consent', 'About you', 'Questionnaire', 'Preferences', 'Photographs', 'Verification', 'Submit']
 
 export function MatrimonySetup() {
   return (
@@ -58,7 +58,7 @@ function Inner() {
         !!(profile.preferences.gender && profile.preferences.age_min),
         false,
         profile.identity_status !== 'unverified',
-        profile.status !== 'draft',
+        profile.review_status !== 'draft',
       ]
     : STEPS.map(() => false)
 
@@ -165,7 +165,7 @@ function ConsentStep({ profile, onDone }: { profile: MyMatrimonyProfile | null; 
         type="date"
         value={dob}
         max={max}
-        disabled={profile?.identity_status === 'pending' || profile?.identity_status === 'verified'}
+        disabled={profile?.identity_status === 'pending'}
         onChange={(e) => setDob(e.target.value)}
         hint="Used to confirm you are 18 or over and to show your age. Never shown to other members."
       />
@@ -200,35 +200,17 @@ function Info({ icon, title, children }: { icon: ReactNode; title: string; child
 }
 
 function ReviewStep({ profile, onChanged }: { profile: MyMatrimonyProfile; onChanged: () => void }) {
-  const toast = useToast()
-  const nav = useNavigate()
-  const preview = useAsync(() => matrimonyService.preview(), [profile.public_id, profile.status])
-  const [visible, setVisible] = useState(true)
-  const [busy, setBusy] = useState(false)
+  const preview = useAsync(() => matrimonyService.preview(), [profile.public_id, profile.status, profile.review_status])
   const checks: [string, boolean, number][] = [
-    ['Profile basics', !!(profile.gender && profile.country && profile.marital_status), 1],
-    ['Partner preferences', !!(profile.preferences.gender && profile.preferences.age_min), 3],
+    ['Profile basics', basicsDone(profile), 1],
+    ['Partner preferences', prefsDone(profile), 3],
     [`Questionnaire · ${answeredShare(profile.answers)}% answered`, answeredShare(profile.answers) >= 30, 2],
   ]
-  const activate = async () => {
-    setBusy(true)
-    try {
-      await matrimonyService.activate()
-      if (visible) await matrimonyService.setVisibility(true)
-      toast(visible ? 'Your profile is active and visible to eligible members' : 'Your profile is active but hidden')
-      onChanged()
-      nav('/matches', { replace: true })
-    } catch (e) {
-      toast((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="font-display text-xl font-semibold">Review your profile</h2>
-        <p className="mt-2 text-sm text-silver">This is exactly what eligible members will see. Your date of birth, contact details, photographs and unshared answers are never shown.</p>
+        <h2 className="font-display text-xl font-semibold">Review and submit</h2>
+        <p className="mt-2 text-sm text-silver">This is exactly what eligible members will see once you are approved and active. Your date of birth, contact details, photographs and unshared answers are never shown.</p>
       </div>
       {preview.loading && <Skeleton className="h-64 rounded-card" />}
       {preview.data && <PreviewCard p={preview.data} />}
@@ -247,21 +229,14 @@ function ReviewStep({ profile, onChanged }: { profile: MyMatrimonyProfile; onCha
         ))}
       </Card>
       {answeredShare(profile.answers) < 30 && <PrivacyNote>Compatibility percentages appear only when you and another member share enough answers. Answering more of the questionnaire makes suggestions more meaningful.</PrivacyNote>}
-      {profile.status === 'draft' ? (
-        <>
-          <Check checked={visible} onChange={setVisible}>
-            Appear in introductions now. You can hide or pause your profile at any time.
-          </Check>
-          <Button size="lg" block loading={busy} disabled={!checks[0][1] || !checks[1][1] || !!profile.suspended_at} onClick={activate}>
-            Activate my matrimonial profile
-          </Button>
-        </>
-      ) : (
+      {reviewStep(profile) === 'live' ? (
         <Link to="/matches">
           <Button size="lg" block>
             Go to introductions
           </Button>
         </Link>
+      ) : (
+        <ReviewStatusCard profile={profile} onChanged={onChanged} />
       )}
     </div>
   )

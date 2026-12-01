@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Ban, ChevronLeft, CloudOff, Flag, Heart, Lock, MessageCircle, MoreHorizontal, SendHorizontal, ShieldCheck, UserRound, XCircle } from 'lucide-react'
 import { useApp } from '@/app/AppContext'
+import { MESSAGES_READ_EVENT, useNotifications } from '@/app/Notifications'
 import { supabase } from '@/lib/supabase'
 import { matrimonyService, type ChatMessage } from '@/services/matrimony'
 import { useAsync } from '@/hooks/useAsync'
@@ -41,19 +42,28 @@ function useMessageEvents(onEvent: (conversationId: string) => void) {
 export function Messages() {
   return (
     <GuestGate title="Private messages" body="Sign in to message members you have been introduced to through Kita Matrimony.">
-      <Inbox />
+      <KeyedInbox />
     </GuestGate>
   )
 }
 
+function KeyedInbox() {
+  const { session } = useApp()
+  return <Inbox key={session?.user?.id ?? 'guest'} />
+}
+
 function Inbox() {
+  const { unreadMessages } = useNotifications()
   const { data, loading, error, reload } = useAsync(() => matrimonyService.conversations(), [])
   useMessageEvents(() => reload())
   return (
     <div className="pt-safe">
       <Page className="pt-8 lg:pt-12">
         <Eyebrow>Inbox</Eyebrow>
-        <h1 className="mt-2 text-[1.85rem] font-semibold">Messages</h1>
+        <h1 className="mt-2 flex items-baseline gap-3 text-[1.85rem] font-semibold">
+          Messages
+          {unreadMessages > 0 && <span className="rounded-pill bg-gold px-2.5 py-0.5 text-xs font-semibold text-on-gold">{unreadMessages} unread</span>}
+        </h1>
         <div className="mt-6 flex items-start gap-3 rounded-2xl border border-gunmetal px-4 py-3.5">
           <Lock className="mt-0.5 size-4 shrink-0 text-gold" strokeWidth={1.6} />
           <p className="text-xs leading-relaxed text-silver">Private conversations open only after both members accept a Kita Matrimony introduction. Only the two of you can read them. Community and organisation messaging will arrive in a later phase.</p>
@@ -109,9 +119,16 @@ function Inbox() {
 export function Thread() {
   return (
     <GuestGate title="Private messages" body="Sign in to read your messages.">
-      <ThreadInner />
+      <KeyedThread />
     </GuestGate>
   )
+}
+
+/** Remount per account and per conversation so no private state survives switching either. */
+function KeyedThread() {
+  const { id = '' } = useParams()
+  const { session } = useApp()
+  return <ThreadInner key={`${session?.user?.id ?? 'guest'}:${id}`} />
 }
 
 function ThreadInner() {
@@ -131,9 +148,17 @@ function ThreadInner() {
   const [reportMsg, setReportMsg] = useState<ChatMessage | null>(null)
   const end = useRef<HTMLDivElement>(null)
 
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
   const refresh = useCallback(async () => {
     try {
       const latest = await matrimonyService.messages(id)
+      if (!alive.current) return // a response for a conversation we have already left
       setMsgs((cur) => {
         const known = new Map(cur.filter((m) => !m.id.startsWith('tmp-')).map((m) => [m.id, m]))
         for (const m of latest) known.set(m.id, m)
@@ -141,8 +166,12 @@ function ThreadInner() {
       })
       if (latest.length < 50) setOlder('done')
       setState('ready')
-      void matrimonyService.markRead(id).catch(() => {})
+      void matrimonyService
+        .markRead(id)
+        .then(() => window.dispatchEvent(new Event(MESSAGES_READ_EVENT)))
+        .catch(() => {})
     } catch (e) {
+      if (!alive.current) return
       setError((e as Error).message)
       setState('error')
     }
@@ -159,7 +188,11 @@ function ThreadInner() {
       info.reload()
     }
   })
-  useEffect(() => end.current?.scrollIntoView({ behavior: 'smooth' }), [msgs.length])
+  // Block body: scrollIntoView() returns a Promise in current browsers, and an effect must return
+  // nothing or a cleanup function (returning the Promise crashed React with "n is not a function").
+  useEffect(() => {
+    end.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [msgs.length])
 
   const loadOlder = async () => {
     if (!msgs.length) return
@@ -266,7 +299,11 @@ function ThreadInner() {
       </div>
       {c && !c.can_send ? (
         <div className="border-t border-gunmetal/60 bg-glass pb-safe backdrop-blur-2xl">
-          <p className="mx-auto max-w-3xl px-5 py-4 text-center text-xs text-silver lg:px-8">{c.closed ? 'This introduction has ended. The conversation is read-only.' : 'Messaging is currently unavailable for this introduction.'}</p>
+          <p className="mx-auto max-w-3xl px-5 py-4 text-center text-xs text-silver lg:px-8">{c.closed
+              ? 'This introduction has ended. The conversation is read-only.'
+              : c.blocked_reason === 'you_not_eligible'
+                ? 'Messaging opens once your matrimonial profile is approved and your identity and age are verified. Your conversation history is kept.'
+                : 'Messaging is unavailable while this member’s profile is under review or unavailable. Your conversation history is kept.'}</p>
         </div>
       ) : (
         <form onSubmit={send} className="border-t border-gunmetal/60 bg-glass pb-safe backdrop-blur-2xl">

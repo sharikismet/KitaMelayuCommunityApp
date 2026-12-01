@@ -9,6 +9,7 @@ import type { Answers, CompatibilityResult } from '@/lib/compatibility'
 
 export type MatrimonyStatus = 'draft' | 'active' | 'paused'
 export type IdentityStatus = 'unverified' | 'pending' | 'verified' | 'rejected'
+export type ReviewStatus = 'draft' | 'pending' | 'changes_requested' | 'rejected' | 'approved'
 
 /** The member's own private row (readable only by them). */
 export type MyMatrimonyProfile = {
@@ -34,6 +35,13 @@ export type MyMatrimonyProfile = {
   is_visible: boolean
   allow_ancestor_check: boolean
   identity_status: IdentityStatus
+  identity_method: 'document' | 'in_person' | null
+  adult_verified_at: string | null
+  review_status: ReviewStatus
+  review_note: string | null
+  submitted_at: string | null
+  reviewed_at: string | null
+  approved_at: string | null
   suspended_at: string | null
   suspension_reason: string | null
   activated_at: string | null
@@ -75,6 +83,7 @@ export type ProfileSummary = {
   about: string | null
   intentions: string | null
   identity_verified: boolean
+  age_verified: boolean
   email_confirmed: boolean
   family_involved: boolean
   photo_count: number
@@ -90,7 +99,7 @@ export type Relationship = {
   i_share_photos: boolean
 }
 export type MatchCard = ProfileSummary & {
-  compatibility: CompatibilityResult
+  compatibility: CompatibilityResult & { explanations_limited?: boolean }
   preference_fit: { met: number; total: number }
   relationship: Relationship
   answers?: Answers
@@ -115,16 +124,50 @@ export type Introduction = {
   profile: ProfileSummary
 }
 export type ConversationRow = { id: string; introduction_id: string; status: 'active' | 'ended'; closed: boolean; first_name: string; public_id: string; identity_verified: boolean; last_message: string | null; last_mine: boolean | null; last_at: string; unread: number }
-export type ConversationInfo = { id: string; introduction_id: string; status: 'active' | 'ended'; started_at: string; closed: boolean; can_send: boolean; profile: ProfileSummary; i_share_photos: boolean; they_share_photos: boolean; their_last_read_at: string | null }
+export type ConversationInfo = { id: string; introduction_id: string; status: 'active' | 'ended'; started_at: string; closed: boolean; can_send: boolean; blocked_reason: 'ended' | 'you_not_eligible' | 'other_unavailable' | null; profile: ProfileSummary; i_share_photos: boolean; they_share_photos: boolean; their_last_read_at: string | null }
 export type ChatMessage = { id: string; mine: boolean; body: string; created_at: string }
 export type Filters = { q?: string; country?: string; district?: string; marital?: string; age_min?: number; age_max?: number; verified_only?: boolean }
 export type FamilyRep = { id: string; email: string; status: 'pending' | 'accepted' | 'declined'; share_profile: boolean; share_introductions: boolean; share_interests: boolean; created_at: string; responded_at: string | null; name: string | null }
 export type RepInvitation = { id: string; status: 'pending' | 'accepted'; share_profile: boolean; share_introductions: boolean; share_interests: boolean; created_at: string; member_first_name: string }
 export type FamilyView = { id: string; member_first_name: string; share_profile: boolean; share_introductions: boolean; share_interests: boolean; profile: ProfileSummary | null; introductions: { first_name: string; since: string }[] | null; interests: { received_pending: number; sent_pending: number } | null }
-export type Verification = { id: string; status: 'pending' | 'approved' | 'rejected'; document_type: string; note: string | null; submitted_at: string; reviewed_at: string | null; has_document: boolean }
+export type Verification = { id: string; status: 'pending' | 'approved' | 'rejected'; method: 'document' | 'in_person'; document_type: string | null; note: string | null; submitted_at: string; reviewed_at: string | null; has_document: boolean; identity_confirmed: boolean | null; adult_confirmed: boolean | null }
 export type ReportKind = 'profile' | 'message' | 'impersonation' | 'safety' | 'other'
 export type ModReport = { id: string; kind: ReportKind; reason: string; message_excerpt: string | null; status: string; created_at: string; reviewed_at: string | null; resolution_note: string | null; reported: { public_id: string; first_name: string; age: number; country: string | null; district: string | null; status: string; suspended: boolean; identity_status: IdentityStatus; open_reports: number } | null }
-export type ModVerification = { id: string; document_type: string; document_path: string; submitted_at: string; first_name: string; date_of_birth: string; age: number; account_name: string | null; gender: string | null; country: string | null }
+export type ModVerification = { id: string; method: 'document' | 'in_person'; document_type: string | null; document_path: string | null; public_id: string; review_status: ReviewStatus; submitted_at: string; first_name: string; date_of_birth: string; age: number; account_name: string | null; gender: string | null; country: string | null }
+export type ModProfile = {
+  public_id: string
+  first_name: string
+  age: number
+  gender: string | null
+  country: string | null
+  district: string | null
+  marital_status: string | null
+  education: string | null
+  occupation: string | null
+  height_cm: number | null
+  languages: string[]
+  about: string | null
+  intentions: string | null
+  review_status: ReviewStatus
+  review_note: string | null
+  submitted_at: string | null
+  reviewed_at: string | null
+  approved_at: string | null
+  identity_status: IdentityStatus
+  identity_method: 'document' | 'in_person' | null
+  age_verified: boolean
+  email_confirmed: boolean
+  account_name: string | null
+  status: MatrimonyStatus
+  suspended: boolean
+  photo_count: number
+  questionnaire_answered: number
+  open_reports: number
+  pending_verification: boolean
+}
+export type ModRestriction = { user_id: string; account_name: string | null; created_at: string; reason: string | null; lifted_at: string | null; lift_note: string | null }
+export type ModAudit = { action: string; created_at: string; meta: Record<string, unknown> | null; actor: string | null; member: string | null }
+export type ModCounts = { pending: number; verifications: number; reports: number; cleanup: number; restrictions: number; documents_enabled: boolean }
 export type ModSuspended = { public_id: string; first_name: string; age: number; country: string | null; suspended_at: string; reason: string | null }
 
 const PHOTOS = 'matrimony-photos'
@@ -150,6 +193,7 @@ export const matrimonyService = {
   saveProfile: (p: Partial<MyMatrimonyProfile>) => call<void>('matrimony_save_profile', { _p: p }),
   saveAnswers: (a: Record<string, unknown>) => call<Answers>('matrimony_save_answers', { _answers: a }),
   savePreferences: (p: Preferences) => call<Preferences>('matrimony_save_preferences', { _prefs: p }),
+  submitForReview: () => call<void>('matrimony_submit_for_review'),
   activate: () => call<void>('matrimony_activate'),
   setVisibility: (v: boolean) => call<void>('matrimony_set_visibility', { _visible: v }),
   pause: () => call<void>('matrimony_pause'),
@@ -214,6 +258,8 @@ export const matrimonyService = {
 
   // identity verification --------------------------------------------------------
   myVerification: () => call<Verification | null>('matrimony_my_verification'),
+  documentsEnabled: () => call<boolean>('matrimony_documents_enabled'),
+  requestInPerson: () => call<string>('matrimony_request_in_person_verification'),
   async requestVerification(publicId: string, type: string, file: File) {
     if (![...IMAGE_TYPES, 'application/pdf'].includes(file.type)) throw new Error('Please choose a JPEG, PNG, WebP or PDF file.')
     if (file.size > 8 * 1024 * 1024) throw new Error('Documents must be smaller than 8 MB.')
@@ -227,9 +273,10 @@ export const matrimonyService = {
       throw e
     }
   },
+  /** Withdraws a pending request. A document, if any, is deleted and the deletion confirmed by the server. */
   async cancelVerification() {
     const path = await call<string | null>('matrimony_cancel_verification')
-    if (path) await supabase.storage.from(DOCS).remove([path])
+    if (path) await deleteDocument(path)
   },
 
   // family representatives ---------------------------------------------------------
@@ -262,17 +309,41 @@ export const matrimonyService = {
   reinstate: (pid: string, note: string) => call<void>('matrimony_mod_reinstate', { _pid: pid, _note: note }),
   modSuspended: () => call<ModSuspended[]>('matrimony_mod_suspended'),
   modVerifications: () => call<ModVerification[]>('matrimony_mod_verifications'),
+  modProfiles: (status: ReviewStatus) => call<ModProfile[]>('matrimony_mod_profiles', { _review_status: status }),
+  reviewProfile: (pid: string, decision: 'approve' | 'request_changes' | 'reject', note: string) =>
+    call<void>('matrimony_mod_review_profile', { _pid: pid, _decision: decision, _note: note }),
+  recordInPerson: (pid: string, identity: boolean, adult: boolean, note: string) =>
+    call<void>('matrimony_mod_record_in_person', { _pid: pid, _identity: identity, _adult: adult, _note: note }),
+  modRestrictions: () => call<ModRestriction[]>('matrimony_mod_restrictions'),
+  liftRestriction: (uid: string, note: string) => call<void>('matrimony_mod_lift_restriction', { _uid: uid, _note: note }),
+  modAudit: (limit = 100) => call<ModAudit[]>('matrimony_mod_audit', { _limit: limit }),
+  modCounts: () => call<ModCounts>('matrimony_mod_counts'),
+  modCleanup: () => call<{ path: string; queued_at: string; attempts: number; last_attempt_at: string | null }[]>('matrimony_mod_cleanup_list'),
+  setDocumentUploads: (enabled: boolean) => call<void>('matrimony_set_document_uploads', { _enabled: enabled }),
+  /** Retries deletion of a queued document; resolves true only when the server confirms it is gone. */
+  retryDocumentDeletion: (path: string) => deleteDocument(path),
   async documentUrl(path: string) {
     const { data, error } = await supabase.storage.from(DOCS).createSignedUrl(path, SIGNED_URL_SECONDS)
     if (error) throw friendlyError(error)
     return data.signedUrl
   },
-  /** Deletes the document first (moderators can only do so while it is pending), then records the decision. */
-  async reviewVerification(v: ModVerification, approve: boolean, note: string) {
-    const rm = await supabase.storage.from(DOCS).remove([v.document_path])
-    if (rm.error) throw friendlyError(rm.error)
-    await call<void>('matrimony_mod_review_verification', { _id: v.id, _approve: approve, _note: note })
+  /**
+   * Records the decision first (identity and adult age separately). Any document is then deleted
+   * and the deletion confirmed by the server. Returns false if the file could not yet be removed —
+   * it stays in the cleanup queue for retry and is never reported as deleted.
+   */
+  async decideVerification(v: ModVerification, identity: boolean, adult: boolean, note: string) {
+    await call<void>('matrimony_mod_decide_verification', { _id: v.id, _identity: identity, _adult: adult, _note: note })
+    return v.document_path ? deleteDocument(v.document_path) : true
   },
+}
+
+/** Deletes a queued identity document via the Storage API, then asks the server to confirm it is gone. */
+async function deleteDocument(path: string): Promise<boolean> {
+  await supabase.storage.from(DOCS).remove([path])
+  const { data, error } = await supabase.rpc('matrimony_document_cleanup_confirm', { _path: path })
+  if (error) return false
+  return data === true
 }
 
 /** Removes every file in one of the member's private matrimonial folders. */

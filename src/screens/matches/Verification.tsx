@@ -8,41 +8,37 @@ import { relative } from '@/lib/colombo'
 import { GuestGate } from '@/components/GuestGate'
 import { Page, PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
-import { Select } from '@/components/ui/FormBits'
+import { Check, Select } from '@/components/ui/FormBits'
 import { Card, ErrorState, Skeleton } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
 import { NeedsProfile } from './Gate'
 import { PrivacyNote } from './shared'
+import { VerificationRecords } from './Review'
 
-/** Moderator-reviewed identity verification. Never simulated: only a moderator decision sets “verified”. */
+/**
+ * Identity and adult-age verification by an authorised Kita reviewer. Never simulated: only a
+ * reviewer's recorded decision sets "verified". In-person checks are preferred and collect nothing.
+ */
 export function VerificationPanel({ profile, onChanged }: { profile: MyMatrimonyProfile; onChanged: () => void }) {
   const toast = useToast()
   const input = useRef<HTMLInputElement>(null)
   const [type, setType] = useState('nic')
   const [file, setFile] = useState<File | null>(null)
+  const [consent, setConsent] = useState(false)
   const [busy, setBusy] = useState(false)
-  const v = useAsync(() => matrimonyService.myVerification(), [profile.identity_status])
+  const v = useAsync(() => matrimonyService.myVerification(), [profile.identity_status, profile.adult_verified_at])
+  const docs = useAsync(() => matrimonyService.documentsEnabled().catch(() => false), [])
+  const verified = profile.identity_status === 'verified' && !!profile.adult_verified_at
+  const pending = profile.identity_status === 'pending'
 
-  const submit = async () => {
-    if (!file) return toast('Choose a photo or scan of your document')
+  const run = async (fn: () => Promise<unknown>, msg: string) => {
     setBusy(true)
     try {
-      await matrimonyService.requestVerification(profile.public_id, type, file)
-      toast('Submitted for review by a Kita moderator')
+      await fn()
+      toast(msg)
       setFile(null)
       onChanged()
-    } catch (e) {
-      toast((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-  const cancel = async () => {
-    setBusy(true)
-    try {
-      await matrimonyService.cancelVerification()
-      toast('Request withdrawn and document deleted')
-      onChanged()
+      v.reload()
     } catch (e) {
       toast((e as Error).message)
     } finally {
@@ -52,39 +48,59 @@ export function VerificationPanel({ profile, onChanged }: { profile: MyMatrimony
 
   return (
     <div className="flex flex-col gap-5">
-      <Card gold={profile.identity_status === 'verified'} className="p-5">
+      <Card gold={verified} className="p-5">
         <p className="flex items-center gap-2 text-sm font-medium">
-          {profile.identity_status === 'verified' ? <BadgeCheck className="size-4 text-gold" /> : profile.identity_status === 'pending' ? <Clock className="size-4 text-gold" /> : <ShieldCheck className="size-4 text-silver" />}
-          {profile.identity_status === 'verified' ? 'Identity verified' : profile.identity_status === 'pending' ? 'Awaiting moderator review' : profile.identity_status === 'rejected' ? 'Verification not approved' : 'Identity not verified'}
+          {verified ? <BadgeCheck className="size-4 text-gold" /> : pending ? <Clock className="size-4 text-gold" /> : <ShieldCheck className="size-4 text-silver" />}
+          {verified ? 'Identity and age verified' : pending ? (v.data?.method === 'in_person' ? 'In-person verification requested' : 'Awaiting reviewer') : profile.identity_status === 'rejected' ? 'Verification not completed' : 'Not yet verified'}
         </p>
         <p className="mt-1.5 text-xs leading-relaxed text-silver">
-          {profile.identity_status === 'verified'
-            ? 'A Kita moderator compared your document with your profile name and date of birth. Members see an “Identity verified” badge and your age is shown as verified.'
-            : profile.identity_status === 'pending'
-              ? `Submitted ${v.data ? relative(v.data.submitted_at) : ''}. Your date of birth is locked while the review is in progress.`
-              : 'Without verification your age is shown as self-declared. A confirmed email address does not prove identity or age.'}
-          {profile.identity_status === 'rejected' && v.data?.note ? ` Moderator note: ${v.data.note}` : ''}
+          {verified
+            ? `An authorised Kita reviewer verified your identity and that you are 18 or over${profile.identity_method === 'in_person' ? ' in person' : ''}. Members see verified badges on your profile.`
+            : pending
+              ? v.data?.method === 'in_person'
+                ? `Requested ${v.data ? relative(v.data.submitted_at) : ''}. A Kita reviewer will contact you through your notifications to arrange a short in-person check of an original government ID at a Kita office or community event. Your date of birth is locked meanwhile.`
+                : `Submitted ${v.data ? relative(v.data.submitted_at) : ''}. Your date of birth is locked while the review is in progress.`
+              : 'Verification is required before your profile can take part in introductions. Until then your age is shown as self-declared. A confirmed email address does not prove identity or age.'}
+          {profile.identity_status === 'rejected' && v.data?.note ? ` Reviewer note: ${v.data.note}` : ''}
         </p>
-        {profile.identity_status === 'pending' && (
-          <Button size="sm" variant="ghost" className="mt-4 border border-gunmetal" loading={busy} onClick={cancel}>
+        {pending && (
+          <Button size="sm" variant="ghost" className="mt-4 border border-gunmetal" loading={busy} onClick={() => run(matrimonyService.cancelVerification, 'Request withdrawn')}>
             Withdraw request
           </Button>
         )}
       </Card>
-      {(profile.identity_status === 'unverified' || profile.identity_status === 'rejected') && (
+      <VerificationRecords p={profile} />
+      {!verified && !pending && (
         <>
-          <PrivacyNote>
-            Upload one clear image of a government ID. Only platform moderators can open it, and only while it is being reviewed. The file is deleted as soon as a decision is made — we keep only the outcome and the document type. Please do not upload any other documents.
-          </PrivacyNote>
-          <Select label="Document type" value={type} onChange={setType} options={Object.keys(DOCUMENT_TYPES)} labels={DOCUMENT_TYPES} placeholder="Choose a document" />
-          <button type="button" onClick={() => input.current?.click()} className="flex items-center gap-3 rounded-2xl border border-dashed border-gunmetal px-4 py-4 text-left text-sm text-silver transition-colors hover:border-gold/40 hover:text-pearl">
-            <FileUp className="size-5 text-gold" strokeWidth={1.5} />
-            {file ? file.name : 'Choose an image or PDF (up to 8 MB)'}
-          </button>
-          <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-          <Button block loading={busy} disabled={!file} onClick={submit}>
-            Submit for verification
-          </Button>
+          <Card className="p-5">
+            <p className="text-sm font-medium">Verify in person (recommended)</p>
+            <PrivacyNote>
+              An authorised Kita reviewer checks an original government ID (NIC, passport or driving licence) with you in person. Nothing is uploaded, no copies are kept and no identity numbers are recorded — only that your identity and adult age were confirmed, by whom and when.
+            </PrivacyNote>
+            <Check checked={consent} onChange={setConsent}>
+              I consent to an authorised Kita reviewer checking my government ID in person to confirm my identity and that I am 18 or over.
+            </Check>
+            <Button className="mt-4" disabled={!consent} loading={busy} onClick={() => run(matrimonyService.requestInPerson, 'In-person verification requested')}>
+              Request in-person verification
+            </Button>
+          </Card>
+          {docs.data ? (
+            <Card className="flex flex-col gap-4 p-5">
+              <p className="text-sm font-medium">Or upload one ID image</p>
+              <PrivacyNote>Only platform reviewers can open it, only while it is being reviewed. It is deleted after a decision and we keep only the outcome and document type.</PrivacyNote>
+              <Select label="Document type" value={type} onChange={setType} options={Object.keys(DOCUMENT_TYPES)} labels={DOCUMENT_TYPES} placeholder="Choose a document" />
+              <button type="button" onClick={() => input.current?.click()} className="flex items-center gap-3 rounded-2xl border border-dashed border-gunmetal px-4 py-4 text-left text-sm text-silver transition-colors hover:border-gold/40 hover:text-pearl">
+                <FileUp className="size-5 text-gold" strokeWidth={1.5} />
+                {file ? file.name : 'Choose an image or PDF (up to 8 MB)'}
+              </button>
+              <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <Button block loading={busy} disabled={!file || !consent} onClick={() => run(() => matrimonyService.requestVerification(profile.public_id, type, file!), 'Submitted for review by a Kita reviewer')}>
+                Submit document
+              </Button>
+            </Card>
+          ) : (
+            <p className="px-1 text-[0.7rem] leading-relaxed text-silver">Document upload is not currently offered, so that no identity documents are collected until secure automatic deletion is in place.</p>
+          )}
         </>
       )}
     </div>

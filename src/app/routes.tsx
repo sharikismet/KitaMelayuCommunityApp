@@ -1,6 +1,7 @@
 import { createHashRouter, Navigate } from 'react-router'
 import { Root, RequireSession } from './Root'
 import { AppShell } from '@/components/layout/AppShell'
+import { RouteError } from '@/components/layout/RouteError'
 import { Onboarding } from '@/screens/Onboarding'
 import { Login, Register, VerifyEmail, ForgotPassword, ResetPassword } from '@/screens/auth/AuthScreens'
 import { Home } from '@/screens/home/Home'
@@ -47,6 +48,7 @@ export const router = createHashRouter([
   {
     path: '/',
     Component: Root,
+    ErrorBoundary: RouteError,
     children: [
       { path: 'welcome', Component: Onboarding },
       { path: 'auth/login', Component: Login },
@@ -60,6 +62,10 @@ export const router = createHashRouter([
           {
             Component: AppShell,
             children: [
+              {
+                // Errors inside a module render here, inside the shell, so navigation keeps working.
+                ErrorBoundary: RouteError,
+                children: [
               { index: true, Component: Home },
               { path: 'explore', Component: Explore },
               { path: 'module/:slug', Component: ModulePreview },
@@ -113,6 +119,8 @@ export const router = createHashRouter([
               { path: 'account', Component: AccountHub },
               { path: 'help', Component: Help },
               { path: '*', Component: NotFound },
+                ],
+              },
             ],
           },
         ],

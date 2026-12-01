@@ -9,11 +9,14 @@ import { cn } from '@/lib/asset'
 import { NAV } from './nav'
 import { AccountPopover } from '@/components/account/AccountMenu'
 import { platformRoleLabel } from '@/lib/roles'
+import { useNotifications } from '@/app/Notifications'
 
 export function AppShell() {
   const { t, session, avatarUrl } = useApp()
   const location = useLocation()
   const online = useOnline()
+  const { unreadMessages } = useNotifications()
+  const badge = (to: string) => (to === '/messages' && unreadMessages > 0 ? (unreadMessages > 99 ? '99+' : String(unreadMessages)) : null)
   const name = session?.user?.name ?? 'Guest'
   const initials = initialsOf(session?.user?.name)
   // Detail routes hide the tab bar for an immersive, native feel.
@@ -45,6 +48,11 @@ export function AppShell() {
                   <span className={cn('absolute left-0 h-5 w-[2px] rounded-full bg-gold transition-opacity', isActive ? 'opacity-100' : 'opacity-0')} />
                   <Icon className="size-[1.15rem]" strokeWidth={isActive ? 1.9 : 1.5} />
                   <span className="font-display">{t(key)}</span>
+                  {badge(to) && (
+                    <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1.5 text-[0.62rem] font-semibold text-on-gold" aria-label={`${unreadMessages} unread messages`}>
+                      {badge(to)}
+                    </span>
+                  )}
                 </>
               )}
             </NavLink>
@@ -94,7 +102,14 @@ export function AppShell() {
                 {({ isActive }) => (
                   <>
                     <span className={cn('absolute top-0 h-[2px] w-6 rounded-full bg-gold transition-all duration-500 ease-lux', isActive ? 'opacity-100' : 'w-0 opacity-0')} />
-                    <Icon className={cn('size-[1.3rem] transition-colors duration-300', isActive ? 'text-gold' : 'text-silver')} strokeWidth={isActive ? 1.9 : 1.5} />
+                    <span className="relative">
+                      <Icon className={cn('size-[1.3rem] transition-colors duration-300', isActive ? 'text-gold' : 'text-silver')} strokeWidth={isActive ? 1.9 : 1.5} />
+                      {badge(to) && (
+                        <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[0.55rem] font-semibold text-on-gold" aria-label={`${unreadMessages} unread messages`}>
+                          {badge(to)}
+                        </span>
+                      )}
+                    </span>
                     <span className={cn('text-[0.62rem] font-medium tracking-wide transition-colors duration-300', isActive ? 'text-gold' : 'text-silver')}>{t(key)}</span>
                   </>
                 )}

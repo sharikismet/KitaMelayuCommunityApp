@@ -19,6 +19,7 @@ import { Avatar, Card, Chip, EmptyState, ErrorState, Eyebrow, Skeleton, Toggle }
 import { Sheet } from '@/components/ui/Sheet'
 import { useToast } from '@/components/ui/Toast'
 import { CompatBadge, ConfirmSheet, DISCLAIMER, PrivacyNote, ProfileCard, Suspended, TrustBadges } from './shared'
+import { ReviewStatusCard, isVerified, reviewStep } from './Review'
 
 type Tab = 'discover' | 'received' | 'sent' | 'saved' | 'introductions'
 const TABS: [Tab, string][] = [
@@ -153,7 +154,9 @@ function Hub({ profile, reload }: { profile: MyMatrimonyProfile; reload: () => v
       setBusy(false)
     }
   }
-  const draft = profile.status === 'draft' || !profile.consent_at
+  const step = reviewStep(profile)
+  // Tabs (history, interests, introductions) are available once an application exists; suggestions need full eligibility.
+  const draft = !profile.consent_at || (profile.review_status === 'draft' && profile.status === 'draft')
 
   return (
     <div className="pt-safe">
@@ -172,17 +175,12 @@ function Hub({ profile, reload }: { profile: MyMatrimonyProfile; reload: () => v
           <RepInvitationsBanner />
           {profile.suspended_at ? (
             <Suspended reason={profile.suspension_reason} />
-          ) : draft ? (
-            <Card gold className="p-5">
-              <p className="font-display font-semibold">Finish your matrimonial profile</p>
-              <p className="mt-1 text-sm text-silver">Your progress is saved. Your profile stays private until you review and activate it.</p>
-              <div className="mt-4 h-1 overflow-hidden rounded-full bg-gunmetal">
-                <div className="h-full rounded-full bg-gold" style={{ width: `${completion(profile)}%` }} />
-              </div>
-              <p className="mt-2 text-[0.7rem] text-silver">{completion(profile)}% complete</p>
-              <Link to="/matches/setup" className="mt-4 inline-block">
-                <Button>Continue setup</Button>
-              </Link>
+          ) : step !== 'live' ? (
+            <ReviewStatusCard profile={profile} onChanged={reload} />
+          ) : profile.review_status !== 'approved' ? (
+            <Card className="p-5">
+              <p className="text-sm font-medium">Your recent changes are being reviewed</p>
+              <p className="mt-1 text-sm text-silver">Suggestions and new interests are paused until a moderator approves your updated profile. Existing introductions and conversations continue.</p>
             </Card>
           ) : profile.status === 'paused' ? (
             <Card className="flex flex-wrap items-center gap-4 p-5">
@@ -229,7 +227,7 @@ function Hub({ profile, reload }: { profile: MyMatrimonyProfile; reload: () => v
 }
 
 const completion = (p: MyMatrimonyProfile) => {
-  const parts = [!!p.consent_at, !!(p.gender && p.country && p.marital_status), !!(p.preferences.gender && p.preferences.age_min), answeredShare(p.answers) >= 30, !!p.about, p.identity_status === 'verified']
+  const parts = [!!p.consent_at, !!(p.gender && p.country && p.marital_status), !!(p.preferences.gender && p.preferences.age_min), answeredShare(p.answers) >= 30, !!p.about, isVerified(p), p.review_status === 'approved']
   return Math.round((parts.filter(Boolean).length / parts.length) * 100)
 }
 
@@ -240,7 +238,7 @@ function Manage({ profile }: { profile: MyMatrimonyProfile }) {
     ['Compatibility questionnaire', '/matches/questionnaire', <ClipboardList key="c" className="size-4" />, `${answeredShare(profile.answers)}% answered`],
     ['Partner preferences', '/matches/preferences', <SlidersHorizontal key="d" className="size-4" />],
     ['Private photographs', '/matches/photos', <Camera key="e" className="size-4" />],
-    ['Identity verification', '/matches/verification', <BadgeCheck key="f" className="size-4" />, profile.identity_status === 'verified' ? 'Verified' : profile.identity_status === 'pending' ? 'In review' : 'Not verified'],
+    ['Identity & age verification', '/matches/verification', <BadgeCheck key="f" className="size-4" />, isVerified(profile) ? 'Verified' : profile.identity_status === 'pending' ? 'Requested' : 'Not verified'],
     ['Privacy & settings', '/matches/settings', <Lock key="g" className="size-4" />, profile.is_visible && profile.status === 'active' ? 'Visible' : 'Hidden'],
     ['Family involvement', '/matches/family', <Users key="h" className="size-4" />],
     ['Safety & reporting', '/matches/safety', <ShieldCheck key="i" className="size-4" />],
@@ -271,7 +269,7 @@ function Discover({ profile }: { profile: MyMatrimonyProfile }) {
   const [state, setState] = useState<'loading' | 'ready' | 'error' | 'more'>('loading')
   const [error, setError] = useState<string>()
   const [done, setDone] = useState(false)
-  const blocked = !!profile.suspended_at || profile.status !== 'active' || !profile.is_visible
+  const blocked = !!profile.suspended_at || profile.status !== 'active' || !profile.is_visible || profile.review_status !== 'approved' || !isVerified(profile)
 
   const load = useCallback(
     async (offset: number) => {
@@ -292,7 +290,20 @@ function Discover({ profile }: { profile: MyMatrimonyProfile }) {
     if (!blocked) void load(0)
   }, [load, blocked])
 
-  if (blocked) return <EmptyState icon={<Heart className="size-5" strokeWidth={1.5} />} title="Suggestions are paused" body="Suggestions appear while your profile is active and visible in introductions." />
+  if (blocked)
+    return (
+      <EmptyState
+        icon={<Heart className="size-5" strokeWidth={1.5} />}
+        title={profile.review_status !== 'approved' ? 'Suggestions open after approval' : !isVerified(profile) ? 'Suggestions open after verification' : 'Suggestions are paused'}
+        body={
+          profile.review_status !== 'approved'
+            ? 'Every matrimonial profile is reviewed by a Kita moderator before it can see or appear in suggestions.'
+            : !isVerified(profile)
+              ? 'An authorised Kita reviewer must verify your identity and age before you can take part.'
+              : 'Suggestions appear while your profile is active and visible in introductions.'
+        }
+      />
+    )
   const active = Object.values(filters).filter((v) => v !== undefined && v !== '' && v !== false).length
 
   return (

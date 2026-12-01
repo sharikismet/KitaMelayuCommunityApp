@@ -8,8 +8,8 @@ const { db, as, check, finish, isErr } = await setup('matrimony')
 
 const U = (n) => `00000000-0000-0000-0000-0000000006${String(n).padStart(2, '0')}`
 const F1 = U(1), F2 = U(2), M1 = U(3), M2 = U(4), M3 = U(5), M4 = U(6), M5 = U(7), LOW = U(8), SUS = U(9)
-const OUT = U(10), MOD = U(11), ADMIN = U(12), ORGOWN = U(13), PRES = U(14), REP = U(15), UNC = U(16), MINOR = U(17), DEL = U(18)
-const names = { [F1]: 'Fathima', [F2]: 'Farah', [M1]: 'Mohamed', [M2]: 'Mahir', [M3]: 'Malik', [M4]: 'Mustafa', [M5]: 'Muneer', [LOW]: 'Lukman', [SUS]: 'Sufyan', [OUT]: 'Outsider', [MOD]: 'Moderator', [ADMIN]: 'Admin', [ORGOWN]: 'Org Owner', [PRES]: 'President', [REP]: 'Rep Parent', [UNC]: 'Unconfirmed', [MINOR]: 'Young', [DEL]: 'Deleting' }
+const OUT = U(10), MOD = U(11), ADMIN = U(12), ORGOWN = U(13), PRES = U(14), REP = U(15), UNC = U(16), MINOR = U(17), DEL = U(18), DOCU = U(19)
+const names = { [F1]: 'Fathima', [F2]: 'Farah', [M1]: 'Mohamed', [M2]: 'Mahir', [M3]: 'Malik', [M4]: 'Mustafa', [M5]: 'Muneer', [LOW]: 'Lukman', [SUS]: 'Sufyan', [OUT]: 'Outsider', [MOD]: 'Moderator', [ADMIN]: 'Admin', [ORGOWN]: 'Org Owner', [PRES]: 'President', [REP]: 'Rep Parent', [UNC]: 'Unconfirmed', [MINOR]: 'Young', [DEL]: 'Deleting', [DOCU]: 'Dania' }
 await db.exec(`insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values ${Object.entries(names)
   .map(([id, n]) => `('${id}','${n.toLowerCase().replace(' ', '')}@example.com', ${id === UNC ? 'null' : 'now()'}, '{"full_name":"${n} Test"}')`).join(',')};
   insert into user_roles (user_id, role) values ('${ADMIN}','admin'),('${MOD}','moderator');`)
@@ -40,6 +40,10 @@ const mk = async (u, years, gender, prefs, answers, extra = {}) => {
   await as(u, `select matrimony_save_profile(${j({ gender, country: 'Sri Lanka', district: 'Colombo', marital_status: 'never_married', education: 'bachelors', occupation: 'Engineer', about: 'Kind and family minded.', ...extra })})`)
   await as(u, `select matrimony_save_preferences(${j(prefs)})`)
   await as(u, `select matrimony_save_answers(${j(answers)})`)
+  // Phase 4.1: submit → reviewer-verified identity and age (in person) → moderator approval → member activates.
+  await as(u, `select matrimony_submit_for_review()`)
+  await as(MOD, `select matrimony_mod_record_in_person('${await pid(u)}', true, true, 'Checked NIC in person at the Kita office')`)
+  await as(MOD, `select matrimony_mod_review_profile('${await pid(u)}', 'approve', '')`)
   const a = await as(u, `select matrimony_activate()`)
   if (isErr(a)) return a
   return as(u, `select matrimony_set_visibility(true)`)
@@ -91,7 +95,7 @@ const cardM1 = disc.find((x) => x.c.public_id === P[M1])?.c
 check('mutually eligible member suggested', !!cardM1, disc)
 const forbidden = ['date_of_birth', 'answers', 'preferences', 'user_id', 'email', 'phone', 'document_path', 'suspension_reason']
 check('discovery cards expose no private fields', cardM1 && forbidden.every((k) => !(k in cardM1)), cardM1 && Object.keys(cardM1))
-check('age is labelled self-declared until identity is verified', cardM1?.age_basis === 'self_declared' && cardM1?.identity_verified === false && cardM1?.email_confirmed === true, cardM1)
+check('live profiles carry reviewer-verified identity and age labels', cardM1?.age_basis === 'verified' && cardM1?.age_verified === true && cardM1?.identity_verified === true && cardM1?.email_confirmed === true, cardM1)
 const view = await rpc1(F1, `matrimony_view('${P[M1]}')`)
 check('profile view shares only sections the owner chose (interests by default)', view && Object.keys(view.answers).every((k) => QUESTIONS.find((q) => q.key === k).section === 'interests'), view?.answers)
 check('profile view never includes faith answers unless shared', view && !('faith_importance' in view.answers), view?.answers)
@@ -133,7 +137,9 @@ const all = (await as(F1, `select matrimony_discover('{}'::jsonb, 24, 0) as c`))
 check('scores are whole numbers within 0–100 or null', all.every((c) => c.compatibility.score === null || (Number.isInteger(c.compatibility.score) && c.compatibility.score >= 0 && c.compatibility.score <= 100)), all.map((c) => c.compatibility.score))
 const ts = computeCompatibility(ansF1, ansM1)
 check('database score equals the TypeScript reference implementation', cardM1.compatibility.score === ts.score && cardM1.compatibility.coverage === ts.coverage, { db: cardM1.compatibility, ts })
-check('explanations agree (shared, goals, differences, interests)', JSON.stringify([cardM1.compatibility.shared, cardM1.compatibility.goals, cardM1.compatibility.differences, cardM1.compatibility.interests]) === JSON.stringify([ts.shared, ts.goals, ts.differences, ts.interests]), { db: cardM1.compatibility, ts })
+const inShared = (keys, sections) => keys.filter((k) => sections.includes(QUESTIONS.find((q) => q.key === k).section))
+const m1Sections = ['interests'] // M1 shares only the default section at this point
+check('explanations agree with the reference, limited to sections the member shares', JSON.stringify([cardM1.compatibility.shared, cardM1.compatibility.goals, cardM1.compatibility.differences, cardM1.compatibility.interests]) === JSON.stringify([inShared(ts.shared, m1Sections), inShared(ts.goals, m1Sections), inShared(ts.differences, m1Sections), ts.interests]) && cardM1.compatibility.explanations_limited === true, { db: cardM1.compatibility, ts })
 check('sorted by compatibility (highest first, insufficient last)', all.map((c) => c.compatibility.score ?? -1).every((s, i, a) => i === 0 || a[i - 1] >= s), all.map((c) => c.compatibility.score))
 
 const spec = (await db.query(`select key, position, section, category, kind, options, sensitive from matrimony_questions order by position`)).rows
@@ -340,30 +346,41 @@ await as(MOD, `select matrimony_mod_reinstate('${P[SUS]}', 'Appeal upheld')`)
 r = await one(`select suspended_at from matrimony_profiles where user_id='${SUS}'`); check('moderator can reinstate', r.suspended_at === null, r)
 r = await as(F1, `select matrimony_mod_suspend('${P[M1]}', 'not allowed')`); check('members cannot suspend others', isErr(r), r)
 
-// identity verification
-const docPath = `${P[F1]}/44444444-4444-4444-4444-444444444444.jpg`
-await as(F1, `insert into storage.objects (bucket_id, name) values ('matrimony-verification','${docPath}')`)
-const VR = await rpc1(F1, `matrimony_request_verification('nic', '${docPath}')`)
+// identity verification by document (only while an administrator has enabled document uploads)
+await as(DOCU, `select matrimony_start('Dania', (current_date - interval '29 years')::date, true)`)
+const P_DOCU = await pid(DOCU)
+const docPath = `${P_DOCU}/44444444-4444-4444-4444-444444444444.jpg`
+r = await as(DOCU, `insert into storage.objects (bucket_id, name) values ('matrimony-verification','${docPath}')`); check('identity documents cannot be uploaded while document collection is disabled', isErr(r), r)
+r = await as(DOCU, `select matrimony_request_verification('nic', '${docPath}')`); check('document verification refused while disabled (in-person offered instead)', isErr(r) && /in-person/.test(r), r)
+r = await as(MOD, `select matrimony_set_document_uploads(true)`); check('only administrators can enable document collection', isErr(r), r)
+await as(ADMIN, `select matrimony_set_document_uploads(true)`)
+await as(DOCU, `insert into storage.objects (bucket_id, name) values ('matrimony-verification','${docPath}')`)
+const VR = await rpc1(DOCU, `matrimony_request_verification('nic', '${docPath}')`)
 check('verification request submitted', typeof VR === 'string', VR)
-r = await one(`select identity_status from matrimony_profiles where user_id='${F1}'`); check('identity pending, not verified', r.identity_status === 'pending', r)
-r = await as(F1, `select matrimony_save_profile('{"date_of_birth":"1990-01-01"}'::jsonb)`); check('date of birth locked while verification is pending', isErr(r), r)
+r = await one(`select identity_status from matrimony_profiles where user_id='${DOCU}'`); check('identity pending, not verified', r.identity_status === 'pending', r)
+r = await as(DOCU, `select matrimony_save_profile('{"date_of_birth":"1990-01-01"}'::jsonb)`); check('date of birth locked while verification is pending', isErr(r), r)
+r = await rpc1(DOCU, `matrimony_preview()`); check('unverified identity never shows a verified badge, even with a confirmed email', r.email_confirmed === true && r.identity_verified === false && r.age_verified === false, r)
 const docVisible = async (u) => { const x = await as(u, `select name from storage.objects where bucket_id='matrimony-verification' and name='${docPath}'`); return Array.isArray(x) && x.length === 1 }
 check('moderator can open the pending document', await docVisible(MOD), null)
 check('other members cannot open identity documents', !(await docVisible(M1)), null)
 check('organisation officers cannot open identity documents', !(await docVisible(ORGOWN)), null)
-r = await as(MOD, `select matrimony_mod_verifications() as c`); check('moderator queue lists the pending request', r.length === 1 && r[0].c.id === VR, r)
+r = await as(MOD, `select matrimony_mod_verifications() as c`); check('moderator queue lists the pending request', r.some((x) => x.c.id === VR), r)
+await as(MOD, `select matrimony_mod_review_verification('${VR}', true, '')`)
+r = await one(`select identity_status, adult_verified_at is not null a from matrimony_profiles where user_id='${DOCU}'`); check('identity and age verified only by a moderator decision', r.identity_status === 'verified' && r.a, r)
+check('ordinary members still cannot read the document queued for deletion', !(await docVisible(M1)) && !(await docVisible(ORGOWN)), null)
+r = await rpc1(MOD, `matrimony_document_cleanup_confirm('${docPath}')`); check('deletion is not confirmed while the file still exists', r === false, r)
 await as(MOD, `delete from storage.objects where bucket_id='matrimony-verification' and name='${docPath}'`)
-r = await as(MOD, `select matrimony_mod_review_verification('${VR}', true, '')`)
-r = await one(`select identity_status from matrimony_profiles where user_id='${F1}'`); check('identity verified only by a moderator decision', r.identity_status === 'verified', r)
+r = await rpc1(MOD, `matrimony_document_cleanup_confirm('${docPath}')`); check('deletion confirmed only after the file is gone', r === true, r)
 r = await one(`select document_path, (select count(*)::int from storage.objects where name='${docPath}') files from matrimony_verification_requests where id='${VR}'`)
 check('document reference and file removed after review', r.document_path === null && r.files === 0, r)
-r = await one(`select count(*)::int n from notifications where user_id='${F1}' and kind='matrimony_verification'`); check('verification result notified', r.n === 1, r)
-r = await one(`select count(*)::int n from audit_logs where action='matrimony.verification_approved'`); check('verification decision audited', r.n === 1, r)
+check('no one can read the document once deletion is confirmed', !(await docVisible(MOD)) && !(await docVisible(DOCU)), null)
+r = await one(`select count(*)::int n from notifications where user_id='${DOCU}' and kind='matrimony_verification'`); check('verification result notified', r.n === 1, r)
+r = await one(`select count(*)::int n from audit_logs where action='matrimony.verification_approved' and target='${DOCU}'`); check('verification decision audited', r.n === 1, r)
 const modDoc = `${await (async () => { await as(MOD, `select matrimony_start('Moderator', '1985-05-05', true)`); return pid(MOD) })()}/55555555-5555-5555-5555-555555555555.pdf`
 await as(MOD, `insert into storage.objects (bucket_id, name) values ('matrimony-verification','${modDoc}')`)
 const MVR = await rpc1(MOD, `matrimony_request_verification('passport', '${modDoc}')`)
 r = await as(MOD, `select matrimony_mod_review_verification('${MVR}', true, '')`); check('moderators cannot verify themselves', isErr(r), r)
-r = await rpc1(F1, `matrimony_view('${P[M1]}')`); check('verified badge distinct from email confirmation', r.email_confirmed === true && r.identity_verified === false, r)
+await as(ADMIN, `select matrimony_set_document_uploads(false)`)
 
 // ============================================================ blocking
 await as(M1, `select matrimony_block('${P[F1]}')`)

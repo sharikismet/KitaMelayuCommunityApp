@@ -48,7 +48,9 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
   const [pendingOwn, setPendingOwn] = useState<Association[]>([])
   const [duplicate, setDuplicate] = useState<Association | null>(null)
 
-  useEffect(() => setDuplicate(null), [f.name])
+  useEffect(() => {
+    setDuplicate(null)
+  }, [f.name])
 
   // Guide members away from duplicate registrations (UI only; registration rules live in the database).
   useEffect(() => {

@@ -36,7 +36,8 @@ export function ProfileForm({ profile, onSaved, submitLabel = 'Save profile' }: 
   const [formError, setFormError] = useState<string>()
   const [saving, setSaving] = useState(false)
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }))
-  const dobLocked = profile.identity_status === 'pending' || profile.identity_status === 'verified'
+  const dobLocked = profile.identity_status === 'pending'
+  const verified = profile.identity_status === 'verified' || !!profile.adult_verified_at
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -76,6 +77,11 @@ export function ProfileForm({ profile, onSaved, submitLabel = 'Save profile' }: 
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-8">
+      {profile.review_status === 'approved' && (
+        <p className="rounded-2xl border border-gunmetal px-4 py-3 text-xs leading-relaxed text-silver">
+          Your profile is approved. Changing your name, gender, marital status, location, education, occupation, “About me” or intentions sends it back for moderator review; suggestions pause meanwhile, but existing introductions continue. Questionnaire and preference changes never need re-approval.
+        </p>
+      )}
       <Section title="About you" hint="Only eligible Kita Matrimony members see these details. Your exact date of birth is never shown — only your age.">
         <Field label="Preferred first name" value={f.first_name} maxLength={40} error={errors.first_name} onChange={(e) => set('first_name', e.target.value)} />
         <Field
@@ -83,7 +89,7 @@ export function ProfileForm({ profile, onSaved, submitLabel = 'Save profile' }: 
           type="date"
           value={f.date_of_birth}
           disabled={dobLocked}
-          hint={dobLocked ? 'Locked while identity verification is pending or complete.' : 'Self-declared. Shown to others as your age only.'}
+          hint={dobLocked ? 'Locked while identity verification is in review.' : verified ? 'Changing it removes your identity and age verification and sends your profile for review again.' : 'Self-declared until verified. Shown to others as your age only.'}
           onChange={(e) => set('date_of_birth', e.target.value)}
         />
         <div>
