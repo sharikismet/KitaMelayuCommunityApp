@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
-import { Bell, BellRing, Bookmark, Building2, ChevronRight, ClipboardCheck, Heart, HeartHandshake, HelpCircle, KeyRound, LayoutDashboard, LogIn, LogOut, MessageCircle, Moon, Pencil, Plus, Settings, Shield, ShieldCheck, Ticket, UserPlus, UserRound, Users, GitFork, Inbox } from 'lucide-react'
+import { Bell, BellRing, Bookmark, Building2, ChevronRight, ClipboardCheck, Flag, Heart, HeartHandshake, HelpCircle, KeyRound, LayoutDashboard, LogIn, LogOut, MessageCircle, Moon, Pencil, Plus, Settings, Shield, ShieldCheck, Ticket, UserPlus, UserRound, Users, GitFork, Inbox } from 'lucide-react'
 import { initialsOf, useApp } from '@/app/AppContext'
 import { useNotifications } from '@/app/Notifications'
 import { useMyOrganisations } from '@/hooks/useMyOrganisations'
@@ -55,6 +55,7 @@ function useAccountGroups(): { groups: Group[]; signOutItem: Item | null } {
     // Platform roles only: organisation officers never receive matrimonial moderation access.
     ...(isStaff(roles) ? [{ label: 'Matrimony moderation', to: '/matches/moderation', icon: <HeartHandshake className={ico} /> }] : []),
     ...(isStaff(roles) ? [{ label: 'Kita Roots reports', to: '/roots/moderation', icon: <GitFork className={ico} /> }] : []),
+    ...(isStaff(roles) ? [{ label: 'Community reports', to: '/community/moderation', icon: <Flag className={ico} /> }] : []),
   ]
 
   return {
@@ -65,6 +66,15 @@ function useAccountGroups(): { groups: Group[]; signOutItem: Item | null } {
         items: [
           { label: 'My profile', to: '/profile', icon: <UserRound className={ico} /> },
           { label: 'Edit profile', to: '/profile/edit', icon: <Pencil className={ico} /> },
+        ],
+      },
+      {
+        title: 'Community',
+        items: [
+          { label: 'Community feed', to: '/community', icon: <Users className={ico} /> },
+          { label: 'My groups', to: '/groups', icon: <Users className={ico} /> },
+          { label: 'Member connections', to: '/connections', icon: <UserPlus className={ico} /> },
+          { label: 'Community messages', to: '/messages', icon: <MessageCircle className={ico} /> },
         ],
       },
       {

@@ -1,0 +1,84 @@
+// Phase 6 community authorization and lifecycle tests.
+import { setup } from './harness.mjs'
+const { db, as, check, finish, isErr } = await setup('community')
+
+const A='00000000-0000-0000-0000-000000001001', B='00000000-0000-0000-0000-000000001002'
+const C='00000000-0000-0000-0000-000000001003', M='00000000-0000-0000-0000-000000001004'
+await db.exec(`insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values
+('${A}','a@x.test',now(),'{"full_name":"Aisha Member"}'),('${B}','b@x.test',now(),'{"full_name":"Bilal Friend"}'),
+('${C}','c@x.test',now(),'{"full_name":"Citra Private"}'),('${M}','m@x.test',now(),'{"full_name":"Mariam Moderator"}');
+insert into user_roles(user_id,role) values('${M}','moderator') on conflict do nothing;
+update profiles set is_public=false where id='${C}';`)
+let r
+
+r=await as(null,`select community_feed()`); check('guests cannot read the member feed',isErr(r),r)
+r=await as(A,`select * from posts`); check('social tables are function-only',isErr(r),r)
+r=await as(A,`select community_create_post('Salaam community','members') id`)
+const memberPost=r[0].id; check('member creates member-only post',!!memberPost,r)
+r=await as(B,`select community_create_post('Connections only','connections') id`)
+const connectionPost=r[0].id; check('member creates connection-only post',!!connectionPost,r)
+r=await as(A,`select community_feed()`); check('member feed initially hides non-connection post',r.length===1&&r[0].community_feed.id===memberPost,r)
+r=await as(A,`select community_request_connection('${B}') id`)
+const connection=r[0].id; check('connection request created',!!connection,r)
+r=await as(A,`select community_respond_connection('${connection}',true)`); check('sender cannot accept own request',isErr(r),r)
+r=await as(B,`select community_respond_connection('${connection}',true)`); check('recipient accepts request',!isErr(r),r)
+r=await as(A,`select community_feed()`); check('connections-only post visible after consent',r.some(x=>x.community_feed.id===connectionPost),r)
+r=await as(A,`select community_react('${connectionPost}','support')`); check('connection reacts',!isErr(r),r)
+r=await as(A,`select community_add_comment('${connectionPost}','Wonderful news') id`)
+const comment=r[0].id; check('connection comments',!!comment,r)
+r=await as(A,`select community_comments('${connectionPost}')`); check('comments returned to authorised audience',r.length===1&&r[0].community_comments.id===comment,r)
+r=await as(C,`select community_comments('${connectionPost}')`); check('non-connection cannot read comments',isErr(r),r)
+r=await as(A,`select community_save_post('${connectionPost}',true)`); check('post can be saved',!isErr(r),r)
+r=await as(A,`select community_feed(null,20,null,true)`); check('saved feed returns saved post',r.length===1&&r[0].community_feed.id===connectionPost,r)
+
+r=await as(A,`select community_create_group('Colombo Sports','sports','Community sport','private') id`)
+const group=r[0].id; check('group created',!!group,r)
+r=await as(B,`select community_join_group('${group}') status`); check('private group creates pending request',r[0].status==='pending',r)
+r=await as(B,`select community_create_post('No access','group','${group}')`); check('pending member cannot post',isErr(r),r)
+r=await as(A,`select community_respond_group('${group}',true)`); check('manager accepts membership request',!isErr(r),r)
+r=await as(B,`select community_create_post('Training Saturday','group','${group}') id`)
+const groupPost=r[0].id; check('active member posts to group',!!groupPost,r)
+r=await as(C,`select community_feed(null,20,'${group}',false)`); check('outsider cannot read private group feed',r.length===0,r)
+r=await as(A,`select community_set_group_role('${group}','${B}','moderator')`); check('owner grants group-only moderator role',!isErr(r),r)
+r=await db.query(`select count(*)::int n from user_roles where user_id='${B}' and role='moderator'`)
+check('group role grants no platform moderator privilege',r.rows[0].n===0,r.rows)
+r=await as(B,`select community_create_post('Official update','group','${group}',null,null,true)`); check('group moderator publishes announcement',!isErr(r),r)
+r=await as(B,`select community_delete_group('${group}','DELETE')`); check('non-owner cannot delete group',isErr(r),r)
+r=await as(A,`select community_leave_group('${group}')`); check('owner cannot leave without transfer',isErr(r),r)
+
+r=await as(A,`select community_start_message('${C}','Hello, may we connect?') id`)
+check('private profile cannot receive a new message request',isErr(r),r)
+r=await as(A,`select community_start_message('${B}','Salaam Bilal') id`)
+const direct=r[0].id; check('connections open an accepted direct conversation',!!direct,r)
+r=await as(A,`select community_send_message('${direct}','How are you?')`); check('accepted direct message sends',!isErr(r),r)
+r=await as(C,`select community_messages('${direct}')`); check('outsider cannot read direct conversation',isErr(r),r)
+r=await as(B,`select community_messages('${direct}')`); check('recipient reads message history',r.length===2,r)
+r=await as(B,`select community_group_conversation('${group}') id`)
+const gc=r[0].id; check('group member opens group conversation',!!gc,r)
+r=await as(C,`select community_messages('${gc}')`); check('group outsider cannot read conversation',isErr(r),r)
+r=await as(A,`select community_start_message('${M}','Please accept this request') id`)
+const requestChat=r[0].id; check('non-connection creates a pending message request',!!requestChat,r)
+r=await as(A,`select community_send_message('${requestChat}','Second message')`); check('requester cannot message freely before consent',isErr(r),r)
+r=await as(M,`select community_respond_message('${requestChat}',true)`); check('recipient accepts message request',!isErr(r),r)
+r=await as(A,`select community_send_message('${requestChat}','Thank you')`); check('unrestricted messaging opens after recipient consent',!isErr(r),r)
+r=await as(A,`select community_remove_connection('${connection}')`); check('either member can remove an accepted connection',!isErr(r),r)
+r=await as(A,`select community_block('${B}')`); check('member blocks connection',!isErr(r),r)
+r=await as(B,`select community_send_message('${direct}','Blocked?')`); check('blocking prevents direct messaging backend-side',isErr(r),r)
+r=await as(A,`select community_feed()`); check('blocking hides blocked member posts',!r.some(x=>x.community_feed.id===connectionPost),r)
+
+r=await as(A,`select community_report('post','${memberPost}','This needs review') id`)
+const report=r[0].id; check('member reports visible post',!!report,r)
+r=await as(B,`select community_mod_reports()`); check('ordinary member cannot open moderation queue',isErr(r),r)
+r=await as(M,`select community_mod_reports()`); check('moderator sees reported snapshot',r.length===1&&r[0].community_mod_reports.snapshot.body==='Salaam community',r)
+r=await as(M,`select * from messages`); check('moderator cannot browse private messages',isErr(r),r)
+r=await as(M,`select community_mod_resolve('${report}','dismissed','No violation')`); check('moderator resolves report with audit note',!isErr(r),r)
+
+r=await as(A,`select community_post_count() n`); check('own post count is function-backed',r[0].n===1,r)
+r=await as(A,`select community_delete_post('${memberPost}') path`); check('author deletes own post',!isErr(r),r)
+r=await as(B,`select community_edit_comment('${comment}','tamper')`); check('other member cannot edit comment',isErr(r),r)
+r=await as(A,`select community_edit_comment('${comment}','Edited comment')`); check('comment author edits own contribution',!isErr(r),r)
+r=await as(B,`select community_leave_group('${group}')`); check('ordinary member leaves group',!isErr(r),r)
+r=await db.query(`select count(*)::int n from conversation_members where conversation_id='${gc}' and user_id='${B}'`)
+check('leaving removes group-chat access and notification membership',r.rows[0].n===0,r.rows)
+
+finish()

@@ -56,6 +56,11 @@ import { ArchivePage, PlacesPage, TimelinePage } from '@/screens/roots/Heritage'
 import { ImportExportPage } from '@/screens/roots/ImportExport'
 import { RootsPrivacyPage } from '@/screens/roots/RootsPrivacy'
 import { RootsModerationPage } from '@/screens/roots/RootsModeration'
+import { CommunityFeed } from '@/screens/community/Feed'
+import { GroupCreate, GroupDetail, GroupManage, GroupsPage } from '@/screens/community/Groups'
+import { ConnectionsPage as MemberConnections, MemberProfile } from '@/screens/community/Connections'
+import { CommunityThread } from '@/screens/community/CommunityMessages'
+import { CommunityModeration } from '@/screens/community/Moderation'
 
 // Hash routing keeps deep links working inside Capacitor's file-based WebView.
 export const router = createHashRouter([
@@ -140,7 +145,17 @@ export const router = createHashRouter([
               { path: 'roots/privacy', Component: RootsPrivacyPage },
               { path: 'roots/moderation', Component: RootsModerationPage },
               { path: 'module/family-tree', element: <Navigate to="/roots" replace /> },
+              { path: 'community', Component: CommunityFeed },
+              { path: 'community/posts/:postId', Component: CommunityFeed },
+              { path: 'groups', Component: GroupsPage },
+              { path: 'groups/new', Component: GroupCreate },
+              { path: 'groups/:id', Component: GroupDetail },
+              { path: 'groups/:id/manage', Component: GroupManage },
+              { path: 'connections', Component: MemberConnections },
+              { path: 'members/:id', Component: MemberProfile },
+              { path: 'community/moderation', Component: CommunityModeration },
               { path: 'messages', Component: Messages },
+              { path: 'messages/community/:id', Component: CommunityThread },
               { path: 'messages/:id', Component: Thread },
               { path: 'profile', Component: Profile },
               { path: 'profile/edit', Component: EditProfile },

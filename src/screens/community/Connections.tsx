@@ -1,0 +1,28 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { Ban, MessageCircle, Search, UserCheck, UserPlus, Users } from 'lucide-react'
+import { Page, PageHeader } from '@/components/layout/PageHeader'
+import { Button } from '@/components/ui/Button'
+import { Avatar, Card, ErrorState, Skeleton } from '@/components/ui/primitives'
+import { useToast } from '@/components/ui/Toast'
+import { useAsync } from '@/hooks/useAsync'
+import { communityService } from '@/services/community'
+
+export function ConnectionsPage(){
+  const [q,setQ]=useState(''),[version,setVersion]=useState(0),toast=useToast()
+  const found=useAsync(()=>communityService.discover(q),[q,version]),connections=useAsync(()=>communityService.connections(),[version])
+  const act=async(fn:()=>Promise<unknown>)=>{try{await fn();setVersion(v=>v+1)}catch(e){toast((e as Error).message)}}
+  return <><PageHeader title="Member connections"/><Page className="py-8"><label className="flex h-12 items-center gap-3 rounded-2xl border border-gunmetal bg-carbon px-4"><Search className="size-4 text-silver"/><input aria-label="Find members" value={q} onChange={e=>setQ(e.target.value)} placeholder="Find members by name, district or interests" className="w-full bg-transparent text-sm outline-none"/></label>
+    <section className="mt-8"><h2 className="mb-3 text-sm font-semibold">Requests & connections</h2><Card className="divide-y divide-gunmetal">{connections.loading&&<Skeleton className="m-4 h-20"/>}{connections.data?.map(c=><div key={c.id} className="flex items-center gap-3 p-4"><Link to={`/members/${c.profile.id}`}><Avatar initials={c.profile.name.split(' ').map(x=>x[0]).slice(0,2).join('')} size={42}/></Link><div className="min-w-0 flex-1"><Link to={`/members/${c.profile.id}`} className="text-sm font-medium">{c.profile.name}</Link><p className="text-xs text-silver">{c.status==='accepted'?'Connected':c.direction==='incoming'?'Wants to connect':'Request sent'}</p></div>{c.status==='pending'&&c.direction==='incoming'&&<><Button size="sm" onClick={()=>act(()=>communityService.respondConnection(c.id,true))}>Accept</Button><Button size="sm" variant="ghost" onClick={()=>act(()=>communityService.respondConnection(c.id,false))}>Decline</Button></>}{c.status==='accepted'&&<Button size="sm" variant="ghost" onClick={()=>act(()=>communityService.removeConnection(c.id))}>Remove</Button>}</div>)}{!connections.loading&&!connections.data?.length&&<p className="p-5 text-sm text-silver">No connection requests yet.</p>}</Card></section>
+    <section className="mt-8"><h2 className="mb-3 text-sm font-semibold">Discover members</h2>{found.error&&<ErrorState message={found.error.message} onRetry={found.reload}/>}<div className="grid gap-3 sm:grid-cols-2">{found.loading&&[1,2].map(x=><Skeleton key={x} className="h-24 rounded-card"/>)}{found.data?.map(p=><Card key={p.id} className="flex items-center gap-3 p-4"><Link to={`/members/${p.id}`}><Avatar initials={p.name.split(' ').map(x=>x[0]).slice(0,2).join('')} size={44}/></Link><div className="min-w-0 flex-1"><Link to={`/members/${p.id}`} className="text-sm font-medium">{p.name}</Link><p className="truncate text-xs text-silver">{[p.headline,p.district].filter(Boolean).join(' · ')||'Kita Melayu member'}</p></div>{!p.connected&&!p.request_status&&<button aria-label={`Connect with ${p.name}`} onClick={()=>act(()=>communityService.requestConnection(p.id))} className="grid size-9 place-items-center rounded-full border border-gold/40 text-gold"><UserPlus className="size-4"/></button>}{p.connected&&<UserCheck className="size-4 text-gold"/>}</Card>)}</div></section>
+    <p className="mt-8 text-xs leading-relaxed text-silver">Only members who allow community discovery appear here. Matrimonial profiles and family records are never included.</p>
+  </Page></>
+}
+
+export function MemberProfile(){
+  const {id=''}=useParams(),nav=useNavigate(),toast=useToast(),q=useAsync(()=>communityService.member(id),[id])
+  if(q.loading)return <Page className="py-16"><Skeleton className="mx-auto h-64 max-w-lg rounded-card"/></Page>
+  if(q.error||!q.data)return <><PageHeader title="Member"/><ErrorState message={q.error?.message}/></>
+  const p=q.data
+  return <><PageHeader title="Community profile"/><Page className="py-8"><Card gold className="mx-auto max-w-lg p-7 text-center"><Avatar className="mx-auto" initials={p.name.split(' ').map(x=>x[0]).slice(0,2).join('')} size={88} gold/><h1 className="mt-5 text-2xl font-semibold">{p.name}</h1><p className="mt-2 text-sm text-silver">{[p.headline,p.district].filter(Boolean).join(' · ')}</p>{p.bio&&<p className="mt-5 text-sm leading-relaxed text-silver">{p.bio}</p>}<div className="mt-7 flex flex-wrap justify-center gap-2">{!p.connected&&<Button size="sm" icon={<UserPlus className="size-4"/>} onClick={async()=>{try{await communityService.requestConnection(id);toast('Connection request sent');q.reload()}catch(e){toast((e as Error).message)}}}>Connect</Button>}<Button size="sm" variant="outline" icon={<MessageCircle className="size-4"/>} onClick={async()=>{try{nav(`/messages/community/${await communityService.startMessage(id,'Salaam')}`)}catch(e){toast((e as Error).message)}}}>Message</Button><Button size="sm" variant="ghost" icon={<Ban className="size-4"/>} onClick={async()=>{await communityService.block(id);toast('Member blocked');nav('/connections')}}>Block</Button></div></Card><Card className="mx-auto mt-5 max-w-lg p-5"><p className="flex items-center gap-2 text-xs text-silver"><Users className="size-4 text-gold"/>Community profile only. Private Matrimony and Kita Roots information is never displayed.</p></Card></Page></>
+}

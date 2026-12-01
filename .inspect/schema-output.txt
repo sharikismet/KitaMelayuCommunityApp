@@ -1,0 +1,855 @@
+status: exited
+stdout file: /figaro/tool-output/bash/3/stdout (48646 bytes)
+stderr file: /figaro/tool-output/bash/3/stderr (0 bytes)
+exit code: 0
+
+--- stdout ---
+-- Kita Melayu — foundation schema
+-- Private by default. Authorization is enforced here via Row Level Security,
+-- never only in the client. Run with the Supabase CLI: `supabase db push`.
+
+-- gen_random_uuid() is built into PostgreSQL 13+; no extension required.
+
+-- ---------------------------------------------------------------- roles
+create type public.app_role as enum ('member', 'verified_rep', 'moderator', 'admin');
+create type public.review_status as enum ('pending', 'approved', 'rejected', 'cancelled');
+
+create table public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  full_name text not null check (char_length(full_name) between 2 and 120),
+  headline text,
+  district text,
+  bio text,
+  avatar_path text,
+  is_public boolean not null default true,
+  show_district boolean not null default true,
+  locale text not null default 'en' check (locale in ('en', 'slm', 'ms', 'si', 'ta')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table public.user_roles (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  role public.app_role not null,
+  granted_by uuid references auth.users (id) on delete set null,
+  granted_at timestamptz not null default now(),
+  primary key (user_id, role)
+);
+
+-- SECURITY DEFINER helper so policies can check roles without recursion.
+create or replace function public.has_role(_role public.app_role)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.user_roles where user_id = auth.uid() and role = _role)
+$$;
+
+create or replace function public.is_staff()
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.has_role('moderator') or public.has_role('admin')
+$$;
+
+-- ------------------------------------------------------------ matrimony
+-- Kept entirely separate from community profiles.
+create table public.matrimony_profiles (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  date_of_birth date not null check (date_of_birth <= (current_date - interval '18 years')),
+  first_name text not null,
+  about text,
+  is_visible boolean not null default false,
+  hide_photos boolean not null default true,
+  family_involvement boolean not null default false,
+  guardian_user_id uuid references auth.users (id) on delete set null,
+  allow_ancestor_check boolean not null default false,
+  answers jsonb not null default '{}'::jsonb,
+  preferences jsonb not null default '{}'::jsonb,
+  deactivated_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table public.match_interests (
+  id uuid primary key default gen_random_uuid(),
+  from_user uuid not null references auth.users (id) on delete cascade,
+  to_user uuid not null references auth.users (id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'accepted', 'declined', 'withdrawn')),
+  created_at timestamptz not null default now(),
+  responded_at timestamptz,
+  unique (from_user, to_user),
+  check (from_user <> to_user)
+);
+create index on public.match_interests (to_user, status);
+
+create table public.blocks (
+  blocker uuid not null references auth.users (id) on delete cascade,
+  blocked uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (blocker, blocked)
+);
+
+create or replace function public.is_mutual_match(a uuid, b uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.match_interests
+    where status = 'accepted'
+      and ((from_user = a and to_user = b) or (from_user = b and to_user = a))
+  ) and not exists (
+    select 1 from public.blocks where (blocker = a and blocked = b) or (blocker = b and blocked = a)
+  )
+$$;
+
+-- Used by the matrimony discovery policy (a policy may not query its own table).
+create or replace function public.has_active_matrimony_profile()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.matrimony_profiles where user_id = auth.uid() and deactivated_at is null)
+$$;
+
+-- ------------------------------------------------------------- messaging
+create table public.conversations (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('matrimony', 'community')),
+  created_at timestamptz not null default now()
+);
+create table public.conversation_members (
+  conversation_id uuid not null references public.conversations (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  primary key (conversation_id, user_id)
+);
+create table public.messages (
+  id uuid primary key default gen_random_uuid(),
+  conversation_id uuid not null references public.conversations (id) on delete cascade,
+  sender_id uuid not null references auth.users (id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 4000),
+  created_at timestamptz not null default now()
+);
+create index on public.messages (conversation_id, created_at desc);
+
+-- --------------------------------------------------------------- janazah
+create table public.janazah_announcements (
+  id uuid primary key default gen_random_uuid(),
+  submitted_by uuid references auth.users (id) on delete set null,
+  deceased_name text not null,
+  photo_path text,
+  photo_approved boolean not null default false,
+  date_of_death date not null,
+  prayer_time timestamptz,
+  mosque text,
+  burial_time timestamptz,
+  cemetery text,
+  district text not null,
+  family_contact text not null,
+  status public.review_status not null default 'pending',
+  reviewed_by uuid references auth.users (id) on delete set null,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index on public.janazah_announcements (status, district, date_of_death desc);
+
+-- ---------------------------------------------------------------- events
+create table public.associations (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  verified boolean not null default false,
+  owner_id uuid references auth.users (id) on delete set null
+);
+create table public.events (
+  id uuid primary key default gen_random_uuid(),
+  association_id uuid not null references public.associations (id) on delete cascade,
+  title text not null,
+  category text not null,
+  starts_at timestamptz not null,
+  venue text,
+  description text,
+  status public.review_status not null default 'pending',
+  created_at timestamptz not null default now()
+);
+create index on public.events (status, starts_at);
+create table public.event_rsvps (
+  event_id uuid not null references public.events (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  ticket_code text not null default replace(gen_random_uuid()::text, '-', ''),
+  checked_in_at timestamptz,
+  primary key (event_id, user_id)
+);
+
+-- ----------------------------------------------------------------- social
+create table public.posts (
+  id uuid primary key default gen_random_uuid(),
+  author_id uuid not null references auth.users (id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 5000),
+  image_path text,
+  hidden boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index on public.posts (created_at desc);
+create table public.reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter_id uuid not null references auth.users (id) on delete cascade,
+  target_type text not null,
+  target_id uuid not null,
+  reason text not null,
+  status public.review_status not null default 'pending',
+  created_at timestamptz not null default now()
+);
+
+-- ------------------------------------------------------------ genealogy
+-- Relationships are explicit rows, never inferred from canvas positions.
+create table public.family_trees (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users (id) on delete cascade,
+  name text not null,
+  is_private boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create table public.tree_collaborators (
+  tree_id uuid not null references public.family_trees (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  can_edit boolean not null default false,
+  primary key (tree_id, user_id)
+);
+create table public.persons (
+  id uuid primary key default gen_random_uuid(),
+  tree_id uuid not null references public.family_trees (id) on delete cascade,
+  given_name text not null,
+  surname text,
+  birth_year int,
+  death_year int,
+  is_living boolean not null default true,
+  ancestral_place text,
+  linked_user_id uuid references auth.users (id) on delete set null
+  add column if not exists updated_at timestamptz not null default now();
+create index if not exists match_interests_from_idx on public.match_interests (from_user, status);
+
+-- An accepted introduction is the record of mutual consent between two members.
+create table public.matrimony_introductions (
+  id uuid primary key default gen_random_uuid(),
+  user_a uuid not null references auth.users (id) on delete cascade,
+  user_b uuid not null references auth.users (id) on delete cascade,
+  interest_id uuid references public.match_interests (id) on delete set null,
+  status text not null default 'active' check (status in ('active', 'ended')),
+  created_at timestamptz not null default now(),
+  ended_at timestamptz,
+  ended_by uuid references auth.users (id) on delete set null,
+  check (user_a < user_b)
+);
+create unique index matrimony_one_active_intro on public.matrimony_introductions (user_a, user_b) where status = 'active';
+create index on public.matrimony_introductions (user_b);
+
+alter table public.conversations
+  add column if not exists introduction_id uuid unique references public.matrimony_introductions (id) on delete cascade,
+  add column if not exists closed_at timestamptz;
+alter table public.conversation_members add column if not exists last_read_at timestamptz;
+create index if not exists conversation_members_user_idx on public.conversation_members (user_id);
+
+-- Realtime signal for new messages. Carries no content and no sender identity.
+create table public.message_events (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  conversation_id uuid not null references public.conversations (id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+create index on public.message_events (user_id, created_at desc);
+
+create table public.matrimony_saved (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  target_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, target_id),
+  check (user_id <> target_id)
+);
+create table public.matrimony_dismissed (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  target_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, target_id),
+  check (user_id <> target_id)
+);
+
+create table public.matrimony_photos (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  path text not null unique,
+  position int not null default 0,
+  created_at timestamptz not null default now()
+);
+create index on public.matrimony_photos (user_id);
+-- Each member separately authorises each introduced member to see their photographs.
+create table public.matrimony_photo_grants (
+  owner_id uuid not null references auth.users (id) on delete cascade,
+  viewer_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (owner_id, viewer_id),
+  check (owner_id <> viewer_id)
+);
+
+-- Moderator-reviewed identity verification. The document is deleted once a decision is made.
+create table public.matrimony_verification_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  document_type text not null check (document_type in ('nic', 'passport', 'driving_licence')),
+  document_path text,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  note text,
+  submitted_at timestamptz not null default now(),
+  reviewed_at timestamptz,
+  reviewed_by uuid references auth.users (id) on delete set null
+);
+create unique index matrimony_one_pending_verification on public.matrimony_verification_requests (user_id) where status = 'pending';
+
+-- Reports hold only what the reporter submitted (and the single reported message, if any).
+create table public.matrimony_reports (
+  id uuid primary key default gen_random_uuid(),
+  reporter_id uuid not null references auth.users (id) on delete cascade,
+  reported_id uuid references auth.users (id) on delete set null,
+  kind text not null check (kind in ('profile', 'message', 'impersonation', 'safety', 'other')),
+  reason text not null check (char_length(reason) between 5 and 1000),
+  message_id uuid references public.messages (id) on delete set null,
+  message_excerpt text,
+  status text not null default 'pending' check (status in ('pending', 'actioned', 'dismissed')),
+  resolution_note text,
+  reviewed_by uuid references auth.users (id) on delete set null,
+  reviewed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index on public.matrimony_reports (status, created_at);
+
+-- Optional family representatives. Invitations are addressed by email; the representative
+-- must sign in with a confirmed account using that email and explicitly accept.
+create table public.matrimony_family_reps (
+  id uuid primary key default gen_random_uuid(),
+  member_id uuid not null references auth.users (id) on delete cascade,
+  rep_id uuid references auth.users (id) on delete cascade,
+  rep_email text not null check (char_length(rep_email) between 5 and 254),
+  status text not null default 'pending' check (status in ('pending', 'accepted', 'declined', 'revoked')),
+  share_profile boolean not null default true,
+  share_introductions boolean not null default false,
+  share_interests boolean not null default false,
+  created_at timestamptz not null default now(),
+  responded_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+create unique index matrimony_one_live_rep_invite on public.matrimony_family_reps (member_id, lower(rep_email)) where status in ('pending', 'accepted');
+create index on public.matrimony_family_reps (lower(rep_email));
+create index on public.matrimony_family_reps (rep_id);
+
+-- Per-member rate limiting for scraping-sensitive actions.
+    raise exception 'For your safety, please do not include phone numbers or email addresses in your profile' using errcode = '22023';
+  end if;
+  return nullif(btrim(_v), '');
+end $$;
+
+-- Single source of truth: user_settings' matrimony columns always reflect matrimony_profiles.
+create or replace function public.user_settings_matrimony_sync()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare p public.matrimony_profiles;
+begin
+  select * into p from public.matrimony_profiles where user_id = new.user_id;
+  new.matrimony_visible := coalesce(p.status = 'active' and p.is_visible and p.suspended_at is null, false);
+  new.ancestor_check := coalesce(p.allow_ancestor_check, false);
+  new.family_access := exists (select 1 from public.matrimony_family_reps f where f.member_id = new.user_id and f.status = 'accepted');
+  new.hide_photos := true; -- photographs are always private; sharing is per introduction
+  return new;
+end $$;
+create trigger user_settings_matrimony_sync before insert or update on public.user_settings
+  for each row execute function public.user_settings_matrimony_sync();
+
+create or replace function public.matrimony_sync(_uid uuid)
+returns void language sql security definer set search_path = public as $$
+  update public.matrimony_profiles set family_involvement = exists (select 1 from public.matrimony_family_reps f where f.member_id = _uid and f.status = 'accepted'),
+    updated_at = now() where user_id = _uid;
+  update public.user_settings set updated_at = now() where user_id = _uid;
+$$;
+
+-- ================================================== 6. profile lifecycle
+/** Explicit opt-in. Adult eligibility (18+) is enforced here, not only in the app. */
+create or replace function public.matrimony_start(_first_name text, _dob date, _consent boolean)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare uid uuid := auth.uid(); p public.matrimony_profiles; name text := btrim(coalesce(_first_name, ''));
+begin
+  if uid is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
+  if not coalesce(_consent, false) then raise exception 'Please confirm your consent to take part in Kita Matrimony' using errcode = '22023'; end if;
+  if exists (select 1 from public.matrimony_restrictions where user_id = uid) then
+    raise exception 'Your access to Kita Matrimony is restricted. Please contact support.' using errcode = '55000';
+  end if;
+  if _dob is null or _dob > current_date then raise exception 'Please enter your date of birth' using errcode = '22023'; end if;
+  if public.matrimony_age(_dob) < 18 then raise exception 'Kita Matrimony is only for adults aged 18 and above' using errcode = '22023'; end if;
+  if public.matrimony_age(_dob) > 100 then raise exception 'Please check your date of birth' using errcode = '22023'; end if;
+  if char_length(name) not between 2 and 40 or name ~ '[0-9@/\\:<>]' then
+    raise exception 'Please enter a first name of 2–40 letters' using errcode = '22023';
+  end if;
+  select * into p from public.matrimony_profiles where user_id = uid for update;
+  if found then
+    if p.identity_status in ('pending', 'verified') and p.date_of_birth <> _dob then
+      raise exception 'Your date of birth cannot be changed after identity verification has started' using errcode = '55000';
+    end if;
+    update public.matrimony_profiles set first_name = name, date_of_birth = _dob, consent_at = coalesce(consent_at, now()), updated_at = now()
+      where user_id = uid returning * into p;
+  else
+    insert into public.matrimony_profiles (user_id, date_of_birth, first_name, consent_at, status)
+      values (uid, _dob, name, now(), 'draft') returning * into p;
+  end if;
+  perform public.matrimony_sync(uid);
+  return p.public_id;
+end $$;
+
+/** Updates any provided profile fields. Validation happens here. */
+create or replace function public.matrimony_save_profile(_p jsonb)
+returns void language plpgsql security definer set search_path = public as $$
+declare p public.matrimony_profiles := public.matrimony_me('any'); v text; d date; h int;
+begin
+  if jsonb_typeof(_p) <> 'object' then raise exception 'Invalid profile' using errcode = '22023'; end if;
+  if _p ? 'first_name' then
+    v := btrim(coalesce(_p ->> 'first_name', ''));
+    if char_length(v) not between 2 and 40 or v ~ '[0-9@/\\:<>]' then raise exception 'Please enter a first name of 2–40 letters' using errcode = '22023'; end if;
+    p.first_name := v;
+  end if;
+  if _p ? 'date_of_birth' then
+    d := (_p ->> 'date_of_birth')::date;
+    if d is distinct from p.date_of_birth then
+      if p.identity_status in ('pending', 'verified') then
+        raise exception 'Your date of birth cannot be changed after identity verification has started' using errcode = '55000';
+      end if;
+      if d is null or public.matrimony_age(d) < 18 then raise exception 'Kita Matrimony is only for adults aged 18 and above' using errcode = '22023'; end if;
+      if public.matrimony_age(d) > 100 then raise exception 'Please check your date of birth' using errcode = '22023'; end if;
+      p.date_of_birth := d;
+    end if;
+  end if;
+  if _p ? 'gender' then
+    v := _p ->> 'gender';
+    if v is not null and v not in ('female', 'male') then raise exception 'Please choose a valid option' using errcode = '22023'; end if;
+    p.gender := v;
+  end if;
+  if _p ? 'country' then
+    v := nullif(btrim(coalesce(_p ->> 'country', '')), '');
+    if v is not null and char_length(v) not between 2 and 56 then raise exception 'Please choose your country of residence' using errcode = '22023'; end if;
+    p.country := v;
+  end if;
+  if _p ? 'district' then
+    v := nullif(btrim(coalesce(_p ->> 'district', '')), '');
+    if v is not null and not v = any(public.matrimony_districts()) then raise exception 'Please choose a district in Sri Lanka' using errcode = '22023'; end if;
+    p.district := v;
+  end if;
+  if coalesce(p.country, '') <> 'Sri Lanka' then p.district := null; end if;
+  if _p ? 'height_cm' then
+    h := case when jsonb_typeof(_p -> 'height_cm') = 'number' then (_p ->> 'height_cm')::numeric::int end;
+    if h is not null and h not between 120 and 230 then raise exception 'Height must be between 120 and 230 cm' using errcode = '22023'; end if;
+    p.height_cm := h;
+  end if;
+  if _p ? 'marital_status' then
+    v := _p ->> 'marital_status';
+    if v is not null and v not in ('never_married', 'divorced', 'widowed') then raise exception 'Please choose a valid option' using errcode = '22023'; end if;
+    p.marital_status := v;
+  end if;
+  if _p ? 'education' then
+    v := _p ->> 'education';
+    if v is not null and v not in ('secondary', 'vocational', 'diploma', 'bachelors', 'masters', 'doctorate', 'other') then raise exception 'Please choose a valid option' using errcode = '22023'; end if;
+    p.education := v;
+  end if;
+  if _p ? 'occupation' then
+    v := public.matrimony_check_text(_p ->> 'occupation');
+    if char_length(coalesce(v, '')) > 80 then raise exception 'Occupation must be 80 characters or fewer' using errcode = '22023'; end if;
+    p.occupation := v;
+  end if;
+  if _p ? 'about' then
+    v := public.matrimony_check_text(_p ->> 'about');
+    if char_length(coalesce(v, '')) > 1000 then raise exception '“About me” must be 1,000 characters or fewer' using errcode = '22023'; end if;
+    p.about := v;
+  end if;
+  if _p ? 'intentions' then
+    v := public.matrimony_check_text(_p ->> 'intentions');
+    if char_length(coalesce(v, '')) > 500 then raise exception 'Marriage intentions must be 500 characters or fewer' using errcode = '22023'; end if;
+    p.intentions := v;
+  end if;
+  if _p ? 'languages' then
+    p.languages := array(select jsonb_array_elements_text(public.matrimony_text_list(_p -> 'languages',
+      array['sri_lankan_malay', 'english', 'sinhala', 'tamil', 'malay', 'arabic', 'urdu', 'other'], 8, 20)));
+  end if;
+  if _p ? 'shared_sections' then
+    p.shared_sections := array(select jsonb_array_elements_text(public.matrimony_text_list(_p -> 'shared_sections',
+      array['intentions', 'values', 'faith', 'family', 'career', 'lifestyle', 'communication', 'interests'], 8, 20)));
+  end if;
+  update public.matrimony_profiles set first_name = p.first_name, date_of_birth = p.date_of_birth, gender = p.gender,
+    country = p.country, district = p.district, height_cm = p.height_cm, marital_status = p.marital_status,
+    education = p.education, occupation = p.occupation, about = p.about, intentions = p.intentions,
+    languages = p.languages, shared_sections = p.shared_sections, updated_at = now()
+  where user_id = p.user_id;
+end $$;
+
+/** Merges questionnaire answers (null removes an answer). Invalid answers are discarded. */
+create or replace function public.matrimony_save_answers(_answers jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare p public.matrimony_profiles := public.matrimony_me('any'); merged jsonb;
+begin
+  if jsonb_typeof(_answers) <> 'object' or (select count(*) from jsonb_object_keys(_answers)) > 60 then
+    raise exception 'Invalid answers' using errcode = '22023';
+  end if;
+  merged := public.matrimony_clean_answers(p.answers || _answers);
+  update public.matrimony_profiles set answers = merged, updated_at = now() where user_id = p.user_id;
+  return merged;
+end $$;
+
+create or replace function public.matrimony_save_preferences(_prefs jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare p public.matrimony_profiles := public.matrimony_me('any'); clean jsonb := public.matrimony_clean_preferences(_prefs);
+begin
+  update public.matrimony_profiles set preferences = clean, updated_at = now() where user_id = p.user_id;
+  return clean;
+end $$;
+
+/** Profile review complete: activates the profile (still hidden until the member turns on visibility). */
+create or replace function public.matrimony_activate()
+returns void language plpgsql security definer set search_path = public as $$
+declare p public.matrimony_profiles := public.matrimony_me('member');
+begin
+  if p.gender is null or p.country is null or p.marital_status is null then
+    raise exception 'Please complete your profile basics (gender, country and marital status)' using errcode = '22023';
+  end if;
+  if not p.preferences ? 'gender' or not (p.preferences ? 'age_min' and p.preferences ? 'age_max') then
+    raise exception 'Please set the partner you are looking for and an age range' using errcode = '22023';
+  end if;
+  if public.matrimony_age(p.date_of_birth) < 18 then raise exception 'Kita Matrimony is only for adults aged 18 and above' using errcode = '22023'; end if;
+  update public.matrimony_profiles set status = 'active', activated_at = coalesce(activated_at, now()), deactivated_at = null, updated_at = now()
+  where user_id = p.user_id;
+  perform public.matrimony_sync(p.user_id);
+end $$;
+
+create or replace function public.matrimony_set_visibility(_visible boolean)
+returns void language plpgsql security definer set search_path = public as $$
+declare p public.matrimony_profiles := public.matrimony_me(case when _visible then 'active' else 'any' end);
+begin
+  update public.matrimony_profiles set is_visible = coalesce(_visible, false), updated_at = now() where user_id = p.user_id;
+  perform public.matrimony_sync(p.user_id);
+end $$;
+
+/** Pause hides the profile and stops new interests; existing introductions remain. */
+create or replace function public.matrimony_pause()
+returns void language plpgsql security definer set search_path = public as $$
+declare p public.matrimony_profiles := public.matrimony_me('any');
+begin
+  if p.status <> 'active' then raise exception 'Only an active profile can be paused' using errcode = '55000'; end if;
+  update public.matrimony_profiles set status = 'paused', deactivated_at = now(), updated_at = now() where user_id = p.user_id;
+  perform public.matrimony_sync(p.user_id);
+end $$;
+
+create or replace function public.matrimony_resume()
+returns void language plpgsql security definer set search_path = public as $$
+declare p public.matrimony_profiles := public.matrimony_me('member');
+begin
+  if p.status <> 'paused' then raise exception 'Only a paused profile can be resumed' using errcode = '55000'; end if;
+  update public.matrimony_profiles set status = 'active', deactivated_at = null, updated_at = now() where user_id = p.user_id;
+  perform public.matrimony_sync(p.user_id);
+end $$;
+
+/** Preserved preference for the future Kita Roots shared-ancestor check (Phase 5). */
+create or replace function public.matrimony_set_ancestor_check(_on boolean)
+returns void language plpgsql security definer set search_path = public as $$
+declare p public.matrimony_profiles := public.matrimony_me('any');
+begin
+  update public.matrimony_profiles set allow_ancestor_check = coalesce(_on, false), updated_at = now() where user_id = p.user_id;
+  perform public.matrimony_sync(p.user_id);
+end $$;
+
+/** How the caller's profile appears to eligible members. */
+create or replace function public.matrimony_preview()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare p public.matrimony_profiles := public.matrimony_me('any');
+begin
+  return public.matrimony_summary(p) || jsonb_build_object('answers', public.matrimony_shared_answers(p), 'shared_sections', to_jsonb(p.shared_sections));
+end $$;
+
+-- ======================================================== 7. discovery
+/**
+ * Personalised suggestions. Only mutually eligible members appear: both open, not blocked,
+ * two-way gender preference and every essential requirement satisfied in both directions.
+ * Members with a live or declined interest, an introduction, or dismissed by the caller are
+ * excluded. Paginated (max 24 per page, first 240 results) and rate limited.
+ */
+create or replace function public.matrimony_discover(_filters jsonb default '{}'::jsonb, _limit int default 12, _offset int default 0)
+returns setof jsonb language plpgsql security definer set search_path = public as $$
+declare
+  me public.matrimony_profiles := public.matrimony_me('open');
+  f jsonb := coalesce(_filters, '{}'::jsonb);
+  term text := nullif(left(regexp_replace(coalesce(f ->> 'q', ''), '[%_\\]', ' ', 'g'), 60), '');
+begin
+  perform public.matrimony_throttle('discover', 120, interval '1 hour');
+  return query
+  select s.card from (
+    select public.matrimony_card(me, t) as card, t.activated_at, t.public_id
+    from public.matrimony_profiles t
+    where t.user_id <> me.user_id
+      and t.status = 'active' and t.is_visible and t.suspended_at is null
+      and public.matrimony_pair_eligible(me.user_id, t.user_id)
+      and not exists (select 1 from public.matrimony_dismissed d where d.user_id = me.user_id and d.target_id = t.user_id)
+      and public.matrimony_active_intro(me.user_id, t.user_id) is null
+      and not exists (select 1 from public.match_interests i
+        where ((i.from_user = me.user_id and i.to_user = t.user_id) or (i.from_user = t.user_id and i.to_user = me.user_id))
+          and not (i.status in ('withdrawn', 'ended') and i.updated_at < now() - interval '30 days'))
+      and (f ->> 'country' is null or t.country = f ->> 'country')
+      and (f ->> 'district' is null or t.district = f ->> 'district')
+      and (f ->> 'marital' is null or t.marital_status = f ->> 'marital')
+      and (coalesce(jsonb_typeof(f -> 'age_min'), '') <> 'number' or public.matrimony_age(t.date_of_birth) >= (f ->> 'age_min')::numeric)
+      and (coalesce(jsonb_typeof(f -> 'age_max'), '') <> 'number' or public.matrimony_age(t.date_of_birth) <= (f ->> 'age_max')::numeric)
+      and (coalesce((f ->> 'verified_only')::boolean, false) = false or t.identity_status = 'verified')
+      and (term is null or t.occupation ilike '%' || term || '%' or t.about ilike '%' || term || '%' or t.intentions ilike '%' || term || '%')
+  ) s
+  order by (s.card -> 'compatibility' ->> 'score')::int desc nulls last,
+    (s.card -> 'preference_fit' ->> 'met')::int desc, s.activated_at desc nulls last, s.public_id
+  limit least(greatest(coalesce(_limit, 12), 1), 24) offset least(greatest(coalesce(_offset, 0), 0), 240);
+end $$;
+
+/** Full profile view for an authorised member, including the sections its owner chose to share. */
+create or replace function public.matrimony_view(_pid uuid)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare me public.matrimony_profiles := public.matrimony_me('member'); t public.matrimony_profiles := public.matrimony_by_public_id(_pid);
+begin
+  if t.user_id = me.user_id then return public.matrimony_preview(); end if;
+  if not public.matrimony_can_view(me.user_id, t.user_id) then
+    raise exception 'This profile is not available' using errcode = 'P0002';
+  end if;
+  perform public.matrimony_throttle('view', 300, interval '1 day');
+  return public.matrimony_card(me, t) || jsonb_build_object('answers', public.matrimony_shared_answers(t), 'shared_sections', to_jsonb(t.shared_sections));
+end $$;
+
+-- ================================================== 8. saved & dismissed
+create or replace function public.matrimony_set_saved(_pid uuid, _saved boolean)
+returns void language plpgsql security definer set search_path = public as $$
+declare me public.matrimony_profiles := public.matrimony_me('member'); t public.matrimony_profiles := public.matrimony_by_public_id(_pid);
+begin
+  if _saved then
+    if not public.matrimony_can_view(me.user_id, t.user_id) then raise exception 'This profile is not available' using errcode = 'P0002'; end if;
+    insert into public.matrimony_saved (user_id, target_id) values (me.user_id, t.user_id) on conflict do nothing;
+    delete from public.matrimony_dismissed where user_id = me.user_id and target_id = t.user_id;
+  else
+    delete from public.matrimony_saved where user_id = me.user_id and target_id = t.user_id;
+  end if;
+end $$;
+
+create or replace function public.matrimony_set_dismissed(_pid uuid, _dismissed boolean)
+returns void language plpgsql security definer set search_path = public as $$
+declare me public.matrimony_profiles := public.matrimony_me('member'); t public.matrimony_profiles := public.matrimony_by_public_id(_pid);
+begin
+  if t.user_id = me.user_id then raise exception 'This profile is not available' using errcode = 'P0002'; end if;
+  if _dismissed then
+    insert into public.matrimony_dismissed (user_id, target_id) values (me.user_id, t.user_id) on conflict do nothing;
+    delete from public.matrimony_saved where user_id = me.user_id and target_id = t.user_id;
+  else
+    delete from public.matrimony_dismissed where user_id = me.user_id and target_id = t.user_id;
+  end if;
+end $$;
+
+/** Saved profiles that are still available under current blocking, suspension, consent and visibility rules. */
+create or replace function public.matrimony_saved_list()
+returns setof jsonb language plpgsql security definer set search_path = public as $$
+declare me public.matrimony_profiles := public.matrimony_me('member');
+begin
+  return query
+  select public.matrimony_card(me, t) || jsonb_build_object('saved_at', s.created_at)
+  from public.matrimony_saved s join public.matrimony_profiles t on t.user_id = s.target_id
+  where s.user_id = me.user_id and public.matrimony_can_view(me.user_id, t.user_id)
+  order by s.created_at desc limit 200;
+end $$;
+
+create or replace function public.matrimony_dismissed_list()
+returns setof jsonb language plpgsql security definer set search_path = public as $$
+declare me public.matrimony_profiles := public.matrimony_me('member');
+begin
+  return query
+  select jsonb_build_object('public_id', t.public_id, 'first_name', t.first_name, 'age', public.matrimony_age(t.date_of_birth), 'dismissed_at', d.created_at)
+  from public.matrimony_dismissed d join public.matrimony_profiles t on t.user_id = d.target_id
+  where d.user_id = me.user_id and not public.matrimony_blocked(me.user_id, t.user_id) and t.suspended_at is null
+  order by d.created_at desc limit 200;
+end $$;
+
+-- ============================================== 9. interests & introductions
+create or replace function public.matrimony_lock_pair(_a uuid, _b uuid)
+returns void language sql security definer set search_path = public as $$
+  select pg_advisory_xact_lock(hashtextextended(least(_a, _b)::text || greatest(_a, _b)::text, 6006))
+$$;
+
+create or replace function public.matrimony_send_interest(_pid uuid)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare
+  me public.matrimony_profiles := public.matrimony_me('open');
+  t public.matrimony_profiles := public.matrimony_by_public_id(_pid);
+  cur public.match_interests; rid uuid;
+begin
+  if t.user_id = me.user_id then raise exception 'You cannot send an interest to yourself' using errcode = '22023'; end if;
+  perform public.matrimony_throttle('interest', 10, interval '1 day');
+  perform public.matrimony_lock_pair(me.user_id, t.user_id);
+  if not public.matrimony_pair_eligible(me.user_id, t.user_id) then
+    raise exception 'This profile is not available' using errcode = 'P0002';
+  end if;
+  if public.matrimony_active_intro(me.user_id, t.user_id) is not null then
+    raise exception 'You already have an introduction with this member' using errcode = '55000';
+  end if;
+  if exists (select 1 from public.match_interests where from_user = t.user_id and to_user = me.user_id and status in ('pending', 'accepted')) then
+    raise exception 'This member has already expressed interest in you. You can respond under Received interests.' using errcode = '55000';
+  end if;
+  select * into cur from public.match_interests where from_user = me.user_id and to_user = t.user_id for update;
+  if found then
+    if cur.status = 'pending' then raise exception 'You have already sent an interest to this member' using errcode = '55000'; end if;
+    if cur.status = 'accepted' then raise exception 'You already have an introduction with this member' using errcode = '55000'; end if;
+    if cur.status = 'declined' then
+      raise exception 'This member has declined a previous interest, so another cannot be sent' using errcode = '55000';
+    end if;
+    if cur.attempts >= 3 then raise exception 'You cannot send further interests to this member' using errcode = '55000'; end if;
+    if cur.updated_at > now() - interval '30 days' then
+      raise exception 'You can send another interest 30 days after withdrawing or ending one' using errcode = '55000';
+    end if;
+    update public.match_interests set status = 'pending', attempts = attempts + 1, created_at = now(), responded_at = null, updated_at = now()
+      where id = cur.id returning id into rid;
+  else
+    insert into public.match_interests (from_user, to_user) values (me.user_id, t.user_id) returning id into rid;
+  end if;
+  delete from public.matrimony_dismissed where user_id = me.user_id and target_id = t.user_id;
+  perform public.notify_user(t.user_id, 'matrimony_interest', 'New interest received',
+    'A member has expressed interest in your matrimonial profile.', '/matches?tab=received', null);
+  return rid;
+end $$;
+
+create or replace function public.matrimony_withdraw_interest(_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare i public.match_interests;
+begin
+  perform public.matrimony_me('any');
+  select * into i from public.match_interests where id = _id and from_user = auth.uid();
+  if not found then raise exception 'Interest not found' using errcode = 'P0002'; end if;
+  perform public.matrimony_lock_pair(i.from_user, i.to_user);
+  update public.match_interests set status = 'withdrawn', responded_at = now(), updated_at = now()
+    where id = _id and status = 'pending';
+  if not found then raise exception 'Only a pending interest can be withdrawn' using errcode = '55000'; end if;
+end $$;
+
+/** Only the intended recipient may respond. Acceptance atomically creates the introduction and its private conversation. */
+create or replace function public.matrimony_respond_interest(_id uuid, _accept boolean)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare
+  me public.matrimony_profiles := public.matrimony_me(case when _accept then 'active' else 'member' end);
+  i public.match_interests; sender public.matrimony_profiles; intro uuid; cid uuid;
+begin
+  select * into i from public.match_interests where id = _id and to_user = me.user_id;
+  if not found then raise exception 'Interest not found' using errcode = 'P0002'; end if;
+  perform public.matrimony_lock_pair(i.from_user, i.to_user);
+  select * into i from public.match_interests where id = _id for update;
+  if i.status <> 'pending' then raise exception 'This interest is no longer pending' using errcode = '55000'; end if;
+  if public.matrimony_blocked(i.from_user, i.to_user) then raise exception 'This profile is not available' using errcode = 'P0002'; end if;
+  if not _accept then
+    update public.match_interests set status = 'declined', responded_at = now(), updated_at = now() where id = _id;
+    perform public.notify_user(i.from_user, 'matrimony_declined', 'Interest update',
+      'One of your interests was not taken forward.', '/matches?tab=sent', null);
+    return null;
+  end if;
+  select * into sender from public.matrimony_profiles where user_id = i.from_user;
+  if not found or sender.suspended_at is not null or sender.status <> 'active' or sender.consent_at is null then
+    raise exception 'This member is no longer available' using errcode = 'P0002';
+  end if;
+  update public.match_interests set status = 'accepted', responded_at = now(), updated_at = now() where id = _id;
+  insert into public.matrimony_introductions (user_a, user_b, interest_id)
+    values (least(i.from_user, i.to_user), greatest(i.from_user, i.to_user), i.id) returning id into intro;
+  insert into public.conversations (kind, introduction_id) values ('matrimony', intro) returning id into cid;
+  insert into public.conversation_members (conversation_id, user_id) values (cid, i.from_user), (cid, i.to_user);
+  perform public.notify_user(i.from_user, 'matrimony_accepted', 'Interest accepted',
+    'Your interest was accepted. You can now begin a private conversation.', '/matches?tab=introductions', null);
+  return intro;
+end $$;
+
+/** Either participant may end an introduction; no permission from the other is needed. */
+create or replace function public.matrimony_end_introduction(_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+declare x public.matrimony_introductions; other uuid;
+begin
+  if auth.uid() is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
+  select * into x from public.matrimony_introductions where id = _id and auth.uid() in (user_a, user_b);
+  if not found then raise exception 'Introduction not found' using errcode = 'P0002'; end if;
+  perform public.matrimony_lock_pair(x.user_a, x.user_b);
+  update public.matrimony_introductions set status = 'ended', ended_at = now(), ended_by = auth.uid()
+    where id = _id and status = 'active';
+  if not found then raise exception 'This introduction has already ended' using errcode = '55000'; end if;
+  other := case when x.user_a = auth.uid() then x.user_b else x.user_a end;
+  update public.match_interests set status = 'ended', updated_at = now() where id = x.interest_id;
+  update public.conversations set closed_at = now() where introduction_id = _id;
+  delete from public.matrimony_photo_grants where (owner_id = x.user_a and viewer_id = x.user_b) or (owner_id = x.user_b and viewer_id = x.user_a);
+  if not public.matrimony_blocked(x.user_a, x.user_b) then
+    perform public.notify_user(other, 'matrimony_ended', 'Introduction ended', 'One of your introductions has ended.', '/matches?tab=introductions', null);
+  end if;
+end $$;
+
+/** Received or sent interests, filtered by current blocking, suspension and visibility. */
+create or replace function public.matrimony_interests(_box text)
+returns setof jsonb language plpgsql security definer set search_path = public as $$
+declare me public.matrimony_profiles := public.matrimony_me('member');
+begin
+  if _box not in ('received', 'sent') then raise exception 'Invalid list' using errcode = '22023'; end if;
+  return query
+  select jsonb_build_object('id', i.id, 'status', i.status, 'created_at', i.created_at, 'responded_at', i.responded_at,
+      'available', ok.v, 'introduction_id', public.matrimony_active_intro(me.user_id, t.user_id),
+      'profile', case when ok.v then public.matrimony_card(me, t) end)
+  from public.match_interests i
+  join public.matrimony_profiles t on t.user_id = case when _box = 'received' then i.from_user else i.to_user end
+  cross join lateral (select public.matrimony_can_view(me.user_id, t.user_id) as v) ok
+  where (case when _box = 'received' then i.to_user else i.from_user end) = me.user_id
+    and not public.matrimony_blocked(me.user_id, t.user_id)
+    and (_box = 'sent' or ok.v or i.status <> 'pending')
+    and (_box = 'sent' or i.status in ('pending', 'accepted', 'declined'))
+  order by i.updated_at desc limit 100;
+end $$;
+
+create or replace function public.matrimony_introductions_list()
+returns setof jsonb language plpgsql security definer set search_path = public as $$
+declare me public.matrimony_profiles := public.matrimony_me('any');
+begin
+  return query
+  select jsonb_build_object('id', x.id, 'status', x.status, 'created_at', x.created_at, 'ended_at', x.ended_at,
+      'ended_by_me', x.ended_by = me.user_id,
+      'conversation_id', c.id,
+      'unread', (select count(*) from public.messages m join public.conversation_members cm on cm.conversation_id = m.conversation_id and cm.user_id = me.user_id
+                 where m.conversation_id = c.id and m.sender_id <> me.user_id and m.created_at > coalesce(cm.last_read_at, '-infinity')),
+      'last_message_at', (select max(created_at) from public.messages m where m.conversation_id = c.id),
+      'i_share_photos', exists (select 1 from public.matrimony_photo_grants g where g.owner_id = me.user_id and g.viewer_id = t.user_id),
+      'they_share_photos', exists (select 1 from public.matrimony_photo_grants g where g.owner_id = t.user_id and g.viewer_id = me.user_id),
+      'profile', public.matrimony_summary(t))
+  from public.matrimony_introductions x
+  join public.matrimony_profiles t on t.user_id = case when x.user_a = me.user_id then x.user_b else x.user_a end
+  left join public.conversations c on c.introduction_id = x.id
+  where me.user_id in (x.user_a, x.user_b) and not public.matrimony_blocked(x.user_a, x.user_b)
+  order by (x.status = 'active') desc, coalesce(x.ended_at, x.created_at) desc limit 100;
+end $$;
+
+-- ===================================================== 10. private messaging
+-- Conversations are created only by matrimony_respond_interest() after mutual acceptance.
+-- Messages are read and written only through these functions; direct table access is revoked.
+create or replace function public.matrimony_conversation_check(_cid uuid, _for_send boolean)
+returns public.matrimony_introductions language plpgsql stable security definer set search_path = public as $$
+declare c public.conversations; x public.matrimony_introductions; other uuid; mp public.matrimony_profiles;
+begin
+  if auth.uid() is null then raise exception 'Not authenticated' using errcode = '42501'; end if;
+  select * into c from public.conversations where id = _cid and kind = 'matrimony';
+  if not found or not exists (select 1 from public.conversation_members where conversation_id = _cid and user_id = auth.uid()) then
+    raise exception 'Conversation not found' using errcode = 'P0002';
+  end if;
+  select * into x from public.matrimony_introductions where id = c.introduction_id;
+  other := case when x.user_a = auth.uid() then x.user_b else x.user_a end;
+  if public.matrimony_blocked(auth.uid(), other) then raise exception 'Conversation not found' using errcode = 'P0002'; end if;
+  if _for_send then
+    if x.status <> 'active' or c.closed_at is not null then raise exception 'This introduction has ended' using errcode = '55000'; end if;
+    select * into mp from public.matrimony_profiles where user_id = auth.uid();
+    if mp.suspended_at is not null then
+      raise exception 'Messaging is unavailable while your matrimonial profile is suspended' using errcode = '55000';
+    end if;
+    select * into mp from public.matrimony_profiles where user_id = other;
+    if not found or mp.suspended_at is not null then raise exception 'This member is currently unavailable' using errcode = '55000'; end if;
+  end if;
+  return x;
+end $$;
+
+create or replace function public.matrimony_send_message(_cid uuid, _body text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare x public.matrimony_introductions := public.matrimony_conversation_check(_cid, true); other uuid; body text := btrim(coalesce(_body, '')); mid uuid;
+begin
+  if char_length(body) not between 1 and 2000 then raise exception 'Messages must be between 1 and 2,000 characters' using errcode = '22023'; end if;
+  perform public.matrimony_throttle('message', 30, interval '1 minute');
+  other := case when x.user_a = auth.uid() then x.user_b else x.user_a end;
+  insert into public.messages (conversation_id, sender_id, body) values (_cid, auth.uid(), body) returning id into mid;
+  update public.conversation_members set last_read_at = now() where conversation_id = _cid and user_id = auth.uid();
+  insert into public.message_events (user_id, conversation_id) values (other, _cid), (auth.uid(), _cid);
+  -- One unread notification per conversation; no message content in the preview.
+  if not exists (select 1 from public.notifications where user_id = other and kind = 'matrimony_message' and link = '/messages/' || _cid and read_at is null) then
+
+--- stderr ---

@@ -10,6 +10,7 @@ export type Profile = {
   bio: string | null
   avatar_path: string | null
   is_public: boolean
+  connection_discoverable: boolean
   show_district: boolean
   locale: Locale
   created_at: string
@@ -24,7 +25,7 @@ export type PrivacySettings = {
   ancestor_check: boolean
 }
 
-export type ProfileStats = { posts: number; events: number; family: number }
+export type ProfileStats = { posts: number; events: number; family: number; connections: number }
 
 const AVATAR_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_AVATAR = 5 * 1024 * 1024
@@ -36,7 +37,7 @@ export const profileService = {
     return data as Profile
   },
 
-  async update(userId: string, patch: Partial<Pick<Profile, 'full_name' | 'headline' | 'district' | 'bio' | 'is_public' | 'show_district' | 'locale'>>) {
+  async update(userId: string, patch: Partial<Pick<Profile, 'full_name' | 'headline' | 'district' | 'bio' | 'is_public' | 'connection_discoverable' | 'show_district' | 'locale'>>) {
     const { data, error } = await supabase.from('profiles').update(patch).eq('id', userId).select('*').single()
     if (error) throw friendlyError(error)
     if (patch.full_name) await supabase.auth.updateUser({ data: { full_name: patch.full_name } })
@@ -90,12 +91,13 @@ export const profileService = {
 
   async stats(userId: string): Promise<ProfileStats> {
     const count = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0
-    const [posts, events, family] = await Promise.all([
-      count(supabase.from('posts').select('id', { count: 'exact', head: true }).eq('author_id', userId)),
+    const [posts, events, family, connections] = await Promise.all([
+      supabase.rpc('community_post_count').then(({data})=>typeof data==='number'?data:0),
       count(supabase.from('event_rsvps').select('event_id', { count: 'exact', head: true }).eq('user_id', userId)),
       // Family trees are reached only through Kita Roots functions (owned and shared trees).
       supabase.rpc('genealogy_tree_count').then(({ data }) => (typeof data === 'number' ? data : 0)),
+      supabase.rpc('community_connections').then(({data})=>(data??[]).filter((x:{status:string})=>x.status==='accepted').length),
     ])
-    return { posts, events, family }
+    return { posts, events, family, connections }
   },
 }

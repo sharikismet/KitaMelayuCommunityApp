@@ -1,6 +1,5 @@
-import { useState } from 'react'
 import { Link } from 'react-router'
-import { Bell, Bookmark, ChevronRight, Clock, Heart, MapPin, MessageSquare, ShieldCheck, Star } from 'lucide-react'
+import { Bell, ChevronRight, Clock, Heart, MapPin, ShieldCheck, Star } from 'lucide-react'
 import { initialsOf, useApp } from '@/app/AppContext'
 import { api } from '@/services/api'
 import { useAsync } from '@/hooks/useAsync'
@@ -14,12 +13,11 @@ import { associationService } from '@/services/associations'
 import { useMedia } from '@/hooks/useMedia'
 import { EventCard } from '@/screens/events/shared'
 import { AssocLogo } from '@/screens/associations/shared'
-import type { Post } from '@/data/demo'
 import { Songket } from '@/components/brand/Songket'
 import { Logo } from '@/components/brand/Logo'
 import { Avatar, Card, DemoBadge, ErrorState, Eyebrow, SectionHeader, Skeleton, Verified } from '@/components/ui/primitives'
-import { useToast } from '@/components/ui/Toast'
-import { asset, cn } from '@/lib/asset'
+import { asset } from '@/lib/asset'
+import { HomeFeed } from '@/screens/community/Feed'
 
 export function Home() {
   const { t, session, avatarUrl } = useApp()
@@ -263,72 +261,12 @@ function AssociationsSection() {
   )
 }
 
-function PostCard({ post }: { post: Post }) {
-  const toast = useToast()
-  const [liked, setLiked] = useState(false)
-  const [saved, setSaved] = useState(false)
-  const initials = post.author.split(' ').map((p) => p[0]).slice(0, 2).join('')
-  return (
-    <Card className="p-5">
-      <div className="flex items-center gap-3">
-        <Avatar initials={initials} size={40} />
-        <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 truncate text-[0.9rem] font-medium text-pearl">
-            <span className="truncate">{post.author}</span>
-            {post.role.startsWith('Verified') && <Verified className="size-3.5" />}
-          </p>
-          <p className="text-xs text-silver">
-            {post.role} · {post.time}
-          </p>
-        </div>
-      </div>
-      <p className="mt-4 text-[0.92rem] leading-relaxed text-pearl/90">{post.body}</p>
-      {post.image && <img src={asset(post.image)} alt="" className="mt-4 aspect-[16/10] w-full rounded-2xl object-cover" loading="lazy" />}
-      <div className="mt-4 flex items-center gap-1 border-t border-gunmetal pt-3 text-xs text-silver">
-        <button onClick={() => setLiked((v) => !v)} className={cn('flex h-9 items-center gap-1.5 rounded-pill px-3 transition-colors hover:bg-pearl/5', liked && 'text-gold')} aria-pressed={liked}>
-          <Heart className={cn('size-4 transition-transform duration-300', liked && 'scale-110 fill-gold')} strokeWidth={1.6} />
-          {post.reactions + (liked ? 1 : 0)}
-        </button>
-        <button className="flex h-9 items-center gap-1.5 rounded-pill px-3 hover:bg-pearl/5">
-          <MessageSquare className="size-4" strokeWidth={1.6} /> {post.comments}
-        </button>
-        <button
-          onClick={() => {
-            setSaved((v) => !v)
-            toast(saved ? 'Removed from bookmarks' : 'Saved to bookmarks')
-          }}
-          className={cn('ml-auto grid size-9 place-items-center rounded-full hover:bg-pearl/5', saved && 'text-gold')}
-          aria-label="Bookmark"
-          aria-pressed={saved}
-        >
-          <Bookmark className={cn('size-4', saved && 'fill-gold')} strokeWidth={1.6} />
-        </button>
-      </div>
-    </Card>
-  )
-}
-
 function FeedSection() {
   const { t } = useApp()
-  const { data, loading, error, reload } = useAsync(api.home.feed)
   return (
     <section className="px-5 lg:px-10">
-      <SectionHeader title={t('home.feed')} to="/module/groups" />
-      <div className="grid gap-4 lg:grid-cols-2">
-        {loading &&
-          [0, 1].map((i) => (
-            <Card key={i} className="space-y-3 p-5">
-              <div className="flex items-center gap-3">
-                <Skeleton className="size-10 rounded-full" />
-                <Skeleton className="h-3 w-32" />
-              </div>
-              <Skeleton className="h-3 w-full" />
-              <Skeleton className="h-3 w-4/5" />
-            </Card>
-          ))}
-        {error && <ErrorState onRetry={reload} />}
-        {data?.map((p) => <PostCard key={p.id} post={p} />)}
-      </div>
+      <SectionHeader title={t('home.feed')} to="/community" />
+      <HomeFeed />
     </section>
   )
 }

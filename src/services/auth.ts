@@ -6,6 +6,7 @@ import { rootsService } from './roots'
 import type { User } from '@supabase/supabase-js'
 import { appUrl, friendlyError, supabase } from '@/lib/supabase'
 import { removeFolder } from './matrimony'
+import { communityService } from './community'
 
 export type Role = 'member' | 'verified_rep' | 'moderator' | 'admin'
 
@@ -131,6 +132,8 @@ export const authService = {
     }
     // Kita Roots: files of the member's own trees are queued server-side, deleted and confirmed first.
     await rootsService.prepareAccountDeletion()
+    const communityPaths = await communityService.prepareAccountDeletion()
+    await communityService.removePaths(communityPaths)
     for (const bucket of ['avatars', 'member-documents']) {
       const { data } = await supabase.storage.from(bucket).list(userId, { limit: 1000 })
       if (data?.length) await supabase.storage.from(bucket).remove(data.map((f) => `${userId}/${f.name}`))

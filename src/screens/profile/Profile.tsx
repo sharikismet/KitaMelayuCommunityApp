@@ -139,6 +139,7 @@ export function Profile() {
             />
             {matrimony && <Row icon={<Bookmark className={ico} />} label="Saved matrimonial profiles" to="/matches?tab=saved" />}
             <Row icon={<GitFork className={ico} />} label="Kita Roots family trees" to="/roots" value={stats ? (stats.family ? `${stats.family} · private` : 'None yet') : 'Private'} />
+            <Row icon={<UserPlus className={ico} />} label="Member connections" to="/connections" value={stats ? `${stats.connections}` : undefined} />
           </Group>
         )}
         {!guest && (

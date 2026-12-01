@@ -22,7 +22,7 @@ export type ModuleDef = { slug: string; title: string; short: string; descriptio
 export const MODULES: ModuleDef[] = [
   { slug: 'janazah', title: 'Janazah announcements', short: 'Janazah', description: 'Verified funeral notices by district, with prayer times and condolences.', icon: MoonStar, group: 'Community', path: '/janazah' },
   { slug: 'events', title: 'Events', short: 'Events', description: 'Cultural evenings, tournaments and gatherings with RSVP and tickets.', icon: CalendarDays, group: 'Community', path: '/events' },
-  { slug: 'groups', title: 'Community groups', short: 'Groups', description: 'Discussion groups for alumni, families and interests — separate from organisations. Coming in a future release.', icon: Users, group: 'Community' },
+  { slug: 'groups', title: 'Community groups', short: 'Groups', description: 'Member-led groups for families, alumni, sports, districts and shared interests.', icon: Users, group: 'Community', path: '/groups' },
   { slug: 'associations', title: 'Organisations & Associations', short: 'Organisations', description: 'Register, join or manage organisations and host community events.', icon: Building2, group: 'Community', path: '/associations' },
   { slug: 'family-tree', title: 'Kita Roots · Ancestry & family trees', short: 'Kita Roots', description: 'Private family trees, consent-based family connections and heritage archives.', icon: GitFork, group: 'Heritage', path: '/roots' },
   { slug: 'heritage', title: 'Cultural heritage archive', short: 'Heritage', description: 'Photographs, documents and oral histories of our community.', icon: Landmark, group: 'Heritage' },

@@ -17,6 +17,7 @@ import { Sheet } from '@/components/ui/Sheet'
 import { useToast } from '@/components/ui/Toast'
 import { cn } from '@/lib/asset'
 import { ConfirmSheet, ReportSheet } from '@/screens/matches/shared'
+import { CommunityInbox } from '@/screens/community/CommunityMessages'
 
 /** Subscribes to the caller's own message events (no content, no sender identity) via Supabase Realtime. */
 function useMessageEvents(onEvent: (conversationId: string) => void) {
@@ -41,7 +42,7 @@ function useMessageEvents(onEvent: (conversationId: string) => void) {
 
 export function Messages() {
   return (
-    <GuestGate title="Private messages" body="Sign in to message members you have been introduced to through Kita Matrimony.">
+    <GuestGate title="Private messages" body="Sign in to read community and Matrimony conversations.">
       <KeyedInbox />
     </GuestGate>
   )
@@ -66,8 +67,11 @@ function Inbox() {
         </h1>
         <div className="mt-6 flex items-start gap-3 rounded-2xl border border-gunmetal px-4 py-3.5">
           <Lock className="mt-0.5 size-4 shrink-0 text-gold" strokeWidth={1.6} />
-          <p className="text-xs leading-relaxed text-silver">Private conversations open only after both members accept a Kita Matrimony introduction. Only the two of you can read them. Community and organisation messaging will arrive in a later phase.</p>
+          <p className="text-xs leading-relaxed text-silver">Community messaging requires an accepted request or group membership. Matrimony conversations remain separate and retain their stricter introduction, approval and photograph rules.</p>
         </div>
+        <h2 className="mt-7 text-sm font-semibold">Community</h2>
+        <div className="mt-3"><CommunityInbox /></div>
+        <h2 className="mt-7 text-sm font-semibold">Kita Matrimony</h2>
         <Card className="mb-10 mt-6 divide-y divide-gunmetal">
           {loading &&
             [0, 1, 2].map((i) => (

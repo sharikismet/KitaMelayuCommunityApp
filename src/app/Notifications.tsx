@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import { notificationService } from '@/services/notifications'
 import { eventService } from '@/services/events'
 import { matrimonyService } from '@/services/matrimony'
+import { communityService } from '@/services/community'
 
 type Ctx = { unread: number; unreadMessages: number; refresh: () => Promise<void>; version: number }
 const NotificationsCtx = createContext<Ctx>({ unread: 0, unreadMessages: 0, refresh: async () => {}, version: 0 })
@@ -21,8 +22,8 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
 
   const refreshMessages = useCallback(async () => {
     if (!userId) return setUnreadMessages(0)
-    // Real count from the server (matrimony_unread_total); 0 if the function is unavailable.
-    setUnreadMessages(await matrimonyService.unreadTotal().catch(() => 0))
+    const [matrimony,community]=await Promise.all([matrimonyService.unreadTotal().catch(()=>0),communityService.unread().catch(()=>0)])
+    setUnreadMessages(matrimony+community)
   }, [userId])
   const refresh = useCallback(async () => {
     if (!userId) {

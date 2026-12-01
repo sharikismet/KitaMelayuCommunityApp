@@ -137,9 +137,21 @@ Apply `supabase/migrations/0008_genealogy.sql` in the SQL Editor after 0001–00
 - **Archive files.** The client deletes files through the Storage API. The server confirms each deletion, and failed deletions stay in `genealogy_file_cleanup` for retry. Signed URLs last 60 seconds.
 - **Moderators.** Grant the role with `select set_user_role('<user id>','moderator',true);`.
 
+### Kita Community (migration 0009)
+
+Apply `supabase/migrations/0009_community_social.sql` after 0008. It upgrades the foundation social and conversation tables without replacing existing records and creates the private `community-media` bucket.
+
+- **Feed.** Posts, photographs, comments/replies, reactions, saves and internal shares use server-enforced member, connection or group audiences.
+- **Groups.** Member-led groups are separate from organisations, Kita Roots and Matrimony. Open, private and invitation-only groups support owner, administrator, moderator and member roles.
+- **Connections.** Discovery honours community-profile visibility and the separate connection-discovery preference. Requests require acceptance; removal and blocking are enforced by the backend.
+- **Messaging.** Community direct and group conversations have explicit conversation types. Non-connections get a single message request until the recipient accepts. Group chat access follows active group membership. Matrimony functions continue to accept only `matrimony` conversations.
+- **Moderation.** Community reports store a snapshot of the single reported item and minimal context. Moderators cannot browse private messages or group feeds.
+- **Media cleanup.** The browser deletes private files through the Storage API and then confirms the queued cleanup row. Interrupted deletion can leave an orphan for retry because no service-role Edge Function is deployed. Signed URLs last 60 seconds.
+- **Realtime.** Delivery uses the existing recipient-only `message_events` signal table; message content is fetched through authorised RPCs. Native push notifications are not included.
+
 ### Database tests
 
-`pnpm test:db` runs every migration in an in-process PostgreSQL (PGlite) with stubbed `auth` and `storage` schemas. It then checks RLS, role escalation, storage isolation, guest access, account deletion, organisation governance and Kita Matrimony (`matrimony.test.mjs`, which imports `src/lib/compatibility.ts` to verify scoring parity) and the approval workflow (`matrimony_approval.test.mjs`, which seeds data under 0006 and then applies 0007). Kita Roots is covered by `genealogy.test.mjs`, and `genealogy_migration.test.mjs` seeds Phase 1 data under 0007 and then applies 0008. Frontend runtime tests use `pnpm test:ui` (Vitest with jsdom), including a reproduction of the Phase 4 messaging crash and the Kita Roots screens. The governance suite seeds data under 0004 and then applies 0005, which exercises the upgrade path.
+`pnpm test:db` runs every migration in an in-process PostgreSQL (PGlite) with stubbed `auth` and `storage` schemas. It then checks RLS, role escalation, storage isolation, guest access, account deletion, organisation governance and Kita Matrimony (`matrimony.test.mjs`, which imports `src/lib/compatibility.ts` to verify scoring parity) and the approval workflow (`matrimony_approval.test.mjs`, which seeds data under 0006 and then applies 0007). Kita Roots is covered by `genealogy.test.mjs`, and `genealogy_migration.test.mjs` seeds Phase 1 data under 0007 and then applies 0008. `community.test.mjs` checks feed audiences, group boundaries, connection consent, message requests, blocking and report isolation. `community_migration.test.mjs` seeds earlier social rows under 0008 and proves they survive the 0009 upgrade. Frontend runtime tests use `pnpm test:ui` (Vitest with jsdom), including a reproduction of the Phase 4 messaging crash and the Kita Roots screens. The governance suite seeds data under 0004 and then applies 0005, which exercises the upgrade path.
 
 ## Android (Capacitor)
 
