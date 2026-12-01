@@ -183,3 +183,22 @@ The app uses the existing anonymous Supabase client only. The migration must be 
 ## Operational limitations
 
 Scheduled announcements become visible when due, but persistent inbox delivery requires an administrator to use **Publish due announcements**; no `pg_cron` installation is assumed. Native push and a service-role media cleanup worker are not included. Authentication providers, credentials, storage, email, realtime publication and infrastructure settings remain Supabase Dashboard operations.
+
+# Phase 8 — Additional Community Services
+
+Apply `supabase/migrations/0011_community_services.sql` once, after `0010_admin_dashboard.sql`. Do not modify or rerun migrations `0001`–`0010`.
+
+The migration adds a shared, module-aware approved-content platform for businesses, jobs, public heritage, Sri Lankan Malay language learning, recipes, sports, mosques and community assistance. It includes owner management, saves, claims, reports/corrections, media, approvals, campaign updates, sports registrations, language progress, deterministic Sahabat retrieval, account-deletion media cleanup and Administration Centre statistics/moderation.
+
+Module-specific safeguards include:
+
+- Verified badges are assigned only by a successful moderation or claim review.
+- Jobs require an approved business owner, authorised organisation publisher or platform staff member and use external application links only.
+- Heritage contributions are labelled as documented evidence, oral history or personal recollection and never import private Kita Roots data.
+- Sri Lankan Malay contributions require attribution and are not pre-populated with fabricated language content.
+- Sports management requires an authorised approved-organisation organiser.
+- Prayer schedules cannot be submitted without an identified source or calculation method.
+- Fundraising requires moderator/admin approval and uses verified external instructions; Kita Melayu never processes or holds funds.
+- Sahabat searches approved public service, event and organisation records only. It is deterministic community knowledge search, not generative AI.
+
+The historical Phase 7 database suite remains pinned to migration `0010`; Phase 8 behavior and registry changes are tested separately by `supabase/tests/services.test.mjs`.

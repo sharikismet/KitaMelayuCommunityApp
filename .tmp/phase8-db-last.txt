@@ -1,0 +1,997 @@
+bash foreground wait elapsed; command promoted to a shell handle.
+handle: bash:35
+pid: 6429
+status: running
+stdout file: /figaro/tool-output/bash/35/stdout (53485 bytes)
+stderr file: /figaro/tool-output/bash/35/stderr (0 bytes)
+
+OUTPUT TRUNCATED: the head-and-tail previews below are INCOMPLETE; the middle is omitted. Complete output is saved at the stdout/stderr paths above. If your task depends on omitted content, you MUST use `read` on the relevant file and follow its continuation offsets through the required content before generating or changing code. Do not guess or infer omitted content from the preview. Reading with bash again can truncate again.
+
+--- stdout (head + tail; full output in file above) ---
+
+> figma-make-app@1.0.0 test:db /workspaces/default/code
+> node supabase/tests/rls.test.mjs && node supabase/tests/janazah.test.mjs && node supabase/tests/events.test.mjs && node supabase/tests/governance.test.mjs && node supabase/tests/matrimony.test.mjs && node supabase/tests/matrimony_approval.test.mjs && node supabase/tests/genealogy.test.mjs && node supabase/tests/genealogy_migration.test.mjs && node supabase/tests/community.test.mjs && node supabase/tests/community_migration.test.mjs && node supabase/tests/admin.test.mjs && node supabase/tests/services.test.mjs
+
+[rls] migrations applied: 0001_foundation.sql, 0002_auth_profiles_storage.sql, 0003_janazah.sql, 0004_events_associations.sql, 0005_organisation_governance.sql, 0006_matrimony.sql, 0007_matrimony_approval.sql, 0008_genealogy.sql, 0009_community_social.sql, 0010_admin_dashboard.sql, 0011_community_services.sql
+PASS signup trigger provisions profile/settings/member role 
+PASS member reads public profiles 
+PASS member updates own profile 
+PASS member cannot update others 
+PASS private profile hidden from other members 
+PASS guest cannot read profiles 
+PASS guest cannot read settings 
+PASS member cannot read others settings 
+PASS member cannot self-grant role (insert) 
+PASS member cannot call set_user_role 
+PASS admin grants moderator 
+PASS member reads own roles 
+PASS role change audited, admin reads audit 
+PASS non-admin cannot read audit 
+PASS owner uploads avatar 
+PASS cannot upload into another users folder 
+PASS guest cannot read storage 
+PASS documents private to owner 
+PASS all buckets private 
+PASS guest sees only approved janazah 
+PASS submitter cannot self-approve via direct update 
+PASS author cannot unhide moderated post 
+PASS matrimony policy has no recursion 
+PASS guest cannot call delete_my_account 
+PASS member deletes own account 
+PASS deletion cascades, keeps public notices 
+[rls] 26 passed, 0 failed
+[janazah] migrations applied: 0001_foundation.sql, 0002_auth_profiles_storage.sql, 0003_janazah.sql, 0004_events_associations.sql, 0005_organisation_governance.sql, 0006_matrimony.sql, 0007_matrimony_approval.sql, 0008_genealogy.sql, 0009_community_social.sql, 0010_admin_dashboard.sql, 0011_community_services.sql
+PASS guest cannot submit 
+PASS submission requires family consent 
+PASS date of death cannot be in the future 
+PASS member cannot self-publish, self-approve photo or impersonate 
+PASS member submits announcement with photo 
+PASS submitter adds private contact 
+PASS invalid phone rejected 
+PASS moderators notified of new submission 
+PASS guest cannot see pending 
+PASS other member cannot see pending 
+PASS representative sees pending 
+PASS guest cannot read contacts 
+PASS representative cannot approve by direct update 
+PASS submitter edits pending, status stays pending 
+PASS member cannot call review 
+PASS representative cannot review own submission 
+PASS changes request requires a note 
+PASS representative requests changes 
+PASS submitter notified of requested changes 
+PASS resubmission clears changes-requested flag 
+PASS cannot subscribe someone else 
+PASS unknown district rejected 
+PASS moderator approves 
+PASS approval records verifier, photo approval and publish time 
+PASS district + ALL subscribers notified (not Kandy, not reviewer exclusion of submitter) 
+PASS submitter notified of approval 
+PASS cannot review twice 
+PASS guest sees approved 
+PASS guest still cannot read contacts 
+PASS member sees shared contact on published notice 
+PASS staff-only contact hidden from members 
+PASS representative sees staff-only contact 
+PASS guest cannot read audit trail 
+PASS other member cannot read audit trail 
+PASS submitter sees full audit trail 
+PASS guest can read only the approved photo 
+PASS cannot upload into another folder 
+PASS approved announcement cannot be edited directly 
+PASS unrelated member cannot request correction 
+PASS non-whitelisted field rejected 
+PASS cannot attach another users photo 
+PASS submitter requests correction (pending) 
+PASS guest cannot read corrections 
+PASS moderator approves correction 
+PASS approved correction applied 
+PASS representative correction applies immediately 
+PASS corrections are audited 
+PASS guest cannot post condolence 
+PASS condolence author forced to caller 
+PASS member makes dua 
+PASS one dua per member 
+PASS family notified of condolence (not of duas) 
+PASS guest reads condolences on published notice 
+PASS member cannot hide condolences 
+PASS moderator hides condolence 
+PASS hidden condolence not public 
+PASS cannot read others notifications 
+PASS members cannot forge notifications 
+PASS internal notify function not callable 
+PASS mark all read 
+PASS guest cannot call notification functions 
+PASS unrelated member cannot cancel 
+PASS submitter cancellation of published notice needs review 
+PASS still public while cancellation pending 
+PASS representative approves cancellation 
+PASS cancelled notice no longer public 
+PASS photo of cancelled notice no longer public 
+PASS cancellation audited 
+PASS submitter withdraws own pending 
+PASS representative rejects with note 
+PASS submitter sees rejection note 
+PASS rejected cannot be edited 
+PASS withdrawn/rejected never public 
+PASS members cannot read global audit log 
+PASS global audit log populated 
+[janazah] 75 passed, 0 failed
+[events] migrations applied: 0001_foundation.sql, 0002_auth_profiles_storage.sql, 0003_janazah.sql, 0004_events_associations.sql, 0005_organisation_governance.sql, 0006_matrimony.sql, 0007_matrimony_approval.sql, 0008_genealogy.sql, 0009_community_social.sql, 0010_admin_dashboard.sql, 0011_community_services.sql
+PASS guest cannot register an association 
+PASS registration is pending/unverified regardless of input 
+PASS registrant becomes active owner 
+PASS admins notified of registration 
+PASS guest cannot see pending association 
+PASS other member cannot see pending association 
+PASS owner edits profile but cannot self-verify 
+PASS owner cannot call verification 
+PASS moderator (non-admin) cannot verify 
+PASS admin cannot verify own association 
+PASS rejection requires a note 
+PASS admin verifies association 
+PASS association approved + verified 
+PASS owner notified of verification 
+PASS guest sees verified association 
+PASS guest cannot request to join 
+PASS cannot join an unverified association 
+PASS duplicate join request is idempotent 
+PASS owner notified of join requests 
+PASS member cannot approve own membership 
+PASS other association owner cannot approve (cross-association) 
+PASS member count maintained 
+PASS member notified of approval 
+PASS owner assigns organizer 
+PASS owner assigns secretary 
+PASS organizer cannot assign roles 
+PASS secretary cannot assign president 
+PASS cannot change own role 
+PASS secretary cannot assign committee (owner-only governance) 
+PASS owner assigns committee 
+PASS no direct role edits 
+PASS cross-association role change blocked 
+PASS cross-association member list blocked 
+PASS ordinary member cannot list members 
+PASS guest cannot read memberships 
+PASS non-member cannot read memberships 
+PASS owner lists members 
+PASS cross-association profile edit blocked 
+PASS committee lists only consenting officers with official roles 
+PASS committee of unverified association hidden from guests 
+PASS last owner cannot leave 
+PASS member follows association 
+PASS cannot follow on behalf of others 
+PASS cannot follow unverified association 
+PASS follower count maintained 
+PASS organizer cannot post announcements 
+PASS secretary cannot post announcements (owner-only) 
+PASS owner posts announcements 
+PASS guests see only public announcements 
+PASS members see members-only announcements 
+PASS non-organizer member cannot create event 
+PASS other association owner cannot create event (cross-association) 
+PASS cannot create event for unverified association 
+PASS secretary cannot create events 
+PASS organizer creates draft; status forced pending (draft), not featured 
+PASS platform moderators are not asked to approve routine events 
+PASS guest cannot see draft 
+PASS member cannot see draft 
+PASS platform moderator cannot see organisation drafts 
+PASS platform moderator cannot publish without an organisation role 
+PASS platform admin cannot publish without an organisation role 
+PASS ordinary member cannot publish 
+PASS direct update cannot publish 
+PASS organizer publishes their own event 
+PASS publisher and date recorded 
+PASS followers notified of new event 
+PASS organisation members notified of new event 
+PASS cannot publish twice 
+PASS guest sees published public event 
+PASS guest cannot see members-only event 
+PASS signed-in member sees members-only event 
+PASS guest cannot register 
+PASS organizer cannot feature events 
+PASS moderator features event 
+PASS member registers (confirmed) 
+PASS duplicate registration prevented 
+PASS one row with an unpredictable 16-char ticket 
+PASS second registration fills capacity 
+PASS over capacity goes to waiting list 
+PASS no overbooking: confirmed never exceeds capacity 
+PASS waitlisted registration has no ticket 
+PASS capacity cannot drop below confirmed 
+PASS no direct registration inserts 
+PASS member cannot self check-in via table 
+PASS members see only their own registration 
+PASS guest cannot read registrations 
+PASS attendee cannot list attendees 
+PASS cross-association attendee list blocked 
+PASS platform admin cannot list attendees without an organisation role 
+PASS organizer lists attendees 
+PASS attendee cannot check in own ticket 
+PASS other association organiser cannot check in (cross-association) 
+PASS platform moderator who is not an organiser cannot check in 
+PASS ticket rejected at a different event 
+PASS unknown ticket rejected 
+PASS organizer checks in ticket (manual format tolerated) 
+PASS ticket cannot be reused after check-in 
+PASS organizer cannot check themselves in 
+PASS organizer cannot manually check themselves in 
+PASS waitlisted attendee cannot be checked in 
+PASS manual check-in fallback 
+PASS checked-in attendee cannot cancel 
+PASS attendee cancels registration 
+PASS earliest waitlisted promoted with a new ticket 
+PASS cancelled ticket invalidated 
+PASS counts consistent after promotion 
+PASS promotion and cancellation notifications 
+PASS re-registration joins the back of the waiting list 
+PASS registration deadline enforced 
+PASS organizer edits venue; protected fields unchanged 
+PASS registrants notified of event update 
+PASS other association cannot cancel event 
+PASS platform moderator cannot use routine cancellation 
+PASS organizer cancels event 
+PASS registrants notified of cancellation 
+PASS cannot register for cancelled event 
+PASS cannot check in to cancelled event 
+PASS cancelled event cannot be edited 
+PASS cancelled published event still visible with status 
+PASS member saves event 
+PASS cannot save unpublished event 
+PASS saved events are private 
+PASS organizer adds event photo 
+PASS gallery path must belong to the event 
+PASS member cannot add event photos 
+PASS organizer cannot upload organisation profile media (owner only) 
+PASS organizer uploads event media 
+PASS secretary cannot upload organisation media 
+PASS owner uploads organisation profile media 
+PASS cross-association media upload blocked 
+PASS cross-association logo upload blocked 
+PASS guest reads media of public items only (not members-only/unpublished events) 
+PASS member reads members-only event media, not drafts 
+PASS reminders sent once, 24h before start 
+PASS late registrant reminded without duplicating earlier attendees 
+PASS guest cannot trigger reminders 
+PASS privileged actions audited 
+[events] 137 passed, 0 failed
+[governance] migrations applied: 0001_foundation.sql, 0002_auth_profiles_storage.sql, 0003_janazah.sql, 0004_events_associations.sql
+[governance] then applied: 0005_organisation_governance.sql, 0006_matrimony.sql, 0007_matrimony_approval.sql, 0008_genealogy.sql, 0009_community_social.sql, 0010_admin_dashboard.sql, 0011_community_services.sql
+PASS existing registrations and ticket codes preserved 
+PASS existing published event intact with consistent counts 
+PASS existing memberships preserved 
+PASS single authoritative owner; extra owner demoted to president; founder recorded 
+PASS exactly one owner row 
+PASS owner normalisation audited 
+PASS misleading public titles cleared 
+PASS existing pending event kept as a draft 
+PASS registrant automatically becomes owner and founder 
+PASS owner membership created 
+PASS ordinary role assignment cannot create another owner 
+PASS member cannot grant themselves ownership 
+PASS no direct role update 
+PASS member cannot take owner_id 
+PASS owner cannot rewrite owner/founder via profile edit 
+PASS database forbids a second owner row 
+PASS owner cannot leave 
+PASS owner cannot be removed 
+PASS owner appoints treasurer 
+PASS president cannot assign roles 
+PASS secretary cannot assign roles 
+PASS treasurer cannot assign roles 
+PASS event organiser cannot assign roles 
+PASS member cannot assign roles 
+PASS president cannot approve memberships 
+PASS event organiser cannot approve memberships 
+PASS president cannot remove members 
+PASS president cannot view member list 
+PASS platform admin cannot view member list 
+PASS president cannot edit organisation profile 
+PASS president cannot post announcements 
+PASS owner approves membership 
+PASS owner appoints committee member 
+PASS owner removes a member 
+PASS member may leave voluntarily 
+PASS set_committee_listing ignores supplied titles 
+PASS public_title not directly writable 
+PASS database constraint rejects any public title 
+PASS committee shows official roles; founder flagged 
+PASS committee consent can be withdrawn 
+PASS owner publishes own organisation's event 
+PASS president publishes own organisation's event 
+PASS event organiser publishes own organisation's event 
+PASS president publishes an internal (legacy) draft 
+PASS secretary cannot create events 
+PASS treasurer cannot create events 
+PASS committee member cannot create events 
+PASS member cannot create events 
+PASS secretary cannot publish 
+PASS member cannot publish 
+PASS other organisation owner cannot publish 
+PASS platform admin cannot publish 
+PASS platform moderator cannot publish 
+PASS organiser edits draft 
+PASS organiser deletes a draft 
+PASS published events cannot be deleted 
+PASS unverified organisation cannot create events 
+PASS unverified organisation cannot publish 
+PASS officers cannot cancel other organisations’ events 
+PASS officers cannot edit other organisations’ events 
+PASS officers cannot see other organisations’ attendees 
+PASS officers cannot add to other organisations’ gallery 
+PASS owner cannot use platform verification 
+PASS owner cannot grant platform roles 
+PASS owner cannot use platform safety removal 
+PASS president cannot use platform verification 
+PASS president cannot grant platform roles 
+PASS president cannot use platform safety removal 
+PASS event organiser cannot use platform verification 
+PASS event organiser cannot grant platform roles 
+PASS event organiser cannot use platform safety removal 
+PASS organisation owner cannot moderate Janazah 
+PASS organisation officer cannot see pending Janazah 
+PASS platform admin cannot check in without organisation role 
+PASS platform admin cannot edit organisation events 
+PASS members cannot use platform removal 
+PASS platform removal requires a recorded reason 
+PASS platform moderator removes an event for safety 
+PASS platform removal is a separate audited action 
+PASS president adds to organisation gallery 
+PASS event organiser adds event photos 
+PASS secretary cannot add gallery photos 
+PASS member cannot add event photos 
+PASS president uploads to gallery folder 
+PASS president cannot upload profile media 
+PASS organiser uploads event media 
+PASS cross-organisation event media blocked 
+PASS W2 waitlisted before capacity change 
+PASS organiser raises capacity 
+PASS capacity increase promotes in registration order 
+PASS counts consistent after promotion 
+PASS promoted attendee notified 
+PASS no duplicate reminder for attendees reminded before 0005 
+PASS late registrant reminded; earlier attendee not reminded twice 
+PASS owner cannot suspend own organisation 
+PASS suspension requires a note 
+PASS admin suspends organisation 
+PASS suspended organisation event hidden from guests 
+PASS hidden from non-registered members 
+PASS registered attendee keeps access 
+PASS registrants notified event unavailable 
+PASS no new registrations while suspended 
+PASS suspended organisation cannot create events 
+PASS suspended organisation cannot upload profile media 
+PASS suspended organisation cannot upload gallery media 
+PASS suspended organisation cannot add gallery items 
+PASS suspended organisation profile frozen 
+PASS suspended organisation hidden from directory 
+PASS admin reinstates organisation 
+PASS events visible again after reinstatement 
+PASS non-owner cannot offer ownership 
+PASS ownership can only go to an active member 
+PASS owner offers ownership to president 
+PASS only the invited member can accept 
+PASS ownership unchanged until accepted 
+PASS president accepts ownership 
+PASS atomic transfer: one owner, previous owner becomes president, founder preserved 
+PASS ownership transfer audited 
+PASS previous owner lost governance rights 
+PASS owner of an active organisation cannot delete account 
+PASS confirmed attendee deletes account 
+PASS deleted attendee frees place and next waitlisted is promoted 
+PASS sole owner of an empty organisation can delete account 
+PASS empty organisation removed with its owner 
+PASS counts stay consistent after account deletions 
+[governance] 125 passed, 0 failed
+[matrimony] migrations applied: 0001_foundation.sql, 0002_auth_profiles_storage.sql, 0003_janazah.sql, 0004_events_associations.sql, 0005_organisation_governance.sql, 0006_matrimony.sql, 0007_matrimony_approval.sql, 0008_genealogy.sql, 0009_community_social.sql
+PASS under-18 date of birth rejected by the backend 
+PASS no profile stored for a minor 
+PASS participation requires explicit consent 
+PASS profiles cannot be inserted directly (bypassing checks) 
+PASS F1 created 
+PASS M1 created 
+PASS activation + explicit visibility opt-in 
+PASS phone numbers rejected in profile text 
+PASS email addresses rejected in profile text 
+PASS invalid height rejected 
+PASS guest cannot discover 
+PASS guest cannot read matrimonial profiles 
+PASS guest cannot view a profile 
+PASS guest cannot read interests 
+PASS non-participant cannot use discovery 
+PASS non-participant cannot view profiles 
+PASS non-participant sees no matrimonial rows 
+PASS participants can read only their own row 
+PASS another member’s answers and date of birth are unreadable 
+PASS members cannot self-verify by direct update 
+PASS questionnaire specification readable by members 
+PASS mutually eligible member suggested 
+PASS discovery cards expose no private fields 
+PASS live profiles carry reviewer-verified identity and age labels 
+PASS profile view shares only sections the owner chose (interests by default) 
+PASS profile view never includes faith answers unless shared 
+PASS owner can widen what is shared 
+PASS owner preview matches what others see (no DOB/answers beyond shared) 
+PASS legacy settings mirror the authoritative profile 
+PASS contradictory direct settings writes are overridden 
+PASS non-participants are never marked visible 
+PASS two-way gender preference: women not suggested to a woman seeking a man 
+PASS own profile never suggested 
+PASS member outside my age range excluded 
+PASS member whose essential age requirement I fail is excluded (two-way) 
+PASS flexible preference mismatch still suggested 
+PASS essential marital requirement filters out non-matching member 
+PASS flexible preferences are counted, not enforced 
+PASS essential lifestyle requirement applied server-side to private answers 
+PASS internal helpers are not callable by members 
+PASS insufficient questionnaire coverage gives no percentage 
+PASS coverage reported separately 
+PASS scores are whole numbers within 0–100 or null 
+PASS database score equals the TypeScript reference implementation 
+PASS explanations agree with the reference, limited to sections the member shares 
+PASS sorted by compatibility (highest first, insufficient last) 
+PASS database questionnaire specification mirrors src/lib/compatibility.ts 
+PASS 40 random answer pairs: SQL and TypeScript scoring identical 
+PASS identical answers score 100% 
+PASS no shared answers: insufficient, never 0% or 100% 
+PASS invalid answers discarded on save 
+PASS answers can be revised after onboarding 
+PASS an answer can be withdrawn 
+PASS pagination honours the page size 
+PASS search and filters narrow results 
+PASS saved profile persists (fresh query) 
+PASS saved profile stored server-side 
+PASS dismissed profile no longer suggested 
+PASS dismissed list persists 
+PASS dismissal can be undone 
+PASS saved table not writable directly 
+PASS self-interest rejected 
+PASS interest sent 
+PASS duplicate interest rejected 
+PASS reverse interest while one is pending is rejected 
+PASS sender cannot accept their own interest 
+PASS unrelated member cannot accept 
+PASS interest status cannot be changed directly 
+PASS interests cannot be inserted directly 
+PASS recipient sees the received interest 
+PASS sender sees the sent interest 
+PASS interest notification created without private details 
+PASS member with a pending interest leaves suggestions 
+PASS sender can withdraw a pending interest 
+PASS withdrawn interest cannot be accepted 
+PASS repeat interest blocked during the 30-day cooling period 
+PASS withdrawn interest hidden from the recipient 
+PASS recipient can decline 
+PASS declined sender cannot send again 
+PASS decline notification sent 
+PASS sent list shows declined status 
+PASS mutual acceptance creates an introduction 
+PASS introduction has exactly one private two-person conversation 
+PASS an interest cannot be accepted twice 
+PASS acceptance notification sent 
+PASS introduction listed for both participants 
+PASS conversations cannot be created directly 
+PASS members cannot be added to a conversation 
+PASS messages cannot be inserted directly 
+PASS messages table not directly readable 
+PASS participants read the conversation history 
+PASS unrelated member cannot read the conversation 
+PASS non-participant cannot read the conversation 
+PASS moderators have no unrestricted access to conversations 
+PASS guest cannot read conversations 
+PASS unrelated member cannot send into the conversation 
+PASS messages persisted 
+PASS realtime events visible only to their recipient 
+PASS conversation list with unread count 
+PASS unread cleared after reading 
+PASS read receipt shown when both enable it 
+PASS read receipts respect privacy preferences 
+PASS one unread message notification per conversation (no spam) 
+PASS message notification contains no message content 
+PASS owner uploads to private matrimony bucket 
+PASS cannot upload into another member’s folder 
+PASS cannot register another member’s photograph 
+PASS owner can preview their own photograph 
+PASS photograph hidden after acceptance until the owner authorises 
+PASS no photo paths returned without authorisation 
+PASS authorised introduced member can view 
+PASS authorised paths returned 
+PASS sharing is independent: F1 still cannot see M1’s photos 
+PASS unrelated member never sees photographs 
+PASS guest never sees photographs 
+PASS moderator has no photograph access 
+PASS photos of members without an introduction stay private 
+PASS revoked photograph permission takes effect immediately 
+PASS family invitation created 
+PASS invitation responds the same for unknown emails (no account discovery) 
+PASS cannot invite yourself 
+PASS invitee notified 
+PASS invitee sees the pending invitation 
+PASS another account cannot accept the invitation 
+PASS no access before acceptance 
+PASS unconfirmed email cannot accept an invitation 
+PASS representative explicitly accepts 
+PASS member notified of acceptance 
+PASS family setting reflects the real representative state 
+PASS representative sees only permitted categories 
+PASS representative never receives messages, photographs or answers 
+PASS member changes sharing permissions precisely 
+PASS representative notified of permission change 
+PASS representative cannot accept introductions for the member 
+PASS representative cannot share the member’s photographs 
+PASS revoked representative loses access 
+PASS family setting cleared on revocation 
+PASS invitation can be declined 
+PASS existing permissions unchanged: president publishes events 
+PASS existing permissions unchanged: president cannot assign roles 
+PASS organisation owner has no matrimonial moderation access 
+PASS organisation owner cannot see verification documents 
+PASS organisation president has no matrimonial moderation access 
+PASS organisation president cannot see verification documents 
+PASS organisation roles do not grant matrimony moderation 
+PASS platform moderators can moderate matrimony 
+PASS members cannot grant themselves moderator 
+PASS set_user_role refuses non-admins 
+PASS message report submitted 
+PASS report needs a reason 
+PASS cannot report a message from a conversation you are not in 
+PASS only members who encountered a profile can report it 
+PASS moderator sees the report with only the single reported message 
+PASS moderator view excludes date of birth and contact details 
+PASS reports not directly readable 
+PASS impersonation report accepted 
+PASS moderator suspends the matrimonial profile 
+PASS suspended profile excluded from 
+
+[truncated: omitted lines 535-585 (2355 bytes, bytes 25566-27920)]
+
+ofile reactivated 
+PASS matrimonial profile deleted 
+PASS community profile, organisation membership and event registration kept 
+PASS interests, introductions and private conversations removed 
+PASS settings reset after profile deletion 
+PASS storage cleanup: owner can delete own photograph files before removal 
+PASS member may start again after deleting 
+PASS deleting while suspended does not allow a fresh start 
+PASS deletion pre-check passes without organisation obligations 
+PASS full account deletion succeeds 
+PASS account deletion removes matrimonial profile, photos, interests and conversations 
+PASS reports about a deleted account are anonymised 
+PASS partner notified that the introduction ended 
+PASS orphaned files (if any) are unreadable 
+PASS organisation owner with members is warned before any deletion 
+PASS organisation ownership safeguard still blocks deletion 
+PASS blocked deletion leaves matrimonial data intact 
+[matrimony] 224 passed, 0 failed
+[matrimony-approval] migrations applied: 0001_foundation.sql, 0002_auth_profiles_storage.sql, 0003_janazah.sql, 0004_events_associations.sql, 0005_organisation_governance.sql, 0006_matrimony.sql
+[matrimony-approval] then applied: 0007_matrimony_approval.sql, 0008_genealogy.sql, 0009_community_social.sql, 0010_admin_dashboard.sql, 0011_community_services.sql
+PASS existing profiles, answers and preferences preserved 
+PASS interests, introductions, messages, saved profiles and photos preserved 
+PASS existing profiles become pending review, deactivated and non-discoverable 
+PASS genuine Phase 4 verification preserved (identity and age), but not approval 
+PASS unverified members are not marked verified by the migration 
+PASS every affected member notified of the new review requirement 
+PASS no one remains marked visible 
+PASS existing introduction kept 
+PASS pending profiles cannot access matchmaking 
+PASS pending profiles cannot view suggestions 
+PASS unapproved profiles cannot send interests 
+PASS unapproved profiles cannot accept interests 
+PASS unapproved profiles cannot activate 
+PASS unapproved profiles cannot enable discovery 
+PASS existing unapproved conversations cannot send new messages 
+PASS message history remains readable to its participants 
+PASS conversation explains why sending is unavailable 
+PASS shared photographs hidden while participants are unapproved 
+PASS members can always decline (withdraw consent) without approval 
+PASS guests cannot see applications 
+PASS guests cannot read matrimonial data 
+PASS members cannot approve their own profiles 
+PASS ordinary members cannot approve profiles 
+PASS review status cannot be written directly 
+PASS organisation owner set up 
+PASS organisation officers cannot approve profiles 
+PASS organisation officers cannot verify identities 
+PASS organisation officers cannot list applications 
+PASS moderators cannot approve themselves 
+PASS moderators cannot verify themselves 
+PASS moderator queue excludes their own application 
+PASS application view excludes answers, photos and private fields 
+PASS a reason is required to request changes 
+PASS changes requested with moderator feedback 
+PASS member notified of requested changes 
+PASS member resubmits after corrections 
+PASS cannot submit twice while pending 
+PASS approval neither activates, nor makes visible, nor verifies identity 
+PASS no verified badge after approval alone 
+PASS approved but unverified profiles cannot activate 
+PASS document collection is off by default 
+PASS member requests in-person verification without uploading anything 
+PASS in-person request in the verification queue 
+PASS in-person approval requires a description of the check 
+PASS identity and adult age recorded separately with reviewer 
+PASS no document stored for in-person checks 
+PASS activated but still hidden until the member consents to discovery 
+PASS discovery requires explicit visibility 
+PASS already pending (migrated) cannot resubmit 
+PASS existing conversation resumes once both are eligible 
+PASS unread count accurate 
+PASS approved eligible participants exchange messages; history persists 
+PASS realtime events delivered to the recipient only 
+PASS unrelated members receive no realtime events 
+PASS unread count cleared after reading 
+PASS previously shared photographs visible again to an eligible participant 
+PASS unrelated members cannot open the conversation by id 
+PASS questionnaire and preference updates do not require re-approval 
+PASS significant public changes send an approved profile back for review 
+PASS discovery pauses during re-review 
+PASS existing introductions continue during re-review 
+PASS automatic resubmission audited 
+PASS changing date of birth invalidates identity and age verification and triggers review 
+PASS messaging stops when verification is invalidated 
+PASS the other participant cannot message an ineligible member 
+PASS approved, verified, active members are discoverable 
+PASS rejection revokes approval, deactivates and hides 
+PASS revoked approval prevents accepting interests 
+PASS rejected profile disappears from discovery 
+PASS rejected members may correct and resubmit 
+PASS suspension restricts matrimonial access 
+PASS deleting while suspended leaves a restriction 
+PASS members cannot lift their own restriction 
+PASS restrictions cannot be removed directly 
+PASS moderators review restrictions with their reason 
+PASS lifting a restriction requires a note 
+PASS lifted restriction allows a fresh, unapproved draft 
+PASS new profile after restriction starts as an unverified draft 
+PASS audit history records reviewer decisions 
+PASS audit entries name the reviewer 
+PASS dashboard counts available to moderators 
+PASS audit history hidden from organisation officers 
+PASS dashboard counts hidden from members 
+PASS organisation owner still manages membership 
+PASS events still published independently by the organisation 
+PASS deletion pre-check unaffected for members without obligations 
+PASS account deletion still works 
+PASS organisation ownership safeguard still applies 
+[matrimony-approval] 88 passed, 0 failed
+[genealogy] migrations applied: 0001_foundation.sql, 0002_auth_profiles_storage.sql, 0003_janazah.sql, 0004_events_associations.sql, 0005_organisation_governance.sql, 0006_matrimony.sql, 0007_matrimony_approval.sql, 0008_genealogy.sql, 0009_community_social.sql, 0010_admin_dashboard.sql, 0011_community_services.sql
+PASS member creates a private family tree starting with themselves 
+PASS starting with yourself creates a confirmed account link (own consent, own tree) 
+PASS trees are private by default with one authoritative owner 
+PASS guests cannot read family trees 
+PASS guests cannot call genealogy functions 
+PASS members cannot read the persons table directly 
+PASS direct table writes are refused (functions only) 
+PASS unrelated members cannot open a private tree 
+PASS platform administrators receive no automatic tree access 
+PASS moderators receive no tree access 
+PASS organisation owners/officers get no genealogy access 
+PASS owner invites an editor by email 
+PASS inviting an unknown address gives the same response (no member enumeration) 
+PASS invitation notification carries no tree names or genealogy details 
+PASS pending invitees have no access before accepting 
+PASS invitee sees the invitation in their inbox 
+PASS another member cannot accept someone else’s invitation 
+PASS accepted editor can open the tree 
+PASS owner notified when an invitation is accepted 
+PASS editors cannot invite collaborators 
+PASS viewers cannot grant themselves more access 
+PASS editors cannot grant themselves export permission 
+PASS editor adds a family member 
+PASS viewer cannot add family members 
+PASS adding a sibling with unknown parents never invents an unrecorded parent 
+PASS …an explicit sibling relationship is recorded instead 
+PASS adding a sibling with chosen shared parents records those parents explicitly 
+PASS self-relationships rejected 
+PASS duplicate relationships rejected 
+PASS reversed duplicate spouse relationships rejected 
+PASS a third biological parent is rejected 
+PASS direct ancestry cycle rejected (child as parent of its parent) 
+PASS indirect cycle rejected (descendant as ancestor of their ancestor) 
+PASS cross-tree relationships without a connection are rejected 
+PASS a member cannot attach records from someone else’s tree 
+PASS concurrent edits: a stale version is rejected instead of silently overwriting 
+PASS editors cannot change a confirmed relationship 
+PASS editors cannot upgrade a confirmed relationship either 
+PASS document-supported status requires an attached source 
+PASS owner marks a relationship document-supported once a source is attached 
+PASS unknown source kinds rejected 
+PASS parent: recorded as father 
+PASS grandparent 
+PASS great-grandparent 
+PASS great-grandchild (reverse direction) 
+PASS full siblings (both parents recorded and shared) 
+PASS half-siblings (one shared parent, other parents recorded and different) 
+PASS sibling recorded without parents: full or half is not asserted 
+PASS uncle 
+PASS niece 
+PASS first cousins (shared grandparents) 
+PASS first cousins once removed 
+PASS half-first cousins 
+PASS mother 
+PASS relationship through marriage: spouse 
+PASS step-parent (parent’s spouse who is not a parent) 
+PASS adoptive relationship recorded explicitly 
+PASS relationship through adoption is labelled as such, never as biological 
+PASS no recorded connection + little data → insufficient information, never "unrelated" 
+PASS direct ancestor-descendant handled separately 
+PASS multiple biological paths: double first cousins count four distinct shared grandparents once each 
+PASS aunt recorded through both blood and marriage resolves to the blood relationship 
+PASS editor disputes a confirmed relationship with an explanation 
+PASS owner notified of the dispute 
+PASS disputed relationships are excluded from calculations (and flagged as conflicting) 
+PASS revision history keeps the original and the dispute (nothing overwritten silently) 
+PASS viewers cannot read revision history 
+PASS unconfirmed relationships give a potential connection, not a confirmed one 
+PASS deep lines resolve (9 generations: 7th great-grandparent) 
+PASS traversal limit reached → insufficient (incomplete), never "no relationship" 
+PASS living person with basic consent: exact birth date and biography are not stored 
+PASS owner cannot record "self" consent on behalf of another living person 
+PASS minors need guardian authorisation, not ordinary consent 
+PASS living people can never be made discoverable 
+PASS only the owner can make a record discoverable 
+PASS viewer sees a consenting living relative without exact dates 
+PASS viewer sees only names and birth year of a living relative without consent 
+PASS minors are hidden from viewers (no guardian authorisation) 
+PASS relationship edges to hidden minors are not exposed 
+PASS counts exclude hidden records (no inference through counts) 
+PASS viewers cannot open a hidden minor directly 
+PASS unknown living status is treated as living 
+PASS with guardian authorisation the minor appears to viewers with name only 
+PASS revoked collaborators immediately lose access 
+PASS removed collaborator notified 
+PASS ownership can only go to an existing collaborator 
+PASS ownership does not move until the recipient accepts 
+PASS only the recipient can accept a transfer 
+PASS accepted transfer: one owner, previous owner kept as editor 
+PASS ownership transfer audited 
+PASS ownership returned through the same safeguarded flow 
+PASS owner invitation creates a request that waits for the account holder 
+PASS no account is linked before the account holder consents 
+PASS claim invitations to unknown addresses are silent (no enumeration) 
+PASS account holder sees “Is this you?” with only basic details 
+PASS account linked only after the account holder accepts 
+PASS members cannot claim records they cannot see 
+PASS a record already linked cannot be claimed by someone else 
+PASS deceased records cannot be linked to an account 
+PASS member claim waits for the tree owner 
+PASS claimant cannot approve their own claim 
+PASS owner approval completes the claim 
+PASS one account cannot be two people in the same tree 
+PASS same consenting person appears in multiple authorised trees 
+PASS fixture: deceased records linked across two trees 
+PASS a claim that would make an account its own ancestor across trees is rejected 
+PASS …and nothing is linked 
+PASS the account holder can revoke their own link 
+PASS persistent suggestion generated when matching discoverable records appear 
+PASS suggestion explains why (historical spellings, years, village) without a percentage 
+PASS discoverable record shows no exact dates or private fields 
+PASS no duplicate notifications when a suggested record is updated 
+PASS the other family sees nothing about A’s private records 
+PASS surname-only searches are refused 
+PASS discovery finds authorised deceased ancestors across spellings 
+PASS living people never appear in discovery 
+PASS discovery results reveal no tree, owner or living relatives 
+PASS before ancestor identities are confirmed, the comparison finds no confirmed relationship 
+PASS requester cannot approve the other family’s side 
+PASS unauthorised members cannot approve link requests 
+PASS editors cannot approve tree connections (owner only) 
+PASS target owner reviews both records side by side 
+PASS requester answers a request for more information 
+PASS second owner approves → connection confirmed 
+PASS a confirmed connection grants no access to the other tree 
+PASS no ownership change on either tree 
+PASS Scenario A (one grandparent linked; other grandparents recorded and different): half-first cousins 
+PASS Scenario A (both grandparents linked): first cousins 
+PASS duplicate ancestor records do not inflate the result (2 shared grandparents, not 4) 
+PASS explanation in plain language 
+PASS path shared by both members is disclosed with linked duplicates merged 
+PASS the other member sees the same relationship from their side 
+PASS P links their grandfather to the third tree (both owners approve) 
+PASS Q links their grandfather to the third tree (both owners approve) 
+PASS missing intermediate permission (third tree not participating) → insufficient, not "none" 
+PASS Scenario B: second cousins through the third tree’s confirmed records 
+PASS Scenario B explanation: “your grandfathers were brothers” 
+PASS intermediate tree records stay masked (no names from the third tree) 
+PASS neither member had to recreate the third tree 
+PASS no transitive access to the intermediate tree 
+PASS network view shows only own trees and directly connected trees 
+PASS relationship results recalculated after corrections (now potential) 
+PASS withdrawing comparison permission on a connection excludes it (insufficient) 
+PASS only owners on either side of a connection can change its permissions 
+PASS disputed ancestor identities are excluded (insufficient / conflicting) 
+PASS only the owner who disputed can restore 
+PASS restored connection counts again 
+PASS Scenario C: relationship found across two intermediate trees (second cousins) 
+PASS Scenario C: full/half not asserted when only one shared ancestor is recorded 
+PASS Scenario C: without both members sharing, no path and no names are returned 
+PASS Scenario C: generic explanation without identities 
+PASS Scenario C: no access to either intermediate tree 
+PASS cross-tree ancestry cycles are rejected when linking 
+PASS revoked connections stop counting (result recalculated) 
+PASS other owner notified of the revocation 
+PASS significant linking decisions are audited 
+PASS a fresh confirmed connection restores the result 
+PASS outsiders cannot read a comparison 
+PASS comparison waits for both members’ consent 
+PASS requester cannot accept on the other member’s behalf 
+PASS confirmed account links are required on both sides 
+PASS withdrawn consent prevents further comparisons 
+PASS requests to unknown addresses look identical (no enumeration) 
+PASS comparison requests are rate limited 
+PASS either member can withdraw path sharing; result falls back to the category only 
+PASS matrimonial introduction established for the check 
+PASS consent required before any shared-ancestor check 
+PASS the general preference must be on before consenting to a specific check 
+PASS the other member receives a consent request notification 
+PASS one-sided consent is not enough 
+PASS matrimony: confirmed shared ancestor found through the multi-tree network 
+PASS matrimony: generation distance only 
+PASS matrimony: no names, records, trees or paths are disclosed 
+PASS matrimony: clear disclaimer (not genetic or medical advice, not a guarantee) 
+PASS a recorded family connection never ends or rejects the introduction 
+PASS compatibility percentage is unchanged by the genealogy check 
+PASS non-participants cannot run the check 
+PASS adoptive relationships are excluded from the biological comparison 
+PASS disputed records → insufficient or conflicting information 
+PASS withdrawn consent prevents further checks 
+PASS blocking makes the check unavailable 
+PASS non-collaborators cannot upload to a tree folder 
+PASS executable or unknown file types are refused 
+PASS editors upload to the private archive 
+PASS archive item registered with links to family members 
+PASS items can only reference files that were actually uploaded 
+PASS items depicting living people need a recorded consent basis 
+PASS viewers cannot read editors-only files 
+PASS editors can read (signed URLs are created from this policy) 
+PASS outsiders cannot read archive files 
+PASS moderators cannot read archive files without a report 
+PASS cleanup is not confirmed while the file still exists 
+PASS failed cleanup attempts are counted for retry 
+PASS queued files can be deleted by the tree’s editors 
+PASS cleanup confirmed only after the file is gone 
+PASS export requires owner authorisation 
+PASS exports keep living people to names only 
+PASS exports show minors as “Private” 
+PASS deceased ancestors exported with their historical details 
+PASS connected trees are never included in an export 
+PASS deceased-only export omits living people and their relationships 
+PASS owner-authorised editors can export 
+PASS malformed references abort the import 
+PASS ancestry cycles abort the import 
+PASS failed imports roll back completely (no partial tree) 
+PASS valid import summary 
+PASS imported records are private, basic-only, never discoverable; unknown status unless a death is recorded 
+PASS imported relationships are unconfirmed 
+PASS explicit duplicate resolution reuses an existing record instead of duplicating it 
+PASS duplicates cannot be mapped to records in other trees 
+PASS cannot report records you cannot see 
+PASS collaborators report records 
+PASS moderators see the report snapshot only (no biography/notes, no tree) 
+PASS members cannot open the moderation queue 
+PASS moderators cannot resolve their own reports 
+PASS moderator restricts a reported record 
+PASS restriction applied by moderator 
+PASS owners cannot lift a moderator restriction 
+PASS moderation actions audited 
+PASS linked person restricts their own record immediately 
+PASS restricted record shows no identity to collaborators 
+PASS only the person themself can make a subject request 
+PASS deleting a tree requires typing its name 
+PASS deleting a tree never deletes linked trees’ records 
+PASS linked tree owners notified 
+PASS relationship results invalidated after a connected tree is deleted 
+PASS account deletion blocked while owning a shared tree 
+PASS contributions are attributed while the contributor is a member 
+PASS collaborators (non-owners) can delete their account 
+PASS a collaborator deletes their account 
+PASS shared family history survives a contributor’s deletion, anonymised 
+PASS account links removed on deletion 
+PASS account deletion prepares storage cleanup first 
+PASS the departing member’s own tree is deleted 
+PASS other members’ trees keep their records 
+PASS comparisons removed after account deletion 
+PASS cross-tree links consistent after deletion (none left dangling) 
+PASS the departing member’s claim on another tree is removed 
+PASS Phase 1 genealogy policies (public trees) were removed 
+PASS the raw relationship engine is not callable by members 
+PASS unrestricted graph traversal is not exposed to members 
+PASS integrity helpers are not callable by members 
+[genealogy] 242 passed, 0 failed
+[genealogy-migration] migrations applied: 0001_foundation.sql, 0002_auth_profiles_storage.sql, 0003_janazah.sql, 0004_events_associations.sql, 0005_organisation_governance.sql, 0006_matrimony.sql, 0007_matrimony_approval.sql
+PASS fixture: under Phase 1 policies a non-private tree was readable by anyone 
+[genealogy-migration] then applied: 0008_genealogy.sql, 0009_community_social.sql, 0010_admin_dashboard.sql, 0011_community_services.sql
+PASS every existing tree and person preserved 
+PASS formerly public trees become private 
+PASS outsiders can no longer read the formerly public tree 
+PASS the table itself is no longer directly readable 
+PASS owner’s own self-link preserved as a confirmed claim 
+PASS …recorded as confirmed 
+PASS owner-set links to other accounts are removed until consented 
+PASS …and become a pending request for the account holder 
+PASS account holder notified to confirm 
+PASS collaborators with edit rights become editors 
+PASS deceased people keep their status 
+PASS earlier “living” flags become unknown (treated as living) 
+PASS exact duplicate relationships collapsed to one 
+PASS reversed duplicate spouse rows collapsed to one 
+PASS cross-tree relationships kept but disputed (excluded from calculations) 
+PASS unchecked link approvals reset: both owners must approve again 
+PASS no cross-tree identity links created automatically 
+PASS tree owners notified about Kita Roots 
+PASS search keys backfilled for existing records 
+PASS owner opens the migrated tree through the new functions 
+[genealogy-migration] 21 passed, 0 failed
+[community] migrations applied: 0001_foundation.sql, 0002_auth_profiles_storage.sql, 0003_janazah.sql, 0004_events_associations.sql, 0005_organisation_governance.sql, 0006_matrimony.sql, 0007_matrimony_approval.sql, 0008_genealogy.sql, 0009_community_social.sql, 0010_admin_dashboard.sql, 0011_community_services.sql
+PASS guests cannot read the member feed 
+PASS social tables are function-only 
+PASS member creates member-only post 
+PASS member creates connection-only post 
+PASS member feed initially hides non-connection post 
+PASS connection request created 
+PASS sender cannot accept own request 
+PASS recipient accepts request 
+PASS connections-only post visible after consent 
+PASS connection reacts 
+PASS connection comments 
+PASS comments returned to authorised audience 
+PASS non-connection cannot read comments 
+PASS post can be saved 
+PASS saved feed returns saved post 
+PASS group created 
+PASS private group creates pending request 
+PASS pending member cannot post 
+PASS manager accepts membership request 
+PASS active member posts to group 
+PASS outsider cannot read private group feed 
+PASS owner grants group-only moderator role 
+PASS group role grants no platform moderator privilege 
+PASS group moderator publishes announcement 
+PASS non-owner cannot delete group 
+PASS owner cannot leave without transfer 
+PASS private profile cannot receive a new message request 
+PASS connections open an accepted direct conversation 
+PASS accepted direct message sends 
+PASS outsider cannot read direct conversation 
+PASS recipient reads message history 
+PASS group member opens group conversation 
+PASS group outsider cannot read conversation 
+PASS non-connection creates a pending message request 
+PASS requester cannot message freely before consent 
+PASS recipient accepts message request 
+PASS unrestricted messaging opens after recipient consent 
+PASS either member can remove an accepted connection 
+PASS member blocks connection 
+PASS blocking prevents direct messaging backend-side 
+PASS blocking hides blocked member posts 
+PASS member reports visible post 
+PASS ordinary member cannot open moderation queue 
+PASS moderator sees reported snapshot 
+PASS moderator cannot browse private messages 
+PASS moderator resolves report with audit note 
+PASS own post count is function-backed 
+PASS author deletes own post 
+PASS other member cannot edit comment 
+PASS comment author edits own contribution 
+PASS ordinary member leaves group 
+PASS leaving removes group-chat access and notification membership 
+[community] 52 passed, 0 failed
+[community-migration] migrations applied: 0001_foundation.sql, 0002_auth_profiles_storage.sql, 0003_janazah.sql, 0004_events_associations.sql, 0005_organisation_governance.sql, 0006_matrimony.sql, 0007_matrimony_approval.sql, 0008_genealogy.sql
+[community-migration] then applied: 0009_community_social.sql, 0010_admin_dashboard.sql, 0011_community_services.sql
+PASS existing post preserved 
+PASS existing message preserved 
+PASS existing post receives safe member audience 
+PASS legacy community conversation becomes accepted community direct-compatible thread 
+PASS existing post appears through authorised feed RPC 
+PASS existing participant reads message through community RPC 
+PASS direct message table access removed after upgrade 
+PASS upgrade does not expose existing posts to guests 
+PASS private community media bucket created 
+[community-migration] 9 passed, 0 failed
+
+--- stderr ---
+
+
+Use `read` on the stdout/stderr paths above for the full output.
+[detached: running in the background, handle=bash:35]

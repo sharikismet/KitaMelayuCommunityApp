@@ -1,7 +1,6 @@
 import { Link } from 'react-router'
-import { Bell, ChevronRight, Clock, Heart, MapPin, ShieldCheck, Star } from 'lucide-react'
+import { Bell, ChevronRight, Clock, Heart, Landmark, MapPin, ShieldCheck, Store } from 'lucide-react'
 import { initialsOf, useApp } from '@/app/AppContext'
-import { api } from '@/services/api'
 import { useAsync } from '@/hooks/useAsync'
 import { QUICK_ACCESS, moduleHref } from '@/data/modules'
 import { useNotifications } from '@/app/Notifications'
@@ -19,6 +18,7 @@ import { Avatar, Card, DemoBadge, ErrorState, Eyebrow, SectionHeader, Skeleton, 
 import { asset } from '@/lib/asset'
 import { HomeFeed } from '@/screens/community/Feed'
 import { adminService } from '@/services/admin'
+import { communityServices } from '@/services/communityServices'
 
 export function Home() {
   const { t, session, avatarUrl } = useApp()
@@ -272,27 +272,22 @@ function FeedSection() {
 
 function BusinessesSection() {
   const { t } = useApp()
-  const { data, loading } = useAsync(api.home.businesses)
+  const { data, loading } = useAsync(() => communityServices.list('businesses'))
   return (
     <section>
-      <SectionHeader title={t('home.businesses')} to="/module/businesses" className="px-5 lg:px-10" />
+      <SectionHeader title={t('home.businesses')} to="/businesses" className="px-5 lg:px-10" />
       <div className="no-scrollbar flex snap-x gap-3 overflow-x-auto px-5 lg:px-10">
         {loading && [0, 1, 2].map((i) => <Skeleton key={i} className="h-36 w-52 shrink-0 rounded-card" />)}
-        {data?.map((b) => (
-          <Link key={b.id} to="/module/businesses" className="w-52 shrink-0 snap-start">
+        {data?.slice(0,8).map((b) => (
+          <Link key={b.id} to={`/businesses/${b.id}`} className="w-52 shrink-0 snap-start">
             <Card className="h-full p-5 transition-colors hover:border-gold/40">
-              <Avatar initials={b.name.split(' ').map((p) => p[0]).slice(0, 2).join('')} size={42} />
+              <div className="grid size-11 place-items-center rounded-xl border border-gunmetal"><Store className="size-4 text-gold"/></div>
               <p className="mt-4 flex items-center gap-1.5 text-[0.92rem] font-medium text-pearl">
-                <span className="truncate">{b.name}</span>
+                <span className="truncate">{b.title}</span>
                 {b.verified && <Verified className="size-3.5" />}
               </p>
-              <p className="mt-0.5 truncate text-xs text-silver">{b.category}</p>
-              <div className="mt-3 flex items-center justify-between text-xs text-silver">
-                <span>{b.district}</span>
-                <span className="flex items-center gap-1 text-gold">
-                  <Star className="size-3 fill-gold" /> {b.rating}
-                </span>
-              </div>
+              <p className="mt-1 line-clamp-2 text-xs text-silver">{b.summary}</p>
+              <p className="mt-3 text-xs text-gold">{b.district||b.category}</p>
             </Card>
           </Link>
         ))}
@@ -303,22 +298,15 @@ function BusinessesSection() {
 
 function HeritageSection() {
   const { t } = useApp()
-  const { data, loading } = useAsync(api.home.heritage)
+  const { data, loading } = useAsync(() => communityServices.list('heritage'))
   return (
     <section className="px-5 lg:px-10">
-      <SectionHeader title={t('home.heritage')} to="/module/heritage" />
+      <SectionHeader title={t('home.heritage')} to="/heritage" />
       <div className="grid gap-4 sm:grid-cols-2">
         {loading && [0, 1].map((i) => <Skeleton key={i} className="aspect-[4/3] rounded-card" />)}
-        {data?.map((h) => (
-          <Link key={h.id} to="/module/heritage" className="group relative block aspect-[4/3] overflow-hidden rounded-card border border-gunmetal">
-            <img src={asset(h.image)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-[1200ms] ease-lux group-hover:scale-105" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 p-5">
-              <p className="text-[0.62rem] font-semibold uppercase tracking-[0.24em] text-[#E3C99A]">
-                {h.kicker} · {h.minutes} min read
-              </p>
-              <h3 className="mt-2 font-brand text-lg leading-snug tracking-wide text-[#F5F5F5]">{h.title}</h3>
-            </div>
+        {data?.slice(0,4).map((h) => (
+          <Link key={h.id} to={`/heritage/${h.id}`} className="group">
+            <Card className="flex h-full min-h-36 items-center gap-4 p-5 transition-colors hover:border-gold/40"><div className="grid size-12 shrink-0 place-items-center rounded-xl border border-gunmetal"><Landmark className="size-5 text-gold"/></div><div><p className="text-[0.62rem] uppercase tracking-wider text-gold">{h.kind.replace(/_/g,' ')}</p><p className="mt-2 font-medium">{h.title}</p><p className="mt-1 line-clamp-2 text-xs text-silver">{h.summary}</p></div></Card>
           </Link>
         ))}
       </div>

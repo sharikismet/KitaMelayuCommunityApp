@@ -189,7 +189,7 @@ export function Help() {
             ))}
           </div>
         </section>
-        <p className="text-xs leading-relaxed text-silver">For questions about a specific event or organisation, use the contact details on its page. Live chat support and the Sahabat AI assistant are not available yet.</p>
+        <p className="text-xs leading-relaxed text-silver">For questions about a specific event or organisation, use the contact details on its page. Sahabat provides deterministic search across approved community information; live chat and generative AI answers are not provided.</p>
       </Page>
     </>
   )

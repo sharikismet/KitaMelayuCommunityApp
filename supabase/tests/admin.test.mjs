@@ -1,6 +1,7 @@
 // Phase 7 central administration authorization and lifecycle tests.
 import { setup } from './harness.mjs'
-const {db,as,check,finish,isErr}=await setup('admin')
+// Phase 7 regression baseline. Phase 8 registry changes are covered by services.test.mjs.
+const {db,as,check,finish,isErr}=await setup('admin',{until:'0010'})
 const A='00000000-0000-0000-0000-000000001201',B='00000000-0000-0000-0000-000000001202'
 const M='00000000-0000-0000-0000-000000001203',V='00000000-0000-0000-0000-000000001204'
 const U='00000000-0000-0000-0000-000000001205',W='00000000-0000-0000-0000-000000001206'

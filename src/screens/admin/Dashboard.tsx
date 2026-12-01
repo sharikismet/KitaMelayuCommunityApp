@@ -4,6 +4,7 @@ import { AlertCircle, ArrowUpRight, ShieldAlert } from 'lucide-react'
 import { Card, ErrorState, Skeleton } from '@/components/ui/primitives'
 import { useAsync } from '@/hooks/useAsync'
 import { adminService } from '@/services/admin'
+import { communityServices } from '@/services/communityServices'
 
 const label:Record<string,string>={members:'Members',verified_accounts:'Email verified',registrations:'New registrations',organisations:'Organisations',events:'Events',janazah:'Janazah notices',matrimony:'Matrimony applications',family_trees:'Family trees',community_groups:'Community groups',posts:'Community posts'}
 const pendingLabel:Record<string,string>={janazah:'Janazah submissions',janazah_corrections:'Janazah corrections',organisations:'Organisation verification',event_reports:'Event safety reports',matrimony_applications:'Matrimony applications',matrimony_verifications:'Identity / adult verification',matrimony_reports:'Matrimony reports',roots_reports:'Kita Roots reports',roots_privacy:'Roots privacy requests',community_reports:'Community reports'}
@@ -11,10 +12,11 @@ const date=(d:Date)=>d.toISOString().slice(0,10)
 export function AdminDashboard(){
   const [range,setRange]=useState('30')
   const days=Number(range),to=date(new Date()),from=date(new Date(Date.now()-(days-1)*86400000))
-  const q=useAsync(()=>adminService.overview(from,to),[range])
+  const q=useAsync(()=>adminService.overview(from,to),[range]),services=useAsync(communityServices.stats)
   const d=q.data,max=Math.max(1,...(d?.growth.map(x=>x.registrations)??[1])),pending=d?Object.values(d.pending).reduce((a,b)=>a+b,0):0
   return <AdminPage title="Dashboard overview" subtitle="Real aggregate platform statistics. Private records and message content are never included.">
     <div className="flex justify-end"><select value={range} onChange={e=>setRange(e.target.value)} className="h-10 rounded-xl border border-gunmetal bg-graphite px-3 text-xs"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select></div>
+    {services.data&&<Card className="p-5"><p className="text-[0.62rem] font-semibold uppercase tracking-wider text-gold">Additional community services</p><div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">{Object.entries(services.data.approved).map(([k,v])=><div key={k}><p className="text-xl font-semibold">{v}</p><p className="mt-1 text-[0.65rem] capitalize text-silver">{k}</p></div>)}</div><p className="mt-4 text-xs text-silver">{services.data.pending} pending · {services.data.open_reports} open reports · {services.data.pending_claims} ownership claims</p></Card>}
     {q.error&&<ErrorState message={q.error.message} onRetry={q.reload}/>}
     {q.loading&&<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{[1,2,3,4,5].map(x=><Skeleton key={x} className="h-28 rounded-card"/>)}</div>}
     {d&&<><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{Object.entries(d.stats).map(([k,v])=><Card key={k} className="p-5"><p className="text-[0.62rem] uppercase tracking-[0.16em] text-silver">{label[k]??k}</p><p className="mt-3 font-display text-2xl font-semibold">{v.toLocaleString()}</p>{k==='registrations'&&<p className="mt-1 text-[0.68rem] text-gold">{days}-day range</p>}</Card>)}</div>

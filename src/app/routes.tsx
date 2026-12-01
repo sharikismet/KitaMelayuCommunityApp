@@ -70,6 +70,8 @@ import { AdminModules } from '@/screens/admin/Modules'
 import { AdminSettings } from '@/screens/admin/Settings'
 import { AdminAudit } from '@/screens/admin/Audit'
 import { AdminHealth } from '@/screens/admin/Health'
+import { AdminServicesModeration } from '@/screens/admin/ServicesModeration'
+import { Sahabat, ServiceDetail, ServiceDirectory, ServiceForm } from '@/screens/services/Services'
 
 // Hash routing keeps deep links working inside Capacitor's file-based WebView.
 export const router = createHashRouter([
@@ -185,7 +187,13 @@ export const router = createHashRouter([
                 {path:'settings',Component:AdminSettings},
                 {path:'audit',Component:AdminAudit},
                 {path:'health',Component:AdminHealth},
+                {path:'services/:module',Component:AdminServicesModeration},
               ]},
+              { path: 'sahabat', Component: Sahabat },
+              { path: ':module/new', Component: ServiceForm },
+              { path: ':module/:id/edit', Component: ServiceForm },
+              { path: ':module/:id', Component: ServiceDetail },
+              { path: ':module', Component: ServiceDirectory },
               { path: '*', Component: NotFound },
                 ],
               },
