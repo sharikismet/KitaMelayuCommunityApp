@@ -50,6 +50,7 @@ function useAccountGroups(): { groups: Group[]; signOutItem: Item | null } {
   if (orgs.dashboards.length) dashboards.push({ label: 'Event drafts', to: '/events/drafts', icon: <ClipboardCheck className={ico} /> })
   const m = matrimony.profile
   const moderation: Item[] = [
+    ...(isStaff(roles) || roles?.includes('verified_rep') ? [{ label: 'Administration Centre', to: '/admin', icon: <LayoutDashboard className={ico} /> }] : []),
     ...(canReviewJanazah(roles) ? [{ label: 'Janazah moderation', to: '/janazah/moderation', icon: <ShieldCheck className={ico} /> }] : []),
     ...(isAdmin(roles) ? [{ label: 'Organisation verification', to: '/associations/moderation', icon: <Building2 className={ico} /> }] : []),
     // Platform roles only: organisation officers never receive matrimonial moderation access.

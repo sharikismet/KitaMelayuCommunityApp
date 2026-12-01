@@ -4,7 +4,9 @@
 // Usage: pnpm test:db
 import { setup } from './harness.mjs'
 const { QUESTIONS, computeCompatibility } = await import(new URL('../../src/lib/compatibility.ts', import.meta.url))
-const { db, as, check, finish, isErr } = await setup('matrimony')
+// This Phase 4 regression suite covers the historical opt-in document flow through 0009.
+// Phase 7's permanent upload disablement is covered by admin.test.mjs against 0010.
+const { db, as, check, finish, isErr } = await setup('matrimony', { until: '0009' })
 
 const U = (n) => `00000000-0000-0000-0000-0000000006${String(n).padStart(2, '0')}`
 const F1 = U(1), F2 = U(2), M1 = U(3), M2 = U(4), M3 = U(5), M4 = U(6), M5 = U(7), LOW = U(8), SUS = U(9)

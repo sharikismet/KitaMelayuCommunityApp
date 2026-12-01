@@ -7,16 +7,25 @@ import { Songket } from '@/components/brand/Songket'
 import { Button } from '@/components/ui/Button'
 import { Card, Chip, EmptyState, Eyebrow } from '@/components/ui/primitives'
 import { NotFound } from '@/screens/NotFound'
+import { useAsync } from '@/hooks/useAsync'
+import { adminService } from '@/services/admin'
 
 const GROUPS = ['All', 'Community', 'Heritage', 'Life', 'Services'] as const
+const REGISTRY_KEY: Record<string,string>={associations:'organisations','family-tree':'roots',groups:'community'}
 
 export function Explore() {
   const [q, setQ] = useState('')
   const [group, setGroup] = useState<(typeof GROUPS)[number]>('All')
+  const registry=useAsync(adminService.modules)
+  const organisations=registry.data?.find(x=>x.key==='organisations')
+  const roots=registry.data?.find(x=>x.key==='roots')
   const list = useMemo(
     () =>
-      MODULES.filter((m) => (group === 'All' || m.group === group) && (m.title + m.description).toLowerCase().includes(q.trim().toLowerCase())),
-    [q, group],
+      MODULES.filter((m) => {
+        const live=registry.data?.find(x=>x.key===(REGISTRY_KEY[m.slug]??m.slug))
+        return live?.visible!==false&&(group === 'All' || m.group === group) && (m.title + m.description).toLowerCase().includes(q.trim().toLowerCase())
+      }),
+    [q, group,registry.data],
   )
 
   return (
@@ -36,7 +45,7 @@ export function Explore() {
           ))}
         </div>
 
-        <Link to="/associations" className="mt-7 block">
+        {organisations?.visible!==false&&<Link to="/associations" className="mt-7 block">
           <Card gold className="flex items-center gap-4 p-5">
             <Songket opacity={0.05} />
             <div className="relative grid size-12 shrink-0 place-items-center rounded-2xl border hairline-gold bg-obsidian">
@@ -48,9 +57,9 @@ export function Explore() {
             </div>
             <ChevronRight className="relative size-4 text-gold" />
           </Card>
-        </Link>
+        </Link>}
 
-        <Link to="/roots" className="mt-3 block">
+        {roots?.visible!==false&&<Link to="/roots" className="mt-3 block">
           <Card gold className="flex items-center gap-4 p-5">
             <Songket opacity={0.05} />
             <div className="relative grid size-12 shrink-0 place-items-center rounded-2xl border hairline-gold bg-obsidian">
@@ -62,11 +71,13 @@ export function Explore() {
             </div>
             <ChevronRight className="relative size-4 text-gold" />
           </Card>
-        </Link>
+        </Link>}
 
         <div className="mt-4 grid gap-3 pb-10 sm:grid-cols-2">
           {list.map((m) => {
             const { slug, title, description, icon: Icon } = m
+            const live=registry.data?.find(x=>x.key===(REGISTRY_KEY[slug]??slug))
+            const unavailable=live?.status==='maintenance'||live?.status==='coming_soon'
             return (
             <Link key={slug} to={moduleHref(m)} className="group">
               <Card className="flex h-full items-center gap-4 p-4 transition-all duration-300 hover:border-gold/40 active:scale-[0.99]">
@@ -76,7 +87,7 @@ export function Explore() {
                 <div className="min-w-0 flex-1">
                   <p className="flex items-center gap-2 text-[0.92rem] font-medium text-pearl">
                     {title}
-                    {isUpcoming(m) && <span className="rounded-pill border border-gunmetal px-2 py-0.5 text-[0.55rem] font-medium uppercase tracking-[0.14em] text-silver">Upcoming</span>}
+                    {(isUpcoming(m)||unavailable) && <span className="rounded-pill border border-gunmetal px-2 py-0.5 text-[0.55rem] font-medium uppercase tracking-[0.14em] text-silver">{live?.status==='maintenance'?'Maintenance':'Upcoming'}</span>}
                   </p>
                   <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-silver">{description}</p>
                 </div>

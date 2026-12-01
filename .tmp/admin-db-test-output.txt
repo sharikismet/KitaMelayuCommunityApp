@@ -1,0 +1,606 @@
+status: exited
+stdout file: /figaro/tool-output/bash/27/stdout (26899 bytes)
+stderr file: /figaro/tool-output/bash/27/stderr (21748 bytes)
+exit code: 1
+
+--- stdout ---
+
+> figma-make-app@1.0.0 test:db /workspaces/default/code
+> node supabase/tests/rls.test.mjs && node supabase/tests/janazah.test.mjs && node supabase/tests/events.test.mjs && node supabase/tests/governance.test.mjs && node supabase/tests/matrimony.test.mjs && node supabase/tests/matrimony_approval.test.mjs && node supabase/tests/genealogy.test.mjs && node supabase/tests/genealogy_migration.test.mjs && node supabase/tests/community.test.mjs && node supabase/tests/community_migration.test.mjs && node supabase/tests/admin.test.mjs
+
+[rls] migrations applied: 0001_foundation.sql, 0002_auth_profiles_storage.sql, 0003_janazah.sql, 0004_events_associations.sql, 0005_organisation_governance.sql, 0006_matrimony.sql, 0007_matrimony_approval.sql, 0008_genealogy.sql, 0009_community_social.sql, 0010_admin_dashboard.sql
+PASS signup trigger provisions profile/settings/member role 
+PASS member reads public profiles 
+PASS member updates own profile 
+PASS member cannot update others 
+PASS private profile hidden from other members 
+PASS guest cannot read profiles 
+PASS guest cannot read settings 
+PASS member cannot read others settings 
+PASS member cannot self-grant role (insert) 
+PASS member cannot call set_user_role 
+PASS admin grants moderator 
+PASS member reads own roles 
+PASS role change audited, admin reads audit 
+PASS non-admin cannot read audit 
+PASS owner uploads avatar 
+PASS cannot upload into another users folder 
+PASS guest cannot read storage 
+PASS documents private to owner 
+PASS all buckets private 
+PASS guest sees only approved janazah 
+PASS submitter cannot self-approve via direct update 
+PASS author cannot unhide moderated post 
+PASS matrimony policy has no recursion 
+PASS guest cannot call delete_my_account 
+PASS member deletes own account 
+PASS deletion cascades, keeps public notices 
+[rls] 26 passed, 0 failed
+[janazah] migrations applied: 0001_foundation.sql, 0002_auth_profiles_storage.sql, 0003_janazah.sql, 0004_events_associations.sql, 0005_organisation_governance.sql, 0006_matrimony.sql, 0007_matrimony_approval.sql, 0008_genealogy.sql, 0009_community_social.sql, 0010_admin_dashboard.sql
+PASS guest cannot submit 
+PASS submission requires family consent 
+PASS date of death cannot be in the future 
+PASS member cannot self-publish, self-approve photo or impersonate 
+PASS member submits announcement with photo 
+PASS submitter adds private contact 
+PASS invalid phone rejected 
+PASS moderators notified of new submission 
+PASS guest cannot see pending 
+PASS other member cannot see pending 
+PASS representative sees pending 
+PASS guest cannot read contacts 
+PASS representative cannot approve by direct update 
+PASS submitter edits pending, status stays pending 
+PASS member cannot call review 
+PASS representative cannot review own submission 
+PASS changes request requires a note 
+PASS representative requests changes 
+PASS submitter notified of requested changes 
+PASS resubmission clears changes-requested flag 
+PASS cannot subscribe someone else 
+PASS unknown district rejected 
+PASS moderator approves 
+PASS approval records verifier, photo approval and publish time 
+PASS district + ALL subscribers notified (not Kandy, not reviewer exclusion of submitter) 
+PASS submitter notified of approval 
+PASS cannot review twice 
+PASS guest sees approved 
+PASS guest still cannot read contacts 
+PASS member sees shared contact on published notice 
+PASS staff-only contact hidden from members 
+PASS representative sees staff-only contact 
+PASS guest cannot read audit trail 
+PASS other member cannot read audit trail 
+PASS submitter sees full audit trail 
+PASS guest can read only the approved photo 
+PASS cannot upload into another folder 
+PASS approved announcement cannot be edited directly 
+PASS unrelated member cannot request correction 
+PASS non-whitelisted field rejected 
+PASS cannot attach another users photo 
+PASS submitter requests correction (pending) 
+PASS guest cannot read corrections 
+PASS moderator approves correction 
+PASS approved correction applied 
+PASS representative correction applies immediately 
+PASS corrections are audited 
+PASS guest cannot post condolence 
+PASS condolence author forced to caller 
+PASS member makes dua 
+PASS one dua per member 
+PASS family notified of condolence (not of duas) 
+PASS guest reads condolences on published notice 
+PASS member cannot hide condolences 
+PASS moderator hides condolence 
+PASS hidden condolence not public 
+PASS cannot read others notifications 
+PASS members cannot forge notifications 
+PASS internal notify function not callable 
+PASS mark all read 
+PASS guest cannot call notification functions 
+PASS unrelated member cannot cancel 
+PASS submitter cancellation of published notice needs review 
+PASS still public while cancellation pending 
+PASS representative approves cancellation 
+PASS cancelled notice no longer public 
+PASS photo of cancelled notice no longer public 
+PASS cancellation audited 
+PASS submitter withdraws own pending 
+PASS representative rejects with note 
+PASS submitter sees rejection note 
+PASS rejected cannot be edited 
+PASS withdrawn/rejected never public 
+PASS members cannot read global audit log 
+PASS global audit log populated 
+[janazah] 75 passed, 0 failed
+[events] migrations applied: 0001_foundation.sql, 0002_auth_profiles_storage.sql, 0003_janazah.sql, 0004_events_associations.sql, 0005_organisation_governance.sql, 0006_matrimony.sql, 0007_matrimony_approval.sql, 0008_genealogy.sql, 0009_community_social.sql, 0010_admin_dashboard.sql
+PASS guest cannot register an association 
+PASS registration is pending/unverified regardless of input 
+PASS registrant becomes active owner 
+PASS admins notified of registration 
+PASS guest cannot see pending association 
+PASS other member cannot see pending association 
+PASS owner edits profile but cannot self-verify 
+PASS owner cannot call verification 
+PASS moderator (non-admin) cannot verify 
+PASS admin cannot verify own association 
+PASS rejection requires a note 
+PASS admin verifies association 
+PASS association approved + verified 
+PASS owner notified of verification 
+PASS guest sees verified association 
+PASS guest cannot request to join 
+PASS cannot join an unverified association 
+PASS duplicate join request is idempotent 
+PASS owner notified of join requests 
+PASS member cannot approve own membership 
+PASS other association owner cannot approve (cross-association) 
+PASS member count maintained 
+PASS member notified of approval 
+PASS owner assigns organizer 
+PASS owner assigns secretary 
+PASS organizer cannot assign roles 
+PASS secretary cannot assign president 
+PASS cannot change own role 
+PASS secretary cannot assign committee (owner-only governance) 
+PASS owner assigns committee 
+PASS no direct role edits 
+PASS cross-association role change blocked 
+PASS cross-association member list blocked 
+PASS ordinary member cannot list members 
+PASS guest cannot read memberships 
+PASS non-member cannot read memberships 
+PASS owner lists members 
+PASS cross-association profile edit blocked 
+PASS committee lists only consenting officers with official roles 
+PASS committee of unverified association hidden from guests 
+PASS last owner cannot leave 
+PASS member follows association 
+PASS cannot follow on behalf of others 
+PASS cannot follow unverified association 
+PASS follower count maintained 
+PASS organizer cannot post announcements 
+PASS secretary cannot post announcements (owner-only) 
+PASS owner posts announcements 
+PASS guests see only public announcements 
+PASS members see members-only announcements 
+PASS non-organizer member cannot create event 
+PASS other association owner cannot create event (cross-association) 
+PASS cannot create event for unverified association 
+PASS secretary cannot create events 
+PASS organizer creates draft; status forced pending (draft), not featured 
+PASS platform moderators are not asked to approve routine events 
+PASS guest cannot see draft 
+PASS member cannot see draft 
+PASS platform moderator cannot see organisation drafts 
+PASS platform moderator cannot publish without an organisation role 
+PASS platform admin cannot publish without an organisation role 
+PASS ordinary member cannot publish 
+PASS direct update cannot publish 
+PASS organizer publishes their own event 
+PASS publisher and date recorded 
+PASS followers notified of new event 
+PASS organisation members notified of new event 
+PASS cannot publish twice 
+PASS guest sees published public event 
+PASS guest cannot see members-only event 
+PASS signed-in member sees members-only event 
+PASS guest cannot register 
+PASS organizer cannot feature events 
+PASS moderator features event 
+PASS member registers (confirmed) 
+PASS duplicate registration prevented 
+PASS one row with an unpredictable 16-char ticket 
+PASS second registration fills capacity 
+PASS over capacity goes to waiting list 
+PASS no overbooking: confirmed never exceeds capacity 
+PASS waitlisted registration has no ticket 
+PASS capacity cannot drop below confirmed 
+PASS no direct registration inserts 
+PASS member cannot self check-in via table 
+PASS members see only their own registration 
+PASS guest cannot read registrations 
+PASS attendee cannot list attendees 
+PASS cross-association attendee list blocked 
+PASS platform admin cannot list attendees without an organisation role 
+PASS organizer lists attendees 
+PASS attendee cannot check in own ticket 
+PASS other association organiser cannot check in (cross-association) 
+PASS platform moderator who is not an organiser cannot check in 
+PASS ticket rejected at a different event 
+PASS unknown ticket rejected 
+PASS organizer checks in ticket (manual format tolerated) 
+PASS ticket cannot be reused after check-in 
+PASS organizer cannot check themselves in 
+PASS organizer cannot manually check themselves in 
+PASS waitlisted attendee cannot be checked in 
+PASS manual check-in fallback 
+PASS checked-in attendee cannot cancel 
+PASS attendee cancels registration 
+PASS earliest waitlisted promoted with a new ticket 
+PASS cancelled ticket invalidated 
+PASS counts consistent after promotion 
+PASS promotion and cancellation notifications 
+PASS re-registration joins the back of the waiting list 
+PASS registration deadline enforced 
+PASS organizer edits venue; protected fields unchanged 
+PASS registrants notified of event update 
+PASS other association cannot cancel event 
+PASS platform moderator cannot use routine cancellation 
+PASS organizer cancels event 
+PASS registrants notified of cancellation 
+PASS cannot register for cancelled event 
+PASS cannot check in to cancelled event 
+PASS cancelled event cannot be edited 
+PASS cancelled published event still visible with status 
+PASS member saves event 
+PASS cannot save unpublished event 
+PASS saved events are private 
+PASS organizer adds event photo 
+PASS gallery path must belong to the event 
+PASS member cannot add event photos 
+PASS organizer cannot upload organisation profile media (owner only) 
+PASS organizer uploads event media 
+PASS secretary cannot upload organisation media 
+PASS owner uploads organisation profile media 
+PASS cross-association media upload blocked 
+PASS cross-association logo upload blocked 
+PASS guest reads media of public items only (not members-only/unpublished events) 
+PASS member reads members-only event media, not drafts 
+PASS reminders sent once, 24h before start 
+PASS late registrant reminded without duplicating earlier attendees 
+PASS guest cannot trigger reminders 
+PASS privileged actions audited 
+[events] 137 passed, 0 failed
+[governance] migrations applied: 0001_foundation.sql, 0002_auth_profiles_storage.sql, 0003_janazah.sql, 0004_events_associations.sql
+[governance] then applied: 0005_organisation_governance.sql, 0006_matrimony.sql, 0007_matrimony_approval.sql, 0008_genealogy.sql, 0009_community_social.sql, 0010_admin_dashboard.sql
+PASS existing registrations and ticket codes preserved 
+PASS existing published event intact with consistent counts 
+PASS existing memberships preserved 
+PASS single authoritative owner; extra owner demoted to president; founder recorded 
+PASS exactly one owner row 
+PASS owner normalisation audited 
+PASS misleading public titles cleared 
+PASS existing pending event kept as a draft 
+PASS registrant automatically becomes owner and founder 
+PASS owner membership created 
+PASS ordinary role assignment cannot create another owner 
+PASS member cannot grant themselves ownership 
+PASS no direct role update 
+PASS member cannot take owner_id 
+PASS owner cannot rewrite owner/founder via profile edit 
+PASS database forbids a second owner row 
+PASS owner cannot leave 
+PASS owner cannot be removed 
+PASS owner appoints treasurer 
+PASS president cannot assign roles 
+PASS secretary cannot assign roles 
+PASS treasurer cannot assign roles 
+PASS event organiser cannot assign roles 
+PASS member cannot assign roles 
+PASS president cannot approve memberships 
+PASS event organiser cannot approve memberships 
+PASS president cannot remove members 
+PASS president cannot view member list 
+PASS platform admin cannot view member list 
+PASS president cannot edit organisation profile 
+PASS president cannot post announcements 
+PASS owner approves membership 
+PASS owner appoints committee member 
+PASS owner removes a member 
+PASS member may leave voluntarily 
+PASS set_committee_listing ignores supplied titles 
+PASS public_title not directly writable 
+PASS database constraint rejects any public title 
+PASS committee shows official roles; founder flagged 
+PASS committee consent can be withdrawn 
+PASS owner publishes own organisation's event 
+PASS president publishes own organisation's event 
+PASS event organiser publishes own organisation's event 
+PASS president publishes an internal (legacy) draft 
+PASS secretary cannot create events 
+PASS treasurer cannot create events 
+PASS committee member cannot create events 
+PASS member cannot create events 
+PASS secretary cannot publish 
+PASS member cannot publish 
+PASS other organisation owner cannot publish 
+PASS platform admin cannot publish 
+PASS platform moderator cannot publish 
+PASS organiser edits draft 
+PASS organiser deletes a draft 
+PASS published events cannot be deleted 
+PASS unverified organisation cannot create events 
+PASS unverified organisation cannot publish 
+PASS officers cannot cancel other organisations’ events 
+PASS officers cannot edit other organisations’ events 
+PASS officers cannot see other organisations’ attendees 
+PASS officers cannot add to other organisations’ gallery 
+PASS owner cannot use platform verification 
+PASS owner cannot grant platform roles 
+PASS owner cannot use platform safety removal 
+PASS president cannot use platform verification 
+PASS president cannot grant platform roles 
+PASS president cannot use platform safety removal 
+PASS event organiser cannot use platform verification 
+PASS event organiser cannot grant platform roles 
+PASS event organiser cannot use platform safety removal 
+PASS organisation owner cannot moderate Janazah 
+PASS organisation officer cannot see pending Janazah 
+PASS platform admin cannot check in without organisation role 
+PASS platform admin cannot edit organisation events 
+PASS members cannot use platform removal 
+PASS platform removal requires a recorded reason 
+PASS platform moderator removes an event for safety 
+PASS platform removal is a separate audited action 
+PASS president adds to organisation gallery 
+PASS event organiser adds event photos 
+PASS secretary cannot add gallery photos 
+PASS member cannot add event photos 
+PASS president uploads to gallery folder 
+PASS president cannot upload profile media 
+PASS organiser uploads event media 
+PASS cross-organisation event media blocked 
+PASS W2 waitlisted before capacity change 
+PASS organiser raises capacity 
+PASS capacity increase promotes in registration order 
+PASS counts consistent after promotion 
+PASS promoted attendee notified 
+PASS no duplicate reminder for attendees reminded before 0005 
+PASS late registrant reminded; earlier attendee not reminded twice 
+PASS owner cannot suspend own organisation 
+PASS suspension requires a note 
+PASS admin suspends organisation 
+PASS suspended organisation event hidden from guests 
+PASS hidden from non-registered members 
+PASS registered attendee keeps access 
+PASS registrants notified event unavailable 
+PASS no new registrations while suspended 
+PASS suspended organisation cannot create events 
+PASS suspended organisation cannot upload profile media 
+PASS suspended organisation cannot upload gallery media 
+PASS suspended organisation cannot add gallery items 
+PASS suspended organisation profile frozen 
+PASS suspended organisation hidden from directory 
+PASS admin reinstates organisation 
+PASS events visible again after reinstatement 
+PASS non-owner cannot offer ownership 
+PASS ownership can only go to an active member 
+PASS owner offers ownership to president 
+PASS only the invited member can accept 
+PASS ownership unchanged until accepted 
+PASS president accepts ownership 
+PASS atomic transfer: one owner, previous owner becomes president, founder preserved 
+PASS ownership transfer audited 
+PASS previous owner lost governance rights 
+PASS owner of an active organisation cannot delete account 
+PASS confirmed attendee deletes account 
+PASS deleted attendee frees place and next waitlisted is promoted 
+PASS sole owner of an empty organisation can delete account 
+PASS empty organisation removed with its owner 
+PASS counts stay consistent after account deletions 
+[governance] 125 passed, 0 failed
+[matrimony] migrations applied: 0001_foundation.sql, 0002_auth_profiles_storage.sql, 0003_janazah.sql, 0004_events_associations.sql, 0005_organisation_governance.sql, 0006_matrimony.sql, 0007_matrimony_approval.sql, 0008_genealogy.sql, 0009_community_social.sql, 0010_admin_dashboard.sql
+PASS under-18 date of birth rejected by the backend 
+PASS no profile stored for a minor 
+PASS participation requires explicit consent 
+PASS profiles cannot be inserted directly (bypassing checks) 
+PASS F1 created 
+PASS M1 created 
+PASS activation + explicit visibility opt-in 
+PASS phone numbers rejected in profile text 
+PASS email addresses rejected in profile text 
+PASS invalid height rejected 
+PASS guest cannot discover 
+PASS guest cannot read matrimonial profiles 
+PASS guest cannot view a profile 
+PASS guest cannot read interests 
+PASS non-participant cannot use discovery 
+PASS non-participant cannot view profiles 
+PASS non-participant sees no matrimonial rows 
+PASS participants can read only their own row 
+PASS another member’s answers and date of birth are unreadable 
+PASS members cannot self-verify by direct update 
+PASS questionnaire specification readable by members 
+PASS mutually eligible member suggested 
+PASS discovery cards expose no private fields 
+PASS live profiles carry reviewer-verified identity and age labels 
+PASS profile view shares only sections the owner chose (interests by default) 
+PASS profile view never includes faith answers unless shared 
+PASS owner can widen what is shared 
+PASS owner preview matches what others see (no DOB/answers beyond shared) 
+PASS legacy settings mirror the authoritative profile 
+PASS contradictory direct settings writes are overridden 
+PASS non-participants are never marked visible 
+PASS two-way gender preference: women not suggested to a woman seeking a man 
+PASS own profile never suggested 
+PASS member outside my age range excluded 
+PASS member whose essential age requirement I fail is excluded (two-way) 
+PASS flexible preference mismatch still suggested 
+PASS essential marital requirement filters out non-matching member 
+PASS flexible preferences are counted, not enforced 
+PASS essential lifestyle requirement applied server-side to private answers 
+PASS internal helpers are not callable by members 
+PASS insufficient questionnaire coverage gives no percentage 
+PASS coverage reported separately 
+PASS scores are whole numbers within 0–100 or null 
+PASS database score equals the TypeScript reference implementation 
+PASS explanations agree with the reference, limited to sections the member shares 
+PASS sorted by compatibility (highest first, insufficient last) 
+PASS database questionnaire specification mirrors src/lib/compatibility.ts 
+PASS 40 random answer pairs: SQL and TypeScript scoring identical 
+PASS identical answers score 100% 
+PASS no shared answers: insufficient, never 0% or 100% 
+PASS invalid answers discarded on save 
+PASS answers can be revised after onboarding 
+PASS an answer can be withdrawn 
+PASS pagination honours the page size 
+PASS search and filters narrow results 
+PASS saved profile persists (fresh query) 
+PASS saved profile stored server-side 
+PASS dismissed profile no longer suggested 
+PASS dismissed list persists 
+PASS dismissal can be undone 
+PASS saved table not writable directly 
+PASS self-interest rejected 
+PASS interest sent 
+PASS duplicate interest rejected 
+PASS reverse interest while one is pending is rejected 
+PASS sender cannot accept their own interest 
+PASS unrelated member cannot accept 
+PASS interest status cannot be changed directly 
+PASS interests cannot be inserted directly 
+PASS recipient sees the received interest 
+PASS sender sees the sent interest 
+PASS interest notification created without private details 
+PASS member with a pending interest leaves suggestions 
+PASS sender can withdraw a pending interest 
+PASS withdrawn interest cannot be accepted 
+PASS repeat interest blocked during the 30-day cooling period 
+PASS withdrawn interest hidden from the recipient 
+PASS recipient can decline 
+PASS declined sender cannot send again 
+PASS decline notification sent 
+PASS sent list shows declined status 
+PASS mutual acceptance creates an introduction 
+PASS introduction has exactly one private two-person conversation 
+PASS an interest cannot be accepted twice 
+PASS acceptance notification sent 
+PASS introduction listed for both participants 
+PASS conversations cannot be created directly 
+PASS members cannot be added to a conversation 
+PASS messages cannot be inserted directly 
+PASS messages table not directly readable 
+PASS participants read the conversation history 
+PASS unrelated member cannot read the conversation 
+PASS non-participant cannot read the conversation 
+PASS moderators have no unrestricted access to conversations 
+PASS guest cannot read conversations 
+PASS unrelated member cannot send into the conversation 
+PASS messages persisted 
+PASS realtime events visible only to their recipient 
+PASS conversation list with unread count 
+PASS unread cleared after reading 
+PASS read receipt shown when both enable it 
+PASS read receipts respect privacy preferences 
+PASS one unread message notification per conversation (no spam) 
+PASS message notification contains no message content 
+PASS owner uploads to private matrimony bucket 
+PASS cannot upload into another member’s folder 
+PASS cannot register another member’s photograph 
+PASS owner can preview their own photograph 
+PASS photograph hidden after acceptance until the owner authorises 
+PASS no photo paths returned without authorisation 
+PASS authorised introduced member can view 
+PASS authorised paths returned 
+PASS sharing is independent: F1 still cannot see M1’s photos 
+PASS unrelated member never sees photographs 
+PASS guest never sees photographs 
+PASS moderator has no photograph access 
+PASS photos of members without an introduction stay private 
+PASS revoked photograph permission takes effect immediately 
+PASS family invitation created 
+PASS invitation responds the same for unknown emails (no account discovery) 
+PASS cannot invite yourself 
+PASS invitee notified 
+PASS invitee sees the pending invitation 
+PASS another account cannot accept the invitation 
+PASS no access before acceptance 
+PASS unconfirmed email cannot accept an invitation 
+PASS representative explicitly accepts 
+PASS member notified of acceptance 
+PASS family setting reflects the real representative state 
+PASS representative sees only permitted categories 
+PASS representative never receives messages, photographs or answers 
+PASS member changes sharing permissions precisely 
+PASS representative notified of permission change 
+PASS representative cannot accept introductions for the member 
+PASS representative cannot share the member’s photographs 
+PASS revoked representative loses access 
+PASS family setting cleared on revocation 
+PASS invitation can be declined 
+PASS existing permissions unchanged: president publishes events 
+PASS existing permissions unchanged: president cannot assign roles 
+PASS organisation owner has no matrimonial moderation access 
+PASS organisation owner cannot see verification documents 
+PASS organisation president has no matrimonial moderation access 
+PASS organisation president cannot see verification documents 
+PASS organisation roles do not grant matrimony moderation 
+PASS platform moderators can moderate matrimony 
+PASS members cannot grant themselves moderator 
+PASS set_user_role refuses non-admins 
+PASS message report submitted 
+PASS report needs a reason 
+PASS cannot report a message from a conversation you are not in 
+PASS only members who encountered a profile can report it 
+PASS moderator sees the report with only the single reported message 
+PASS moderator view excludes date of birth and contact details 
+PASS reports not directly readable 
+PASS impersonation report accepted 
+PASS moderator suspends the matrimonial profile 
+PASS suspended profile excluded from discovery 
+PASS suspended profile cannot be viewed 
+PASS suspended member cannot discover 
+PASS community account unaffected by matrimonial suspension 
+PASS privileged actions audited 
+PASS suspended member notified 
+PASS reporter told the report was reviewed 
+PASS a report is reviewed once 
+PASS moderator can reinstate 
+PASS members cannot suspend others 
+PASS identity documents cannot be uploaded while document collection is disabled 
+PASS document verification refused while disabled (in-person offered instead) 
+PASS only administrators can enable document collection 
+PASS verification request submitted 
+FAIL identity pending, not verified {"identity_status":"unverified"}
+FAIL date of birth locked while verification is pending [{"matrimony_save_profile":""}]
+PASS unverified identity never shows a verified badge, even with a confirmed email 
+FAIL moderator can open the pending document null
+PASS other members cannot open identity documents 
+PASS organisation officers cannot open identity documents 
+FAIL moderator queue lists the pending request []
+FAIL identity and age verified only by a moderator decision {"identity_status":"unverified","a":false}
+PASS ordinary members still cannot read the document queued for deletion 
+FAIL deletion is not confirmed while the file still exists "ERR: Not queued for deletion"
+FAIL deletion confirmed only after the file is gone "ERR: Not queued for deletion"
+ ELIFECYCLE  Command failed with exit code 1.
+
+--- stderr ---
+file:///workspaces/default/code/node_modules/.pnpm/@electric-sql+pglite@0.6.1/node_modules/@electric-sql/pglite/dist/chunk-DFZEZSL3.js:1
+import{b as ne,e as r,f as h,g as d,h as l,i as re,j as y}from"./chunk-OANWZUZO.js";var yn={};ne(yn,{ABSTIME:()=>Et,ACLITEM:()=>Ot,BIT:()=>Qt,BOOL:()=>ye,BPCHAR:()=>ve,BYTEA:()=>he,CHAR:()=>bt,CID:()=>St,CIDR:()=>Rt,CIRCLE:()=>Nt,DATE:()=>ze,FLOAT4:()=>Qe,FLOAT8:()=>_e,GTSVECTOR:()=>nn,INET:()=>kt,INT2:()=>Ve,INT4:()=>Fe,INT8:()=>be,INTERVAL:()=>Ft,JSON:()=>we,JSONB:()=>Ye,MACADDR:()=>Lt,MACADDR8:()=>Pt,MONEY:()=>Ut,NUMERIC:()=>vt,OID:()=>Ge,PATH:()=>xt,PG_DEPENDENCIES:()=>Zt,PG_LSN:()=>$t,PG_NDISTINCT:()=>Xt,PG_NODE_TREE:()=>Dt,POLYGON:()=>Mt,REFCURSOR:()=>Ht,REGCLASS:()=>jt,REGCONFIG:()=>rn,REGDICTIONARY:()=>sn,REGNAMESPACE:()=>an,REGOPER:()=>qt,REGOPERATOR:()=>Yt,REGPROC:()=>gt,REGPROCEDURE:()=>zt,REGROLE:()=>on,REGTYPE:()=>Wt,RELTIME:()=>Ct,SMGR:()=>It,TEXT:()=>ge,TID:()=>wt,TIME:()=>Vt,TIMESTAMP:()=>qe,TIMESTAMPTZ:()=>Ae,TIMETZ:()=>Gt,TINTERVAL:()=>Tt,TSQUERY:()=>tn,TSVECTOR:()=>en,TXID_SNAPSHOT:()=>Jt,UUID:()=>Kt,VARBIT:()=>_t,VARCHAR:()=>He,XID:()=>At,XML:()=>Bt,arrayParser:()=>mn,arraySerializer:()=>We,parseType:()=>se,parsers:()=>un,serializers:()=>cn,types:()=>je});y();var yt=globalThis.JSON.parse,ht=globalThis.JSON.stringify,ye=16,he=17,bt=18,be=20,Ve=21,Fe=23,gt=24,ge=25,Ge=26,wt=27,At=28,St=29,we=114,Bt=142,Dt=194,It=210,xt=602,Mt=604,Rt=650,Qe=700,_e=701,Et=702,Ct=703,Tt=704,Nt=718,Pt=774,Ut=790,Lt=829,kt=869,Ot=1033,ve=1042,He=1043,ze=1082,Vt=1083,qe=1114,Ae=1184,Ft=1186,Gt=1266,Qt=1560,_t=1562,vt=1700,Ht=1790,zt=2202,qt=2203,Yt=2204,jt=2205,Wt=2206,Kt=2950,Jt=2970,$t=3220,Xt=3361,Zt=3402,en=3614,tn=3615,nn=3642,rn=3734,sn=3769,Ye=3802,an=4089,on=4096,je={string:{to:ge,from:[ge,He,ve],serialize:e=>e instanceof Date?e.toISOString():e.toString(),parse:e=>e},number:{to:0,from:[Ve,Fe,Ge,Qe,_e],serialize:e=>e.toString(),parse:e=>+e},bigint:{to:be,from:[be],serialize:e=>e.toString(),parse:e=>{let t=BigInt(e);return t<Number.MIN_SAFE_INTEGER||t>Number.MAX_SAFE_INTEGER?t:Number(t)}},json:{to:we,from:[we,Ye],serialize:e=>typeof e=="string"?e:ht(e,(t,n)=>typeof n=="bigint"?n.toString():n),parse:e=>yt(e)},boolean:{to:ye,from:[ye],serialize:e=>{if(typeof e=="boolean")return e?"t":"f";if(typeof e=="number"){if(e===1)return"t";if(e===0)return"f"}else if(typeof e=="string"){let t=e.trim().toLowerCase();if(["true","t","yes","y","on","1"].includes(t))return"t";if(["false","f","no","n","off","0"].includes(t))return"f"}throw new Error("Invalid input for boolean type")},parse:e=>e==="t"},date:{to:Ae,from:[ze,qe,Ae],serialize:e=>{if(typeof e=="string")return e;if(e===1/0)return"infinity";if(e===-1/0)return"-infinity";if(typeof e=="number")return new Date(e).toISOString();if(e instanceof Date)return e.toISOString();throw new Error("Invalid input for date type")},parse:e=>e==="infinity"?1/0:e==="-infinity"?-1/0:new Date(e)},bytea:{to:he,from:[he],serialize:e=>{if(!(e instanceof Uint8Array))throw new Error("Invalid input for bytea type");return"\\x"+Array.from(e).map(t=>t.toString(16).padStart(2,"0")).join("")},parse:e=>{let t=e.slice(2);return Uint8Array.from({length:t.length/2},(n,s)=>parseInt(t.substring(s*2,(s+1)*2),16))}}},Se=ln(je),un=Se.parsers,cn=Se.serializers;function se(e,t,n){if(e===null)return null;let s=n?.[t]??Se.parsers[t];return s?s(e,t):e}function ln(e){return Object.keys(e).reduce(({parsers:t,serializers:n},s)=>{let{to:i,from:a,serialize:u,parse:m}=e[s];return n[i]=u,n[s]=u,t[s]=m,Array.isArray(a)?a.forEach(p=>{t[p]=m,n[p]=u}):(t[a]=m,n[a]=u),{parsers:t,serializers:n}},{parsers:{},serializers:{}})}var pn=/\\/g,dn=/"/g;function fn(e){return e.replace(pn,"\\\\").replace(dn,'\\"')}function We(e,t,n){if(Array.isArray(e)===!1)return e;if(!e.length)return"{}";let s=e[0],i=n===1020?";":",";return Array.isArray(s)?`{${e.map(a=>We(a,t,n)).join(i)}}`:`{${e.map(a=>(a===void 0&&(a=null),a===null?"null":'"'+fn(t?t(a):a.toString())+'"')).join(i)}}`}var me={i:0,char:null,str:"",quoted:!1,last:0,p:null};function mn(e,t,n){return me.i=me.last=0,Ke(me,e,t,n)[0]}function Ke(e,t,n,s){let i=[],a=s===1020?";":",";for(;e.i<t.length;e.i++){if(e.char=t[e.i],e.quoted)e.char==="\\"?e.str+=t[++e.i]:e.char==='"'?(i.push(n?n(e.str):e.str),e.str="",e.quoted=t[e.i+1]==='"',e.last=e.i+2):e.str+=e.char;else if(e.char==='"')e.quoted=!0;else if(e.char==="{")e.last=++e.i,i.push(Ke(e,t,n,s));else if(e.char==="}"){if(e.last<e.i){let u=t.slice(e.last,e.i);u==="NULL"&&!e.quoted?i.push(null):i.push(n?n(u):u)}e.quoted=!1,e.last=e.i+1;break}else if(e.char===a&&e.p!=="}"&&e.p!=='"'){let u=t.slice(e.last,e.i);u==="NULL"&&!e.quoted?i.push(null):i.push(n?n(u):u),e.last=e.i+1}e.p=e.char}return e.last<e.i&&i.push(n?n(t.slice(e.last,e.i+1)):t.slice(e.last,e.i+1)),i}var gn={};ne(gn,{parseDescribeStatementResults:()=>bn,parseResults:()=>hn});y();function hn(e,t,n,s){let i=[],a={rows:[],fields:[]},u=0,m=n?.parsers?{...t,...n.parsers}:t;return e.forEach(p=>{switch(p.name){case"rowDescription":{let E=p;a.fields=E.fields.map(I=>({name:I.name,dataTypeID:I.dataTypeID}));break}case"dataRow":{if(!a)break;let E=p;n?.rowMode==="array"?a.rows.push(E.fields.map((I,C)=>se(I,a.fields[C].dataTypeID,m))):a.rows.push(Object.fromEntries(E.fields.map((I,C)=>[a.fields[C].name,se(I,a.fields[C].dataTypeID,m)])));break}case"commandComplete":{let I=p.text.split(" "),C=I[0],de=parseInt(I[I.length-1],10);switch(C){case"INSERT":case"UPDATE":case"DELETE":case"COPY":case"MERGE":u+=de;break}let fe={...a,command:C,affectedRows:u};Number.isNaN(de)||(fe.rowCount=de),s&&(fe.blob=s),i.push(fe),a={rows:[],fields:[]};break}}}),i.length===0&&i.push({affectedRows:0,rows:[],fields:[]}),i}function bn(e){let t=e.find(n=>n.name==="parameterDescription");return t?t.dataTypeIDs:[]}y();y();y();function U(e){let t=e.length;for(let n=e.length-1;n>=0;n--){let s=e.charCodeAt(n);s>127&&s<=2047?t++:s>2047&&s<=65535&&(t+=2),s>=56320&&s<=57343&&n--}return t}var g,b,N,ae,L,A,ie,T,Je,P=class{constructor(t=256){this.size=t;h(this,A);h(this,g);h(this,b,5);h(this,N,!1);h(this,ae,new TextEncoder);h(this,L,0);d(this,g,l(this,A,ie).call(this,t))}addInt32(t){return l(this,A,T).call(this,4),r(this,g).setInt32(r(this,b),t,r(this,N)),d(this,b,r(this,b)+4),this}addInt16(t){return l(this,A,T).call(this,2),r(this,g).setInt16(r(this,b),t,r(this,N)),d(this,b,r(this,b)+2),this}addUint16(t){return l(this,A,T).call(this,2),r(this,g).setUint16(r(this,b),t,r(this,N)),d(this,b,r(this,b)+2),this}addCString(t){return t&&this.addString(t),l(this,A,T).call(this,1),r(this,g).setUint8(r(this,b),0),re(this,b)._++,this}addString(t=""){let n=U(t);return l(this,A,T).call(this,n),r(this,ae).encodeInto(t,new Uint8Array(r(this,g).buffer,r(this,b))),d(this,b,r(this,b)+n),this}add(t){return l(this,A,T).call(this,t.byteLength),new Uint8Array(r(this,g).buffer).set(new Uint8Array(t),r(this,b)),d(this,b,r(this,b)+t.byteLength),this}flush(t){let n=l(this,A,Je).call(this,t);return d(this,b,5),d(this,g,l(this,A,ie).call(this,this.size)),new Uint8Array(n)}};g=new WeakMap,b=new WeakMap,N=new WeakMap,ae=new WeakMap,L=new WeakMap,A=new WeakSet,ie=function(t){return new DataView(new ArrayBuffer(t))},T=function(t){if(r(this,g).byteLength-r(this,b)<t){let s=r(this,g).buffer,i=s.byteLength+(s.byteLength>>1)+t;d(this,g,l(this,A,ie).call(this,i)),new Uint8Array(r(this,g).buffer).set(new Uint8Array(s))}},Je=function(t){if(t){r(this,g).setUint8(r(this,L),t);let n=r(this,b)-(r(this,L)+1);r(this,g).setInt32(r(this,L)+1,n,r(this,N))}return r(this,g).buffer.slice(t?0:5,r(this,b))};var f=new P,wn=e=>{f.addInt16(3).addInt16(0);for(let s of Object.keys(e))f.addCString(s).addCString(e[s]);f.addCString("client_encoding").addCString("UTF8");let t=f.addCString("").flush(),n=t.byteLength+4;return new P().addInt32(n).add(t).flush()},An=()=>{let e=new DataView(new ArrayBuffer(8));return e.setInt32(0,8,!1),e.setInt32(4,80877103,!1),new Uint8Array(e.buffer)},Sn=e=>f.addCString(e).flush(112),Bn=(e,t)=>(f.addCString(e).addInt32(U(t)).addString(t),f.flush(112)),Dn=e=>f.addString(e).flush(112),In=e=>f.addCString(e).flush(81),xn=[],Mn=e=>{let t=e.name??"";t.length>63&&(console.error("Warning! Postgres only supports 63 characters for query names."),console.error("You supplied %s (%s)",t,t.length),console.error("This can cause conflicts and silent errors executing queries"));let n=f.addCString(t).addCString(e.text).addInt16(e.types?.length??0);return e.types?.forEach(s=>n.addInt32(s)),f.flush(80)},k=new P;var Rn=(e,t)=>{for(let n=0;n<e.length;n++){let s=t?t(e[n],n):e[n];if(s===null)f.addInt16(0),k.addInt32(-1);else if(s instanceof ArrayBuffer||ArrayBuffer.isView(s)){let i=ArrayBuffer.isView(s)?s.buffer.slice(s.byteOffset,s.byteOffset+s.byteLength):s;f.addInt16(1),k.addInt32(i.byteLength),k.add(i)}else f.addInt16(0),k.addInt32(U(s)),k.addString(s)}},En=(e={})=>{let t=e.portal??"",n=e.statement??"",s=e.binary??!1,i=e.values??xn,a=i.length;return f.addCString(t).addCString(n),f.addUint16(a),Rn(i,e.valueMapper),f.addUint16(a),f.add(k.flush()),f.addInt16(s?1:0),f.flush(66)},Cn=new Uint8Array([69,0,0,0,9,0,0,0,0,0]),Tn=e=>{if(!e||!e.portal&&!e.rows)return Cn;let t=e.portal??"",n=e.rows??0,s=U(t),i=4+s+1+4,a=new DataView(new ArrayBuffer(1+i));return a.setUint8(0,69),a.setInt32(1,i,!1),new TextEncoder().encodeInto(t,new Uint8Array(a.buffer,5)),a.setUint8(s+5,0),a.setUint32(a.byteLength-4,n,!1),new Uint8Array(a.buffer)},Nn=(e,t)=>{let n=new DataView(new ArrayBuffer(16));return n.setInt32(0,16,!1),n.setInt16(4,1234,!1),n.setInt16(6,5678,!1),n.setInt32(8,e,!1),n.setInt32(12,t,!1),new Uint8Array(n.buffer)},Be=(e,t)=>{let n=new P;return n.addCString(t),n.flush(e)},Pn=f.addCString("P").flush(68),Un=f.addCString("S").flush(68),Ln=e=>e.name?Be(68,`${e.type}${e.name??""}`):e.type==="P"?Pn:Un,kn=e=>{let t=`${e.type}${e.name??""}`;return Be(67,t)},On=e=>f.add(e).flush(100),Vn=e=>Be(102,e),oe=e=>new Uint8Array([e,0,0,0,4]),Fn=oe(72),Gn=oe(83),Qn=oe(88),_n=oe(99),$e={startup:wn,password:Sn,requestSsl:An,sendSASLInitialResponseMessage:Bn,sendSCRAMClientFinalMessage:Dn,query:In,parse:Mn,bind:En,execute:Tn,describe:Ln,close:kn,flush:()=>Fn,sync:()=>Gn,end:()=>Qn,copyData:On,copyDone:()=>_n,copyFail:Vn,cancel:Nn};var Ne={};ne(Ne,{AuthenticationCleartextPassword:()=>G,AuthenticationMD5Password:()=>Q,AuthenticationOk:()=>F,AuthenticationSASL:()=>_,AuthenticationSASLContinue:()=>v,AuthenticationSASLFinal:()=>H,BackendKeyDataMessage:()=>J,CommandCompleteMessage:()=>Z,CopyDataMessage:()=>z,CopyResponse:()=>q,DataRowMessage:()=>ee,DatabaseError:()=>O,Field:()=>Y,NoticeMessage:()=>te,NotificationResponseMessage:()=>$,ParameterDescriptionMessage:()=>W,ParameterStatusMessage:()=>K,ReadyForQueryMessage:()=>X,RowDescriptionMessage:()=>j,bindComplete:()=>Ie,closeComplete:()=>xe,copyDone:()=>Te,emptyQuery:()=>Ce,noData:()=>Me,parseComplete:()=>De,portalSuspended:()=>Re,replicationStart:()=>Ee});y();var De={name:"parseComplete",length:5},Ie={name:"bindComplete",length:5},xe={name:"closeComplete",length:5},Me={name:"noData",length:5},Re={name:"portalSuspended",length:5},Ee={name:"replicationStart",length:4},Ce={name:"emptyQuery",length:4},Te={name:"copyDone",length:4},F=class{constructor(t){this.length=t;this.name="authenticationOk"}},G=class{constructor(t){this.length=t;this.name="authenticationCleartextPassword"}},Q=class{constructor(t,n){this.length=t;this.salt=n;this.name="authenticationMD5Password"}},_=class{constructor(t,n){this.length=t;this.mechanisms=n;this.name="authenticationSASL"}},v=class{constructor(t,n){this.length=t;this.data=n;this.name="authenticationSASLContinue"}},H=class{constructor(t,n){this.length=t;this.data=n;this.name="authenticationSASLFinal"}},O=class extends Error{constructor(n,s,i){super(n);this.length=s;this.name=i}},z=class{constructor(t,n){this.length=t;this.chunk=n;this.name="copyData"}},q=class{constructor(t,n,s,i){this.length=t;this.name=n;this.binary=s;this.columnTypes=new Array(i)}},Y=class{constructor(t,n,s,i,a,u,m){this.name=t;this.tableID=n;this.columnID=s;this.dataTypeID=i;this.dataTypeSize=a;this.dataTypeModifier=u;this.format=m}},j=class{constructor(t,n){this.length=t;this.fieldCount=n;this.name="rowDescription";this.fields=new Array(this.fieldCount)}},W=class{constructor(t,n){this.length=t;this.parameterCount=n;this.name="parameterDescription";this.dataTypeIDs=new Array(this.parameterCount)}},K=class{constructor(t,n,s){this.length=t;this.parameterName=n;this.parameterValue=s;this.name="parameterStatus"}},J=class{constructor(t,n,s){this.length=t;this.processID=n;this.secretKey=s;this.name="backendKeyData"}},$=class{constructor(t,n,s,i){this.length=t;this.processId=n;this.channel=s;this.payload=i;this.name="notification"}},X=class{constructor(t,n){this.length=t;this.status=n;this.name="readyForQuery"}},Z=class{constructor(t,n){this.length=t;this.text=n;this.name="commandComplete"}},ee=class{constructor(t,n){this.length=t;this.fields=n;this.name="dataRow";this.fieldCount=n.length}},te=class{constructor(t,n){this.length=t;this.message=n;this.name="notice"}};var zn={};ne(zn,{Parser:()=>pe,messages:()=>Ne,serialize:()=>$e});y();y();y();var Pe={text:0,binary:1};y();var vn=new ArrayBuffer(0),x,w,ce,le,V,ue=class{constructor(t=0){h(this,x,new DataView(vn));h(this,w);h(this,ce,"utf-8");h(this,le,new TextDecoder(r(this,ce)));h(this,V,!1);d(this,w,t)}setBuffer(t,n){d(this,w,t),d(this,x,new DataView(n))}int16(){let t=r(this,x).getInt16(r(this,w),r(this,V));return d(this,w,r(this,w)+2),t}uint16(){let t=r(this,x).getUint16(r(this,w),r(this,V));return d(this,w,r(this,w)+2),t}byte(){let t=r(this,x).getUint8(r(this,w));return re(this,w)._++,t}int32(){let t=r(this,x).getInt32(r(this,w),r(this,V));return d(this,w,r(this,w)+4),t}string(t){return r(this,le).decode(this.bytes(t))}cstring(){let t=r(this,w),n=t;for(;r(this,x).getUint8(n++)!==0;);let s=this.string(n-t-1);return d(this,w,n),s}bytes(t){let n=r(this,x).buffer.slice(r(this,w),r(this,w)+t);return d(this,w,r(this,w)+t),new Uint8Array(n)}};x=new WeakMap,w=new WeakMap,ce=new WeakMap,le=new WeakMap,V=new WeakMap;var Ue=1,Hn=4,Xe=Ue+Hn,Ze=new ArrayBuffer(0);var S,B,D,o,c,Le,et,tt,nt,rt,st,it,at,ke,ot,ut,ct,lt,pt,dt,ft,mt,Oe,pe=class{constructor(){h(this,c);h(this,S,new DataView(Ze));h(this,B,0);h(this,D,0);h(this,o,new ue)}parse(t,n){l(this,c,et).call(this,ArrayBuffer.isView(t)?t.buffer.slice(t.byteOffset,t.byteOffset+t.byteLength):t);let s=r(this,D)+r(this,B),i=r(this,D);for(;i+Xe<=s;){let a=r(this,S).getUint8(i),u=r(this,S).getUint32(i+Ue,!1),m=Ue+u;if(m+i<=s&&u>0){let p;try{p=l(this,c,tt).call(this,i+Xe,a,u,r(this,S).buffer)}catch(E){throw l(this,c,Le).call(this),E}n(p),i+=m}else break}i===s?l(this,c,Le).call(this):(d(this,B,s-i),d(this,D,i))}};S=new WeakMap,B=new WeakMap,D=new WeakMap,o=new WeakMap,c=new WeakSet,Le=function(){d(this,S,new DataView(Ze)),d(this,B,0),d(this,D,0)},et=function(t){if(r(this,B)>0){let n=r(this,B)+t.byteLength;if(n+r(this,D)>r(this,S).byteLength){let i;if(n<=r(this,S).byteLength&&r(this,D)>=r(this,B))i=r(this,S).buffer;else{let a=r(this,S).byteLength*2;for(;n>=a;)a*=2;i=new ArrayBuffer(a)}new Uint8Array(i).set(new Uint8Array(r(this,S).buffer,r(this,D),r(this,B))),d(this,S,new DataView(i)),d(this,D,0)}new Uint8Array(r(this,S).buffer).set(new Uint8Array(t),r(this,D)+r(this,B)),d(this,B,n)}else d(this,S,new DataView(t)),d(this,D,0),d(this,B,t.byteLength)},tt=function(t,n,s,i){switch(n){case 50:return Ie;case 49:return De;case 51:return xe;case 110:return Me;case 115:return Re;case 99:return Te;case 87:return Ee;case 73:return Ce;case 68:return l(this,c,pt).call(this,t,s,i);case 67:return l(this,c,rt).call(this,t,s,i);case 90:return l(this,c,nt).call(this,t,s,i);case 65:return l(this,c,ot).call(this,t,s,i);case 82:return l(this,c,mt).call(this,t,s,i);case 83:return l(this,c,dt).call(this,t,s,i);case 75:return l(this,c,ft).call(this,t,s,i);case 69:return l(this,c,Oe).call(this,t,s,i,"error");case 78:return l(this,c,Oe).call(this,t,s,i,"notice");case 84:return l(this,c,ut).call(this,t,s,i);case 116:return l(this,c,lt).call(this,t,s,i);case 71:return l(this,c,it).call(this,t,s,i);case 72:return l(this,c,at).call(this,t,s,i);case 100:return l(this,c,st).call(this,t,s,i);default:return new O("received invalid response: "+n.toString(16),s,"error")}},nt=function(t,n,s){r(this,o).setBuffer(t,s);let i=r(this,o).string(1);return new X(n,i)},rt=function(t,n,s){r(this,o).setBuffer(t,s);let i=r(this,o).cstring();return new Z(n,i)},st=function(t,n,s){let i=s.slice(t,t+(n-4));return new z(n,new Uint8Array(i))},it=function(t,n,s){return l(this,c,ke).call(this,t,n,s,"copyInResponse")},at=function(t,n,s){return l(this,c,ke).call(this,t,n,s,"copyOutResponse")},ke=function(t,n,s,i){r(this,o).setBuffer(t,s);let a=r(this,o).byte()!==0,u=r(this,o).int16(),m=new q(n,i,a,u);for(let p=0;p<u;p++)m.columnTypes[p]=r(this,o).int16();return m},ot=function(t,n,s){r(this,o).setBuffer(t,s);let i=r(this,o).int32(),a=r(this,o).cstring(),u=r(this,o).cstring();return new $(n,i,a,u)},ut=function(t,n,s){r(this,o).setBuffer(t,s);let i=r(this,o).int16(),a=new j(n,i);for(let u=0;u<i;u++)a.fields[u]=l(this,c,ct).call(this);return a},ct=function(){let t=r(this,o).cstring(),n=r(this,o).int32(),s=r(this,o).int16(),i=r(this,o).int32(),a=r(this,o).int16(),u=r(this,o).int32(),m=r(this,o).int16()===0?Pe.text:Pe.binary;return new Y(t,n,s,i,a,u,m)},lt=function(t,n,s){r(this,o).setBuffer(t,s);let i=r(this,o).uint16(),a=new W(n,i);for(let u=0;u<i;u++)a.dataTypeIDs[u]=r(this,o).int32();return a},pt=function(t,n,s){r(this,o).setBuffer(t,s);let i=r(this,o).int16(),a=new Array(i);for(let u=0;u<i;u++){let m=r(this,o).int32();a[u]=m===-1?null:r(this,o).string(m)}return new ee(n,a)},dt=function(t,n,s){r(this,o).setBuffer(t,s);let i=r(this,o).cstring(),a=r(this,o).cstring();return new K(n,i,a)},ft=function(t,n,s){r(this,o).setBuffer(t,s);let i=r(this,o).int32(),a=r(this,o).int32();return new J(n,i,a)},mt=function(t,n,s){r(this,o).setBuffer(t,s);let i=r(this,o).int32();switch(i){case 0:return new F(n);case 3:return new G(n);case 5:return new Q(n,r(this,o).bytes(4));case 10:{let a=[];for(;;){let u=r(this,o).cstring();if(u.length===0)return new _(n,a);a.push(u)}}case 11:return new v(n,r(this,o).string(n-8));case 12:return new H(n,r(this,o).string(n-8));default:throw new Error("Unknown authenticationOk message type "+i)}},Oe=function(t,n,s,i){r(this,o).setBuffer(t,s);let a={},u=r(this,o).string(1);for(;u!=="\0";)a[u]=r(this,o).cstring(),u=r(this,o).string(1);let m=a.M,p=i==="notice"?new te(n,m):new O(m,n,i);return p.severity=a.S,p.code=a.C,p.detail=a.D,p.hint=a.H,p.position=a.P,p.internalPosition=a.p,p.internalQuery=a.q,p.where=a.W,p.schema=a.s,p.table=a.t,p.column=a.c,p.dataType=a.d,p.constraint=a.n,p.file=a.F,p.line=a.L,p.routine=a.R,p};export{ge as a,un as b,cn as c,We as d,mn as e,yn as f,hn as g,bn as h,gn as i,$e as j,O as k,$ as l,te as m,Ne as n,pe as o,zn as p};
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            
+
+error: invalid input syntax for type uuid: "ERR: Document upload is not available. Please request in-person verification instead."
+    at pe.Oe (file:///workspaces/default/code/node_modules/.pnpm/@electric-sql+pglite@0.6.1/node_modules/@electric-sql/pglite/dist/chunk-DFZEZSL3.js:1:18272)
+    at pe.tt (file:///workspaces/default/code/node_modules/.pnpm/@electric-sql+pglite@0.6.1/node_modules/@electric-sql/pglite/dist/chunk-DFZEZSL3.js:1:15658)
+    at pe.parse (file:///workspaces/default/code/node_modules/.pnpm/@electric-sql+pglite@0.6.1/node_modules/@electric-sql/pglite/dist/chunk-DFZEZSL3.js:1:14332)
+    at z.Ae (file:///workspaces/default/code/node_modules/.pnpm/@electric-sql+pglite@0.6.1/node_modules/@electric-sql/pglite/dist/chunk-GE4YWJAD.js:5:1759)
+    at file:///workspaces/default/code/node_modules/.pnpm/@electric-sql+pglite@0.6.1/node_modules/@electric-sql/pglite/dist/chunk-GE4YWJAD.js:5:1151
+    at wasm://wasm/0241bbbe:wasm-function[11422]:0x565b8b
+    at wasm://wasm/0241bbbe:wasm-function[3764]:0x22c9dc
+    at wasm://wasm/0241bbbe:wasm-function[3805]:0x233356
+    at wasm://wasm/0241bbbe:wasm-function[3815]:0x23358b
+    at wasm://wasm/0241bbbe:wasm-function[10408]:0x5137a4 {
+  length: 185,
+  severity: 'ERROR',
+  code: '22P02',
+  detail: undefined,
+  hint: undefined,
+  position: '210',
+  internalPosition: undefined,
+  internalQuery: undefined,
+  where: undefined,
+  schema: undefined,
+  table: undefined,
+  column: undefined,
+  dataType: undefined,
+  constraint: undefined,
+  file: 'uuid.c',
+  line: '194',
+  routine: 'string_to_uuid',
+  query: "select document_path, (select count(*)::int from storage.objects where name='76e6ace1-271c-47db-8faf-b9c0e38d087a/44444444-4444-4444-4444-444444444444.jpg') files from matrimony_verification_requests where id='ERR: Document upload is not available. Please request in-person verification instead.'",
+  params: [],
+  queryOptions: undefined
+}
+
+Node.js v22.23.5

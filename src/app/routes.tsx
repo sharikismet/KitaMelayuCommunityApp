@@ -61,6 +61,15 @@ import { GroupCreate, GroupDetail, GroupManage, GroupsPage } from '@/screens/com
 import { ConnectionsPage as MemberConnections, MemberProfile } from '@/screens/community/Connections'
 import { CommunityThread } from '@/screens/community/CommunityMessages'
 import { CommunityModeration } from '@/screens/community/Moderation'
+import { AdminLayout } from '@/screens/admin/AdminLayout'
+import { AdminDashboard } from '@/screens/admin/Dashboard'
+import { AdminMembers } from '@/screens/admin/Members'
+import { AdminModeration } from '@/screens/admin/Moderation'
+import { AdminAnnouncements } from '@/screens/admin/Announcements'
+import { AdminModules } from '@/screens/admin/Modules'
+import { AdminSettings } from '@/screens/admin/Settings'
+import { AdminAudit } from '@/screens/admin/Audit'
+import { AdminHealth } from '@/screens/admin/Health'
 
 // Hash routing keeps deep links working inside Capacitor's file-based WebView.
 export const router = createHashRouter([
@@ -165,6 +174,18 @@ export const router = createHashRouter([
               { path: 'settings/security', Component: AccountSecurity },
               { path: 'account', Component: AccountHub },
               { path: 'help', Component: Help },
+              { path:'admin',Component:AdminLayout,children:[
+                {index:true,Component:AdminDashboard},
+                {path:'members',Component:AdminMembers},
+                {path:'roles',element:<AdminMembers rolesOnly/>},
+                {path:'approvals',element:<AdminModeration approvalsOnly/>},
+                {path:'moderation',Component:AdminModeration},
+                {path:'announcements',Component:AdminAnnouncements},
+                {path:'modules',Component:AdminModules},
+                {path:'settings',Component:AdminSettings},
+                {path:'audit',Component:AdminAudit},
+                {path:'health',Component:AdminHealth},
+              ]},
               { path: '*', Component: NotFound },
                 ],
               },

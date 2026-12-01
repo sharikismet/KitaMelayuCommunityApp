@@ -161,3 +161,25 @@ pnpm build && npx cap add android && npx cap sync android
 ```
 
 `capacitor.config.json` and `public/manifest.webmanifest` are already in place.
+# Phase 7 — Central Administration Centre
+
+Phase 7 adds a role-aware Administration Centre at `#/admin` without replacing the specialist moderation workflows introduced in earlier phases.
+
+## Database migration
+
+Apply `supabase/migrations/0010_admin_dashboard.sql` once, after migrations `0001` through `0009`. The migration adds the module registry, allowlisted platform settings, announcements, account restrictions, staff/admin RPCs, immutable audit access and backend write guards. Do not edit or re-run earlier migrations.
+
+The app uses the existing anonymous Supabase client only. The migration must be applied manually through the connected Supabase project's SQL editor or the established migration deployment process; no service-role credential is shipped to the browser.
+
+## Permissions and privacy
+
+- Verified representatives, moderators and administrators can open aggregate overview and authorised moderation queues.
+- Member search, role changes, account restrictions, announcements, modules, settings, audit history and health diagnostics are administrator-only.
+- Central moderation links to existing specialist screens and does not expose private messages, matrimonial answers/photos/documents, genealogy person records, secrets or credentials.
+- Suspensions and module maintenance are enforced by database write triggers. Privacy controls, recovery, safety reports and account deletion remain available.
+- Future modules are registry placeholders and cannot be enabled until explicitly marked as implemented.
+- Matrimony identity-document uploads remain disabled until reliable server-side deletion exists.
+
+## Operational limitations
+
+Scheduled announcements become visible when due, but persistent inbox delivery requires an administrator to use **Publish due announcements**; no `pg_cron` installation is assumed. Native push and a service-role media cleanup worker are not included. Authentication providers, credentials, storage, email, realtime publication and infrastructure settings remain Supabase Dashboard operations.

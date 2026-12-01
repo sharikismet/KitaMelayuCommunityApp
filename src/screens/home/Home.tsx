@@ -18,6 +18,7 @@ import { Logo } from '@/components/brand/Logo'
 import { Avatar, Card, DemoBadge, ErrorState, Eyebrow, SectionHeader, Skeleton, Verified } from '@/components/ui/primitives'
 import { asset } from '@/lib/asset'
 import { HomeFeed } from '@/screens/community/Feed'
+import { adminService } from '@/services/admin'
 
 export function Home() {
   const { t, session, avatarUrl } = useApp()
@@ -100,8 +101,9 @@ export function Home() {
 }
 
 function AnnouncementBanner() {
-  const { data, loading } = useAsync(api.home.announcements)
+  const { data, loading } = useAsync(adminService.activeAnnouncements)
   const a = data?.[0]
+  if (!loading && !a) return null
   return (
     <section className="px-5 lg:px-10">
       {loading || !a ? (
@@ -111,12 +113,9 @@ function AnnouncementBanner() {
           <img src={asset('images/songket.jpg')} alt="" className="absolute inset-0 h-full w-full object-cover opacity-40" />
           <div className="absolute inset-0 bg-gradient-to-r from-carbon via-carbon/85 to-carbon/20" />
           <div className="relative max-w-sm">
-            <Eyebrow>{a.eyebrow}</Eyebrow>
+            <Eyebrow>{a.kind === 'important' ? 'Important community notice' : a.kind === 'maintenance' ? 'Platform maintenance' : 'Community notice'}</Eyebrow>
             <h2 className="mt-3 font-brand text-xl leading-snug tracking-wide text-pearl">{a.title}</h2>
             <p className="mt-2 text-sm leading-relaxed text-silver">{a.body}</p>
-            <Link to="/events" className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-gold">
-              {a.cta} <ChevronRight className="size-4" />
-            </Link>
           </div>
         </Card>
       )}
