@@ -8,12 +8,13 @@
     "build": "vite build",
     "preview": "vite preview",
     "format": "oxfmt",
-    "test:db": "node supabase/tests/rls.test.mjs && node supabase/tests/janazah.test.mjs && node supabase/tests/events.test.mjs && node supabase/tests/governance.test.mjs && node supabase/tests/matrimony.test.mjs && node supabase/tests/matrimony_approval.test.mjs",
+    "test:db": "node supabase/tests/rls.test.mjs && node supabase/tests/janazah.test.mjs && node supabase/tests/events.test.mjs && node supabase/tests/governance.test.mjs && node supabase/tests/matrimony.test.mjs && node supabase/tests/matrimony_approval.test.mjs && node supabase/tests/genealogy.test.mjs && node supabase/tests/genealogy_migration.test.mjs",
     "typecheck": "tsc --noEmit -p .",
     "test:ui": "vitest run"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.2",
+    "@xyflow/react": "^13.0.3",
     "lucide-react": "^1.83.0",
     "qrcode-generator": "^2.0.4",
     "react": "^19.0.0",
