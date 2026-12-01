@@ -1,6 +1,7 @@
+import { AncestorCheckPanel } from './AncestorCheck'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { BadgeCheck, Bookmark, Camera, Check, ClipboardList, Eye, GitFork, Heart, HeartHandshake, Inbox, Lock, MessageCircle, Search, Send, Settings2, ShieldCheck, SlidersHorizontal, Undo2, UserRound, Users, X } from 'lucide-react'
+import { BadgeCheck, Bookmark, Camera, Check, ClipboardList, Eye, Heart, HeartHandshake, Inbox, Lock, MessageCircle, Search, Send, Settings2, ShieldCheck, SlidersHorizontal, Undo2, UserRound, Users, X } from 'lucide-react'
 import { answeredShare } from '@/lib/compatibility'
 import { DISTRICTS } from '@/data/districts'
 import { COUNTRIES, MARITAL, initials } from '@/data/matrimony'
@@ -596,9 +597,7 @@ function Introductions() {
                 </div>
                 <Toggle label="Share photographs" checked={x.i_share_photos} onChange={(v) => void share(x, v)} />
               </div>
-              <p className="mt-3 flex items-start gap-2 text-[0.7rem] leading-relaxed text-silver">
-                <GitFork className="mt-0.5 size-3 shrink-0 text-gold" /> Shared ancestor checks will become available with Kita Roots (Phase 5), only from confirmed family records and with both members’ consent. Missing records never mean two people are unrelated.
-              </p>
+              <AncestorCheckPanel introId={x.id} name={x.profile.first_name} />
             </>
           )}
           <div className="mt-4 flex flex-wrap gap-2">

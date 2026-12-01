@@ -4,6 +4,7 @@ import { AlertTriangle, Camera, Check, ChevronRight, Moon, Sun, Trash2 } from 'l
 import { initialsOf, useApp } from '@/app/AppContext'
 import { LOCALES } from '@/i18n/locales'
 import { authService } from '@/services/auth'
+import { rootsService } from '@/services/roots'
 import { profileService, type PrivacySettings as Privacy, type Profile } from '@/services/profile'
 import { DISTRICTS } from '@/data/districts'
 import { Page, PageHeader } from '@/components/layout/PageHeader'
@@ -172,7 +173,7 @@ const PRIVACY_GROUPS: { title: string; rows: [PrivacyKey, string, string][] }[] 
       ['show_district', 'Show district', 'Display your district on posts and your profile.'],
     ],
   },
-  { title: 'Family tree', rows: [['tree_searchable', 'Searchable by surname', 'Living relatives and children are always hidden.']] },
+  { title: 'Kita Roots', rows: [['tree_searchable', 'Let other families discover my ancestors', 'Only deceased ancestors you mark as discoverable. Living relatives and children are never shown.']] },
   { title: 'Messaging', rows: [['read_receipts', 'Read receipts', 'In Kita Matrimony conversations, shown only when both members enable them.']] },
 ]
 
@@ -200,6 +201,8 @@ export function PrivacySettings() {
     setS({ ...s, [k]: v })
     try {
       if (k === 'is_public' || k === 'show_district') setProfile(await profileService.update(userId, { [k]: v }))
+      // Discovery goes through Kita Roots so suggestions are added or withdrawn immediately.
+      else if (k === 'tree_searchable') await rootsService.setDiscovery(v)
       else await profileService.updateSettings(userId, { [k]: v })
       toast('Preference saved')
     } catch (e) {
@@ -333,7 +336,7 @@ export function DeleteAccount() {
           <h2 className="mt-4 text-lg font-semibold">This cannot be undone</h2>
           <ul className="mt-4 flex flex-col gap-2 text-sm leading-relaxed text-silver">
             <li>· Your sign-in, community profile, photos and matrimonial profile will be permanently removed.</li>
-            <li>· Family trees you own will be deleted unless you transfer ownership first.</li>
+            <li>· Kita Roots trees you own are deleted (with their archive files). If a tree is shared with collaborators, transfer its ownership or delete it first. Records you added to other members’ trees stay with those trees, without your name.</li>
             <li>· Approved public notices you submitted (such as Janazah announcements) remain, without your name attached.</li>
           </ul>
           <p className="mt-6 text-sm text-silver">

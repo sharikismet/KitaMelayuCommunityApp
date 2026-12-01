@@ -24,7 +24,7 @@ export const MODULES: ModuleDef[] = [
   { slug: 'events', title: 'Events', short: 'Events', description: 'Cultural evenings, tournaments and gatherings with RSVP and tickets.', icon: CalendarDays, group: 'Community', path: '/events' },
   { slug: 'groups', title: 'Community groups', short: 'Groups', description: 'Discussion groups for alumni, families and interests — separate from organisations. Coming in a future release.', icon: Users, group: 'Community' },
   { slug: 'associations', title: 'Organisations & Associations', short: 'Organisations', description: 'Register, join or manage organisations and host community events.', icon: Building2, group: 'Community', path: '/associations' },
-  { slug: 'family-tree', title: 'Ancestry & family tree', short: 'Family tree', description: 'Build your genealogy privately and invite relatives to collaborate.', icon: GitFork, group: 'Heritage' },
+  { slug: 'family-tree', title: 'Kita Roots · Ancestry & family trees', short: 'Kita Roots', description: 'Private family trees, consent-based family connections and heritage archives.', icon: GitFork, group: 'Heritage', path: '/roots' },
   { slug: 'heritage', title: 'Cultural heritage archive', short: 'Heritage', description: 'Photographs, documents and oral histories of our community.', icon: Landmark, group: 'Heritage' },
   { slug: 'language', title: 'Sri Lankan Malay language', short: 'Language', description: 'Daily lessons, phrases and pronunciation from native speakers.', icon: Languages, group: 'Heritage' },
   { slug: 'recipes', title: 'Traditional recipes', short: 'Recipes', description: 'Watalappan, nasi goreng, dodol and family recipes.', icon: ChefHat, group: 'Heritage' },

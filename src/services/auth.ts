@@ -1,3 +1,4 @@
+import { rootsService } from './roots'
 /**
  * Authentication service — Supabase Auth.
  * Screens use this module only; authorization is enforced server-side by RLS.
@@ -128,6 +129,8 @@ export const authService = {
     if (mp?.public_id) {
       for (const bucket of ['matrimony-photos', 'matrimony-verification']) await removeFolder(bucket, mp.public_id as string)
     }
+    // Kita Roots: files of the member's own trees are queued server-side, deleted and confirmed first.
+    await rootsService.prepareAccountDeletion()
     for (const bucket of ['avatars', 'member-documents']) {
       const { data } = await supabase.storage.from(bucket).list(userId, { limit: 1000 })
       if (data?.length) await supabase.storage.from(bucket).remove(data.map((f) => `${userId}/${f.name}`))

@@ -104,6 +104,7 @@ Nobody can assign the Owner role through the role workflow or change their own r
 - **Moderation** (`/matches/moderation`) is limited to platform moderators and admins. Organisation roles grant nothing. Moderators see only the report, the single reported message and a profile summary. Every action is audited.
 - **Settings.** `user_settings.matrimony_visible`, `hide_photos`, `family_access` and `ancestor_check` are kept in sync from `matrimony_profiles` by a trigger, so the two can't contradict each other. `read_receipts` is still set in `user_settings`.
 - **Kita Roots boundary.** `matrimony_ancestor_check()` always returns "unavailable" until Phase 5. It never infers relationships from surnames.
+  Since migration 0008 the check uses the Kita Roots engine, after both members give specific consent.
 
 ### Kita Matrimony approval and verification (migration 0007)
 
@@ -123,9 +124,22 @@ Nobody can assign the Owner role through the role workflow or change their own r
 - **Privacy.** Compatibility explanations name topics only from sections the other member chose to share; otherwise only category scores are shown. Preference changes are limited to 12 per day and discovery to 60 pages per hour (30 when filtered).
 - **Known blocker.** Automatic server-side deletion needs a Supabase Edge Function using the service role, which can't be deployed from Figma Make. Until it exists, keep document uploads off and use in-person verification.
 
+### Kita Roots (migration 0008)
+
+Apply `supabase/migrations/0008_genealogy.sql` in the SQL Editor after 0001–0007. It creates the private `genealogy-archive` bucket and its storage policies.
+
+- **Access.** All genealogy tables are reached only through `SECURITY DEFINER` functions. Trees are always private. Collaborators are editors or viewers, and the owner can grant export rights.
+- **Living people.** By default only basic details are shown. Living people and minors are never discoverable, and they connect across trees only through a claim that the person accepts.
+- **Integrity.** Triggers, run under an advisory lock, reject cross-tree relationships, self-relationships, duplicates, more than two biological parents and ancestry cycles. This includes cycles formed through identity links and shared accounts. Every edit is versioned and revisioned.
+- **Network.** Trees join the network only when their owner opts in. Cross-tree links are confirmed by both owners and can be revoked. A revoked link invalidates any cached comparisons.
+- **Relationship engine.** The engine walks at most 10 generations. A result that is blocked, conflicting or truncated is reported as insufficient information, never as unrelated. Records in intermediate trees are masked.
+- **Comparisons.** "How are we related?" and the matrimony ancestor check both require consent from both members.
+- **Archive files.** The client deletes files through the Storage API. The server confirms each deletion, and failed deletions stay in `genealogy_file_cleanup` for retry. Signed URLs last 60 seconds.
+- **Moderators.** Grant the role with `select set_user_role('<user id>','moderator',true);`.
+
 ### Database tests
 
-`pnpm test:db` runs every migration in an in-process PostgreSQL (PGlite) with stubbed `auth` and `storage` schemas. It then checks RLS, role escalation, storage isolation, guest access, account deletion, organisation governance and Kita Matrimony (`matrimony.test.mjs`, which imports `src/lib/compatibility.ts` to verify scoring parity) and the approval workflow (`matrimony_approval.test.mjs`, which seeds data under 0006 and then applies 0007). Frontend runtime tests use `pnpm test:ui` (Vitest with jsdom), including a reproduction of the Phase 4 messaging crash. The governance suite seeds data under 0004 and then applies 0005, which exercises the upgrade path.
+`pnpm test:db` runs every migration in an in-process PostgreSQL (PGlite) with stubbed `auth` and `storage` schemas. It then checks RLS, role escalation, storage isolation, guest access, account deletion, organisation governance and Kita Matrimony (`matrimony.test.mjs`, which imports `src/lib/compatibility.ts` to verify scoring parity) and the approval workflow (`matrimony_approval.test.mjs`, which seeds data under 0006 and then applies 0007). Kita Roots is covered by `genealogy.test.mjs`, and `genealogy_migration.test.mjs` seeds Phase 1 data under 0007 and then applies 0008. Frontend runtime tests use `pnpm test:ui` (Vitest with jsdom), including a reproduction of the Phase 4 messaging crash and the Kita Roots screens. The governance suite seeds data under 0004 and then applies 0005, which exercises the upgrade path.
 
 ## Android (Capacitor)
 

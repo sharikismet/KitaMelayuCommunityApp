@@ -290,8 +290,8 @@ export const matrimonyService = {
   revokeRep: (id: string) => call<void>('matrimony_revoke_rep', { _id: id }),
   familyView: (id: string) => call<FamilyView>('matrimony_family_view', { _id: id }),
 
-  /** Phase 5 boundary: always "unavailable" until Kita Roots exists. Never infers relationships. */
-  ancestorCheck: (introId: string) => call<{ available: false; reason: string; both_consented: boolean | null }>('matrimony_ancestor_check', { _intro: introId }),
+  /** Kita Roots shared-ancestor check (see rootsService.ancestorCheck / ancestorConsent). */
+  ancestorCheck: (introId: string) => call<import('./roots').AncestorCheck>('matrimony_ancestor_check', { _intro: introId }),
 
   /** Removes photographs and any pending document, then the matrimonial profile. The community account is kept. */
   async deleteProfile(publicId: string) {

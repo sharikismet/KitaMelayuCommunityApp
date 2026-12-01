@@ -138,7 +138,7 @@ export function Profile() {
               value={!matrimony ? 'Not started' : matrimony.suspended_at ? 'Suspended' : matrimony.review_status === 'pending' ? 'Awaiting review' : matrimony.review_status === 'changes_requested' ? 'Changes requested' : matrimony.review_status === 'rejected' ? 'Not approved' : matrimony.status === 'draft' ? (matrimony.review_status === 'approved' ? 'Approved · not active' : 'Draft · private') : matrimony.status === 'paused' ? 'Paused' : matrimony.is_visible ? 'Visible to eligible members' : 'Hidden'}
             />
             {matrimony && <Row icon={<Bookmark className={ico} />} label="Saved matrimonial profiles" to="/matches?tab=saved" />}
-            <Row icon={<GitFork className={ico} />} label="Family tree" to="/module/family-tree" value="Private" />
+            <Row icon={<GitFork className={ico} />} label="Kita Roots family trees" to="/roots" value={stats ? (stats.family ? `${stats.family} · private` : 'None yet') : 'Private'} />
           </Group>
         )}
         {!guest && (

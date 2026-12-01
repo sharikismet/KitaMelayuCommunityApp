@@ -105,7 +105,7 @@ function SettingsBody({ profile, reload }: { profile: MyMatrimonyProfile; reload
       <section>
         <h2 className="mb-3 px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">Shared ancestor check</h2>
         <Card className="divide-y divide-gunmetal">
-          <Row title="Allow a future shared-ancestor check" body="Kita Roots (Phase 5) will optionally compare confirmed, authorised family records — only with both members’ consent. It is not available yet, and we never infer family relationships from surnames.">
+          <Row title="Allow shared-ancestor checks" body="With this on, you can consent to a Kita Roots check for a specific introduction. Both members must consent each time and have their own records linked in Kita Roots. Only confirmed biological ancestry is compared; results show a category and generation distance — never names or family trees. Turning this off withdraws every consent.">
             <Toggle label="Shared ancestor check" checked={profile.allow_ancestor_check} onChange={(v) => run(() => matrimonyService.setAncestorCheck(v), 'Preference saved')} />
           </Row>
         </Card>

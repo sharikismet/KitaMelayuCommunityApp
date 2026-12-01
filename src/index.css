@@ -172,3 +172,55 @@
     transition-duration: 1ms !important;
   }
 }
+
+/* Kita Roots — React Flow theming (Obsidian and Ivory). Unlayered so it overrides library defaults. */
+.km-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke: var(--km-gold);
+  font-family: inherit;
+}
+.km-flow .react-flow__node-person,
+.km-flow .react-flow__node-union,
+.km-flow .react-flow__node-gen {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.km-flow .react-flow__controls {
+  box-shadow: none;
+  border: 1px solid var(--km-gunmetal);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.km-flow .react-flow__controls-button {
+  width: 36px;
+  height: 36px;
+  background: var(--km-carbon);
+  border-bottom: 1px solid var(--km-gunmetal);
+  color: var(--km-pearl);
+  fill: var(--km-pearl);
+}
+.km-flow .react-flow__controls-button:hover {
+  background: var(--km-graphite);
+}
+.km-flow .react-flow__minimap {
+  background: var(--km-carbon);
+  border: 1px solid var(--km-gunmetal);
+  border-radius: 14px;
+}
+.km-flow .react-flow__node-default {
+  width: 210px;
+  border-radius: 16px;
+  background: var(--km-carbon);
+  color: var(--km-pearl);
+  font-size: 11px;
+  white-space: pre-line;
+  border: 1px solid var(--km-gunmetal);
+}
+.km-flow .react-flow__node-default.km-net-mine {
+  border-color: var(--km-gold);
+}
+.km-flow .react-flow__handle {
+  opacity: 0;
+}

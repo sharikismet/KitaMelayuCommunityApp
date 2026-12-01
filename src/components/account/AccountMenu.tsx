@@ -1,31 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
-import {
-  Bell,
-  BellRing,
-  Bookmark,
-  Building2,
-  ChevronRight,
-  ClipboardCheck,
-  Heart,
-  HeartHandshake,
-  HelpCircle,
-  KeyRound,
-  LayoutDashboard,
-  LogIn,
-  LogOut,
-  MessageCircle,
-  Moon,
-  Pencil,
-  Plus,
-  Settings,
-  Shield,
-  ShieldCheck,
-  Ticket,
-  UserPlus,
-  UserRound,
-  Users,
-} from 'lucide-react'
+import { Bell, BellRing, Bookmark, Building2, ChevronRight, ClipboardCheck, Heart, HeartHandshake, HelpCircle, KeyRound, LayoutDashboard, LogIn, LogOut, MessageCircle, Moon, Pencil, Plus, Settings, Shield, ShieldCheck, Ticket, UserPlus, UserRound, Users, GitFork, Inbox } from 'lucide-react'
 import { initialsOf, useApp } from '@/app/AppContext'
 import { useNotifications } from '@/app/Notifications'
 import { useMyOrganisations } from '@/hooks/useMyOrganisations'
@@ -79,6 +54,7 @@ function useAccountGroups(): { groups: Group[]; signOutItem: Item | null } {
     ...(isAdmin(roles) ? [{ label: 'Organisation verification', to: '/associations/moderation', icon: <Building2 className={ico} /> }] : []),
     // Platform roles only: organisation officers never receive matrimonial moderation access.
     ...(isStaff(roles) ? [{ label: 'Matrimony moderation', to: '/matches/moderation', icon: <HeartHandshake className={ico} /> }] : []),
+    ...(isStaff(roles) ? [{ label: 'Kita Roots reports', to: '/roots/moderation', icon: <GitFork className={ico} /> }] : []),
   ]
 
   return {
@@ -116,6 +92,15 @@ function useAccountGroups(): { groups: Group[]; signOutItem: Item | null } {
               { label: 'Kita Matrimony', to: '/matches', icon: <Heart className={ico} />, value: 'Not started' },
               { label: 'Family invitations', to: '/matches/family', icon: <Users className={ico} /> },
             ],
+      },
+      {
+        title: 'Kita Roots',
+        items: [
+          { label: 'My family trees', to: '/roots', icon: <GitFork className={ico} /> },
+          { label: 'Family invitations', to: '/roots/invitations', icon: <Inbox className={ico} /> },
+          { label: 'How are we related?', to: '/roots/related', icon: <Users className={ico} /> },
+          { label: 'Kita Roots privacy', to: '/roots/privacy', icon: <Shield className={ico} /> },
+        ],
       },
       {
         title: 'Notifications',

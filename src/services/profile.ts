@@ -93,7 +93,8 @@ export const profileService = {
     const [posts, events, family] = await Promise.all([
       count(supabase.from('posts').select('id', { count: 'exact', head: true }).eq('author_id', userId)),
       count(supabase.from('event_rsvps').select('event_id', { count: 'exact', head: true }).eq('user_id', userId)),
-      count(supabase.from('family_trees').select('id', { count: 'exact', head: true }).eq('owner_id', userId)),
+      // Family trees are reached only through Kita Roots functions (owned and shared trees).
+      supabase.rpc('genealogy_tree_count').then(({ data }) => (typeof data === 'number' ? data : 0)),
     ])
     return { posts, events, family }
   },

@@ -42,6 +42,20 @@ import { AssociationProfile } from '@/screens/associations/AssociationProfile'
 import { AssociationForm } from '@/screens/associations/AssociationForm'
 import { AssociationManage } from '@/screens/associations/AssociationManage'
 import { AssociationModeration } from '@/screens/associations/AssociationModeration'
+import { RootsHome } from '@/screens/roots/RootsHome'
+import { TreeCreatePage } from '@/screens/roots/TreeCreate'
+import { TreeViewPage } from '@/screens/roots/TreeView'
+import { PersonDetailPage } from '@/screens/roots/PersonDetail'
+import { TreeSettingsPage } from '@/screens/roots/TreeSettings'
+import { InvitationsPage } from '@/screens/roots/Invitations'
+import { DiscoverPage } from '@/screens/roots/Discover'
+import { ConnectionsPage } from '@/screens/roots/Connections'
+import { CalculatorPage } from '@/screens/roots/Calculator'
+import { HowRelatedPage } from '@/screens/roots/HowRelated'
+import { ArchivePage, PlacesPage, TimelinePage } from '@/screens/roots/Heritage'
+import { ImportExportPage } from '@/screens/roots/ImportExport'
+import { RootsPrivacyPage } from '@/screens/roots/RootsPrivacy'
+import { RootsModerationPage } from '@/screens/roots/RootsModeration'
 
 // Hash routing keeps deep links working inside Capacitor's file-based WebView.
 export const router = createHashRouter([
@@ -108,6 +122,24 @@ export const router = createHashRouter([
               { path: 'matches/safety', Component: MatrimonySafety },
               { path: 'matches/moderation', Component: MatrimonyModeration },
               { path: 'matches/p/:pid', Component: ProfileView },
+              { path: 'roots', Component: RootsHome },
+              { path: 'roots/new', Component: TreeCreatePage },
+              { path: 'roots/trees/:treeId', Component: TreeViewPage },
+              { path: 'roots/trees/:treeId/people/:personId', Component: PersonDetailPage },
+              { path: 'roots/trees/:treeId/settings', Component: TreeSettingsPage },
+              { path: 'roots/trees/:treeId/collaborators', element: <Navigate to="../settings?tab=collaborators" relative="path" replace /> },
+              { path: 'roots/invitations', Component: InvitationsPage },
+              { path: 'roots/discover', Component: DiscoverPage },
+              { path: 'roots/connections', Component: ConnectionsPage },
+              { path: 'roots/calculator', Component: CalculatorPage },
+              { path: 'roots/related', Component: HowRelatedPage },
+              { path: 'roots/archive', Component: ArchivePage },
+              { path: 'roots/timeline', Component: TimelinePage },
+              { path: 'roots/places', Component: PlacesPage },
+              { path: 'roots/gedcom', Component: ImportExportPage },
+              { path: 'roots/privacy', Component: RootsPrivacyPage },
+              { path: 'roots/moderation', Component: RootsModerationPage },
+              { path: 'module/family-tree', element: <Navigate to="/roots" replace /> },
               { path: 'messages', Component: Messages },
               { path: 'messages/:id', Component: Thread },
               { path: 'profile', Component: Profile },
