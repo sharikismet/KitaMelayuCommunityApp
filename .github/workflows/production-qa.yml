@@ -1,0 +1,57 @@
+name: Production QA baseline (isolated)
+on:
+  push:
+    branches: [production-qa]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  baseline:
+    if: github.ref == 'refs/heads/production-qa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned pnpm
+        run: npm install --global pnpm@10.34.3
+      - name: Install dependencies from lockfile
+        run: pnpm install --frozen-lockfile
+      - name: Isolate Supabase client (runner only)
+        shell: bash
+        run: |
+          cat > utils/supabase/info.tsx <<'EOF'
+          export const projectId = "qa-isolated.invalid"
+          export const publicAnonKey = "qa-placeholder-not-a-real-key"
+          EOF
+          # The test build has no production credentials or production endpoint.
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('src/lib/supabase.ts')
+          s = p.read_text()
+          old = '`https://${projectId}.supabase.co`'
+          assert old in s, 'Review client isolation before running tests'
+          p.write_text(s.replace(old, '`https://${projectId}`'))
+          PY
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Strict unused-code check
+        if: '!cancelled()'
+        run: pnpm exec tsc --noEmit -p . --noUnusedLocals --noUnusedParameters
+      - name: Isolated database regression tests
+        if: '!cancelled()'
+        run: pnpm test:db
+      - name: Mocked frontend regression tests
+        if: '!cancelled()'
+        run: pnpm test:ui
+      - name: Build with isolated client
+        if: '!cancelled()'
+        run: pnpm build
+      - name: Dependency advisory scan (informational)
+        if: '!cancelled()'
+        continue-on-error: true
+        run: pnpm audit --prod --audit-level high
