@@ -10,7 +10,8 @@ const TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const cache = new Map<string, { url: string; exp: number }>()
 
 /** Forget signed URLs (called on sign-out so private images are not reused). */
-export const clearMediaCache = () => cache.clear()
+let cacheGeneration = 0
+export const clearMediaCache = () => { ++cacheGeneration; cache.clear() }
 
 export async function uploadMedia(folder: `associations/${string}` | `events/${string}`, file: File) {
   if (!TYPES.includes(file.type)) throw new Error('Please choose a JPEG, PNG or WebP image.')
@@ -28,6 +29,7 @@ export async function removeMedia(paths: (string | null | undefined)[]) {
 
 /** Resolve many paths at once; unreadable paths resolve to null. */
 export async function mediaUrls(paths: (string | null | undefined)[]): Promise<Record<string, string>> {
+  const ticket = cacheGeneration
   const now = Date.now()
   const out: Record<string, string> = {}
   const missing: string[] = []
@@ -38,6 +40,7 @@ export async function mediaUrls(paths: (string | null | undefined)[]): Promise<R
   }
   if (missing.length) {
     const { data } = await supabase.storage.from(BUCKET).createSignedUrls(missing, 3600)
+    if (ticket !== cacheGeneration) return {}
     for (const d of data ?? []) {
       if (d.signedUrl && d.path) {
         out[d.path] = d.signedUrl

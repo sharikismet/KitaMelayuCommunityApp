@@ -51,29 +51,55 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [recovery, setRecovery] = useState(() => new URLSearchParams(window.location.search).get('flow') === 'recovery')
   const userIdRef = useRef<string | null>(null)
+  const generation = useRef(0)
+  const avatarGeneration = useRef(0)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#080808' : '#faf7f0')
   }, [theme])
 
+  // Invalidate synchronously, before deferring any Supabase calls. Never let
+  // a previous account's profile, roles or signed media survive a transition.
+  const begin = useCallback((id: string | null) => {
+    const ticket = ++generation.current
+    if (userIdRef.current !== id || id === null) {
+      userIdRef.current = id
+      ++avatarGeneration.current
+      clearMediaCache()
+      setProfileState(null)
+      setAvatarUrl(null)
+      setSession(null)
+      localStorage.removeItem('km.reminders')
+    }
+    return ticket
+  }, [])
+
   const setProfile = useCallback((p: Profile) => {
+    if (p.id !== userIdRef.current) return
+    const ticket = generation.current
+    const avatarTicket = ++avatarGeneration.current
     setProfileState(p)
-    setSession((s) => (s?.kind === 'user' ? { ...s, user: { ...s.user, name: p.full_name } } : s))
-    void profileService.avatarUrl(p.avatar_path).then(setAvatarUrl)
+    setAvatarUrl(null)
+    setSession((s) => (s?.kind === 'user' && s.user.id === p.id ? { ...s, user: { ...s.user, name: p.full_name } } : s))
+    void profileService.avatarUrl(p.avatar_path).then((url) => {
+      if (ticket === generation.current && avatarTicket === avatarGeneration.current && p.id === userIdRef.current) setAvatarUrl(url)
+    }).catch(() => {})
   }, [])
 
   const hydrate = useCallback(
-    async (user: User | null) => {
+    async (user: User | null, ticket: number) => {
+      if (ticket !== generation.current) return
       if (!user) {
-        userIdRef.current = null
-        setProfileState(null)
-        setAvatarUrl(null)
         setSession(authService.isGuest() ? { kind: 'guest' } : null)
+        setReady(true)
         return
       }
-      userIdRef.current = user.id
-      const [roles, prof] = await Promise.all([loadRoles(user.id), profileService.get(user.id).catch(() => null)])
+      const [roles, prof] = await Promise.all([
+        loadRoles(user.id).catch((): Awaited<ReturnType<typeof loadRoles>> => ['member']),
+        profileService.get(user.id).catch(() => null),
+      ])
+      if (ticket !== generation.current || userIdRef.current !== user.id) return
       setSession({ kind: 'user', user: toSessionUser(user, roles, prof?.full_name) })
       if (prof) {
         setProfile(prof)
@@ -81,32 +107,44 @@ export function AppProvider({ children }: { children: ReactNode }) {
           localStorage.setItem('km.locale', prof.locale)
           setLocaleState(prof.locale)
         }
+      } else {
+        ++avatarGeneration.current
+        setProfileState(null)
+        setAvatarUrl(null)
       }
+      setReady(true)
     },
     [setProfile],
   )
 
   useEffect(() => {
     let alive = true
-    localStorage.removeItem('km.session') // legacy simulated session from the demo build
-    supabase.auth.getSession().then(async ({ data }) => {
-      await hydrate(data.session?.user ?? null)
-      if (alive) setReady(true)
-    })
+    localStorage.removeItem('km.session')
+    const initialTicket = generation.current
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (!alive || event === 'INITIAL_SESSION') return
       if (event === 'PASSWORD_RECOVERY') setRecovery(true)
-      if (event === 'INITIAL_SESSION') return
-      // Defer Supabase calls out of the auth callback to avoid lock contention.
+      if (event === 'TOKEN_REFRESHED' && s?.user.id === userIdRef.current) return
+      const ticket = begin(s?.user.id ?? null)
+      // Avoid calling Supabase APIs inside its auth callback.
       setTimeout(() => {
-        if (event === 'TOKEN_REFRESHED' && s?.user.id === userIdRef.current) return
-        void hydrate(s?.user ?? null)
+        if (alive && ticket === generation.current) void hydrate(s?.user ?? null, ticket)
       }, 0)
+    })
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!alive || initialTicket !== generation.current) return
+      const user = data.session?.user ?? null
+      return hydrate(user, begin(user?.id ?? null))
+    }).catch(() => {
+      if (alive && initialTicket === generation.current) setReady(true)
     })
     return () => {
       alive = false
+      ++generation.current
+      ++avatarGeneration.current
       sub.subscription.unsubscribe()
     }
-  }, [hydrate])
+  }, [begin, hydrate])
 
   const setTheme = useCallback((t: Theme) => {
     localStorage.setItem('km.theme', t)
@@ -123,10 +161,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setOnboarded(true)
   }, [])
   const refreshSession = useCallback(async () => {
-    const { data } = await supabase.auth.getUser()
-    await hydrate(data.user)
-  }, [hydrate])
-  const enterGuest = useCallback(() => setSession(authService.continueAsGuest()), [])
+    const ticket = generation.current
+    const { data, error } = await supabase.auth.getUser()
+    if (ticket !== generation.current || error) return
+    await hydrate(data.user, begin(data.user?.id ?? null))
+  }, [begin, hydrate])
+  const enterGuest = useCallback(() => {
+    if (userIdRef.current) return
+    begin(null)
+    setSession(authService.continueAsGuest())
+    setReady(true)
+  }, [begin])
   const clearRecovery = useCallback(() => {
     setRecovery(false)
     const url = new URL(window.location.href)
@@ -135,14 +180,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [])
   const signOut = useCallback(async () => {
     // Throws (leaving the session intact) if Supabase could not end it.
+    const ticket = generation.current
+    const id = userIdRef.current
     await authService.signOut()
-    userIdRef.current = null
-    setSession(null)
-    setProfileState(null)
-    setAvatarUrl(null)
-    clearMediaCache()
-    localStorage.removeItem('km.reminders')
-  }, [])
+    if (ticket === generation.current || userIdRef.current === id) {
+      begin(null)
+      setReady(true)
+    }
+  }, [begin])
 
   const value = useMemo<AppState>(
     () => ({
