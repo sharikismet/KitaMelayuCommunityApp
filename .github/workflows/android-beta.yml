@@ -1,0 +1,57 @@
+name: Android Beta APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    if: github.ref == 'refs/heads/production-qa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      VITE_KITA_ENV: staging
+      VITE_SUPABASE_URL: https://zbzncfkkqyselzaojqih.supabase.co
+      VITE_SUPABASE_PUBLIC_KEY: ${{ vars.KITA_STAGING_PUBLIC_KEY }}
+      VITE_KITA_RELEASE_APPROVAL: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Require staging public configuration
+        run: |
+          test -n "$VITE_SUPABASE_PUBLIC_KEY" || { echo 'Set repository Actions variable KITA_STAGING_PUBLIC_KEY to the staging public publishable or anon key.'; exit 1; }
+      - name: Install web dependencies
+        run: |
+          npm install --global pnpm@10.34.3
+          pnpm install --frozen-lockfile
+      - name: Install Android SDK
+        run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "platform-tools"
+      - name: Generate staging Android project
+        run: node scripts/prepare-android-beta.mjs --staging
+      - name: Compile debug APK
+        working-directory: .tmp-android-beta/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+      - name: Verify package identity and signature
+        run: |
+          apk=.tmp-android-beta/android/app/build/outputs/apk/debug/app-debug.apk
+          test -f "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | grep -F "package: name='lk.kitamelayu.app.test'"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          mkdir -p apk-output
+          cp "$apk" apk-output/Kita-Melayu-Beta.apk
+          (cd apk-output && sha256sum Kita-Melayu-Beta.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kita-Melayu-Beta
+          path: apk-output/
+          if-no-files-found: error
+          retention-days: 7
