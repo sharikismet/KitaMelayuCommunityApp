@@ -1,6 +1,10 @@
 name: Android Beta APK
 on:
   workflow_dispatch:
+  push:
+    branches: [production-qa]
+    paths:
+      - '.github/workflows/android-beta.yml'
 permissions:
   contents: read
 jobs:
