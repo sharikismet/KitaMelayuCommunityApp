@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { CalendarDays, Clock, Download, EyeOff, History, Landmark, MapPin, Navigation, Pencil, Phone, Share2, Trash2, Undo2, UserRound, Users, XCircle } from 'lucide-react'
+import { CalendarDays, Clock, Download, EyeOff, History, Landmark, MapPin, Pencil, Phone, Share2, Trash2, Undo2, UserRound, Users, XCircle } from 'lucide-react'
 import { useApp } from '@/app/AppContext'
 import { janazahService, type Condolence, type Janazah, type JanazahContact, type Revision } from '@/services/janazah'
 import { formatDate, relative } from '@/lib/colombo'
@@ -9,11 +9,11 @@ import { Button } from '@/components/ui/Button'
 import { TextArea } from '@/components/ui/Field'
 import { Card, EmptyState, ErrorState, Skeleton } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
-import {InAppMosqueMap} from '@/screens/services/InAppMosqueMap'
+import {PublicVenueMap} from '@/components/PublicVenueMap'
 import {validPosition} from '@/lib/osmMosques'
 import { NotFound } from '@/screens/NotFound'
 import { renderCard } from './card'
-import { burialLine, canModerate, DetailRow, DUA_AR, DUA_EN, InnaLillah, INNA_LILLAH_EN, mapsUrl, prayerLine, ReasonSheet, shareText, shareUrl, StatusBadge, VerifiedMark, whatsappUrl } from './shared'
+import { burialLine, canModerate, DetailRow, DUA_AR, DUA_EN, InnaLillah, INNA_LILLAH_EN, prayerLine, ReasonSheet, shareText, shareUrl, StatusBadge, VerifiedMark, whatsappUrl } from './shared'
 
 const ACTION_LABEL: Record<string, string> = {
   submitted: 'Submitted',
@@ -192,15 +192,10 @@ export function JanazahDetail() {
                 <DetailRow
                   icon={<Landmark className="size-4" strokeWidth={1.6} />}
                   label="Mosque"
-                  action={
-                    <a href={mapsUrl(j.mosque_latitude!=null&&j.mosque_longitude!=null?`${j.mosque_latitude},${j.mosque_longitude}`:j.mosque_location || j.mosque || '')} target="_blank" rel="noreferrer" aria-label="Directions to mosque" className="grid size-10 shrink-0 place-items-center rounded-full border border-gunmetal text-gold hover:border-gold/50">
-                      <Navigation className="size-4" />
-                    </a>
-                  }
                 >
                   {j.mosque}
                   {j.mosque_location && <span className="block text-xs text-silver">{j.mosque_location}</span>}
-                  {j.mosque_latitude!=null&&j.mosque_longitude!=null&&<InAppMosqueMap venueOnly initial={validPosition(j.mosque_latitude,j.mosque_longitude)}/>} 
+                  <PublicVenueMap position={validPosition(j.mosque_latitude,j.mosque_longitude)} place={[j.mosque,j.mosque_location,'Sri Lanka'].filter(Boolean).join(', ')} mapUrl={j.mosque_location}/>
                 </DetailRow>
               )}
               <DetailRow icon={<CalendarDays className="size-4" strokeWidth={1.6} />} label="Burial">
@@ -210,15 +205,10 @@ export function JanazahDetail() {
                 <DetailRow
                   icon={<MapPin className="size-4" strokeWidth={1.6} />}
                   label="Cemetery"
-                  action={
-                    <a href={mapsUrl(j.cemetery_latitude!=null&&j.cemetery_longitude!=null?`${j.cemetery_latitude},${j.cemetery_longitude}`:j.cemetery_location || j.cemetery || '')} target="_blank" rel="noreferrer" aria-label="Directions to cemetery" className="grid size-10 shrink-0 place-items-center rounded-full border border-gunmetal text-gold hover:border-gold/50">
-                      <Navigation className="size-4" />
-                    </a>
-                  }
                 >
                   {j.cemetery}
                   {j.cemetery_location && <span className="block text-xs text-silver">{j.cemetery_location}</span>}
-                  {j.cemetery_latitude!=null&&j.cemetery_longitude!=null&&<InAppMosqueMap venueOnly initial={validPosition(j.cemetery_latitude,j.cemetery_longitude)}/>} 
+                  <PublicVenueMap position={validPosition(j.cemetery_latitude,j.cemetery_longitude)} place={[j.cemetery,j.cemetery_location,'Sri Lanka'].filter(Boolean).join(', ')} mapUrl={j.cemetery_location}/>
                 </DetailRow>
               )}
               {j.family_details && (

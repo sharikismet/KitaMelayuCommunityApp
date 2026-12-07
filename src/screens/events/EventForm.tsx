@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Camera } from 'lucide-react'
+import {VenueLocationPicker} from '@/components/VenueLocationPicker'
+import {mapUrlPosition,positionMapUrl} from '@/lib/venueMaps'
 import { useApp } from '@/app/AppContext'
 import { eventService, CATEGORIES, type EventInput, type KitaEvent } from '@/services/events'
 import { associationService, canOrganize, type Association } from '@/services/associations'
@@ -295,6 +297,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
             </div>
             <Select label="District" value={f.district} onChange={set('district')} options={DISTRICTS as unknown as string[]} placeholder="Choose a district" />
             <Field label="Venue" maxLength={150} placeholder="e.g. BMICH, Colombo 07" {...field('venue')} />
+            <VenueLocationPicker label="Event venue location" value={mapUrlPosition(f.maps_url)} onChange={p=>set('maps_url')(p?positionMapUrl(p):'')}/>
             <Field label="Google Maps link (optional)" type="url" placeholder="https://maps.app.goo.gl/…" {...field('maps_url')} />
           </Section>
 

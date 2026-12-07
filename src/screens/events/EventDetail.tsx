@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { Bookmark, CalendarPlus, Clock, ExternalLink, Mail, MapPin, Navigation, Pencil, Phone, Settings2, Share2, ShieldAlert, Star, Ticket, Users, XCircle } from 'lucide-react'
+import { Bookmark, CalendarPlus, Clock, ExternalLink, Mail, MapPin, Pencil, Phone, Settings2, Share2, ShieldAlert, Star, Ticket, Users, XCircle } from 'lucide-react'
 import { useApp } from '@/app/AppContext'
 import { eventService, categoryLabel, type KitaEvent, type Registration } from '@/services/events'
 import { associationService, canOrganize } from '@/services/associations'
@@ -13,7 +13,7 @@ import { Card, ErrorState, Skeleton, Verified } from '@/components/ui/primitives
 import { DetailRow, ReasonSheet } from '@/components/ui/FormBits'
 import { useToast } from '@/components/ui/Toast'
 import { NotFound } from '@/screens/NotFound'
-import { mapsUrl } from '@/screens/janazah/shared'
+import {PublicVenueMap} from '@/components/PublicVenueMap'
 import { cn } from '@/lib/asset'
 import { EventCover, eventUrl, spotsLabel } from './shared'
 import { Gallery } from './Gallery'
@@ -183,15 +183,9 @@ export function EventDetail() {
             <DetailRow
               icon={<MapPin className="size-4" strokeWidth={1.6} />}
               label="Where"
-              action={
-                (e.maps_url || e.venue) && (
-                  <a href={e.maps_url ?? mapsUrl([e.venue, e.district].filter(Boolean).join(', '))} target="_blank" rel="noreferrer" aria-label="Directions" className="grid size-10 shrink-0 place-items-center rounded-full border border-gunmetal text-gold hover:border-gold/50">
-                    <Navigation className="size-4" />
-                  </a>
-                )
-              }
             >
               {[e.venue, e.district].filter(Boolean).join(', ') || 'To be announced'}
+              <PublicVenueMap place={e.venue?[e.venue,e.district,'Sri Lanka'].filter(Boolean).join(', '):''} mapUrl={e.maps_url}/>
             </DetailRow>
             <DetailRow icon={<Users className="size-4" strokeWidth={1.6} />} label="Attendance">
               {spotsLabel(e)}

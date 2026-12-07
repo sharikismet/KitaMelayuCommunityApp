@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {Link} from 'react-router'
 import {Button} from '@/components/ui/Button'
 import {Card} from '@/components/ui/primitives'
+import {googleNavigationUrl} from '@/lib/venueMaps'
 import {useAsync} from '@/hooks/useAsync'
 import {communityServices,type MosquePin} from '@/services/communityServices'
 import {discoverOsmMosques,validPosition,type Position,type OsmMosque,type VenueDetails} from '@/lib/osmMosques'
@@ -30,7 +31,7 @@ function loadLeaflet(){
 const tileURL=String(import.meta.env.VITE_OSM_TILE_URL||'https://tile.openstreetmap.org/{z}/{x}/{y}.png')
 const clear=(layers:Layer[])=>{layers.forEach(x=>x.remove());layers.length=0}
 type Session={L:Leaflet;map:LeafletMap}
-type Selection={title:string;source:string;description?:string;id?:string;url?:string}
+type Selection={position:Position;title:string;source:string;description?:string;id?:string;url?:string}
 function pin(s:Session,p:Position,title:string,kind:'K'|'O'|'P'|'U',onClick?:()=>void){
   const color=kind==='K'?'#C9AA73':kind==='O'?'#3677c5':kind==='U'?'#2563eb':'#16a34a'
   const icon=s.L.divIcon({className:'',html:'<span style="display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid white;background:'+color+';color:#111;font-weight:bold;box-shadow:0 2px 5px #0006">'+kind+'</span>',iconSize:[30,30],iconAnchor:[15,15]})
@@ -83,14 +84,14 @@ export function OsmMosqueMap({district='',initial,chooseLocation,venueOnly,selec
     clear(community.current)
     if(pins.loading||pins.error)return
     for(const p of pins.data??[]){
-      community.current.push(pin(s,{lat:p.latitude,lng:p.longitude},p.title,'K',()=>{if(chooseLocation)selectVenue(s,{lat:p.latitude,lng:p.longitude},{name:p.title,address:[p.location,p.district].filter(Boolean).join(', ')});else setSelected({title:p.title,source:'Kita Melayu',description:[p.location,p.district].filter(Boolean).join(', '),id:p.id})}))
+      community.current.push(pin(s,{lat:p.latitude,lng:p.longitude},p.title,'K',()=>{if(chooseLocation)selectVenue(s,{lat:p.latitude,lng:p.longitude},{name:p.title,address:[p.location,p.district].filter(Boolean).join(', ')});else setSelected({position:{lat:p.latitude,lng:p.longitude},title:p.title,source:'Kita Melayu',description:[p.location,p.district].filter(Boolean).join(', '),id:p.id})}))
     }
     if(district&&pins.data?.length&&!initialRef.current&&!interacted.current&&!location.current.length){const p=pins.data[0];s.map.setView([p.latitude,p.longitude],11)}
   },[ready,pins.data,pins.loading,pins.error,district,chooseLocation,venueOnly,selectMosque])
   useEffect(()=>{
     const s=session.current;if(!ready||!s)return
     clear(external.current)
-    for(const p of osm??[])external.current.push(pin(s,p.position,p.name,'O',()=>{if(chooseLocation)selectVenue(s,p.position,p.name==='Unnamed mosque'?undefined:{name:p.name,address:p.address});else setSelected({title:p.name,source:'OpenStreetMap · not Kita verified',description:p.address,url:p.url})}))
+    for(const p of osm??[])external.current.push(pin(s,p.position,p.name,'O',()=>{if(chooseLocation)selectVenue(s,p.position,p.name==='Unnamed mosque'?undefined:{name:p.name,address:p.address});else setSelected({position:p.position,title:p.name,source:'OpenStreetMap · not Kita verified',description:p.address,url:p.url})}))
   },[ready,osm,chooseLocation])
   const search=async()=>{
     const s=session.current;if(!s||request.current)return;interacted.current=true
@@ -103,7 +104,7 @@ export function OsmMosqueMap({district='',initial,chooseLocation,venueOnly,selec
     }catch(e){if(session.current===s)setError(controller.signal.aborted?'Public search timed out. Try a smaller area later.':(e as Error).message)}
     finally{clearTimeout(timer);if(request.current===controller)request.current=null;if(session.current===s)setSearching(false)}
   }
-  const focus=(p:MosquePin)=>{const s=session.current;if(!s)return;interacted.current=true;s.map.setView([p.latitude,p.longitude],16);if(chooseLocation)selectVenue(s,{lat:p.latitude,lng:p.longitude},{name:p.title,address:[p.location,p.district].filter(Boolean).join(', ')});else setSelected({title:p.title,source:'Kita Melayu',id:p.id,description:p.location??''})}
+  const focus=(p:MosquePin)=>{const s=session.current;if(!s)return;interacted.current=true;s.map.setView([p.latitude,p.longitude],16);if(chooseLocation)selectVenue(s,{lat:p.latitude,lng:p.longitude},{name:p.title,address:[p.location,p.district].filter(Boolean).join(', ')});else setSelected({position:{lat:p.latitude,lng:p.longitude},title:p.title,source:'Kita Melayu',id:p.id,description:p.location??''})}
   return <Card gold className="mt-5 flex flex-col gap-3 p-4">
     <h2 className="font-medium">{chooseLocation?'Choose venue location':venueOnly?'Venue map':'Mosque map'}</h2>
     <p className="text-xs text-silver">{chooseLocation?'Zoom in and tap the actual venue location.':venueOnly?'Selected venue location.':'Explore approved community pins and public mosque records from OpenStreetMap. The public search is not exhaustive.'}</p>
@@ -118,7 +119,7 @@ export function OsmMosqueMap({district='',initial,chooseLocation,venueOnly,selec
         <div className="flex flex-wrap items-center gap-3 text-xs"><span className="text-gold">● K — Kita community pins</span><span className="text-blue-400">● O — OpenStreetMap mosques</span></div>
         <Button type="button" size="sm" disabled={!ready||searching} onClick={()=>void search()}>{searching?'Searching…':'Search mosques in this area'}</Button>
         {osm!==null&&<p className="text-xs text-silver">{osm.length} public results from the last search (up to 300). {chooseLocation?'Tap a mosque marker to select its name and available address. ':''}Zoom in and search again to change area.</p>}
-        {selected&&<div className="rounded-xl border border-gunmetal p-3"><p className="text-sm font-medium">{selected.title}</p><p className="text-xs text-silver">{selected.source} · {selected.description}</p>{selected.id&&<Link className="text-sm text-gold" to={'/mosques/'+selected.id}>View Kita mosque record</Link>}{selected.url&&<a className="text-sm text-gold" href={selected.url} target="_blank" rel="noopener noreferrer">OpenStreetMap source record</a>}</div>}
+        {selected&&<div className="rounded-xl border border-gunmetal p-3"><p className="text-sm font-medium">{selected.title}</p><p className="text-xs text-silver">{selected.source} · {selected.description}</p>{selected.id&&<Link className="text-sm text-gold" to={'/mosques/'+selected.id}>View Kita mosque record</Link>}<a className="mt-2 block text-sm text-gold underline" href={googleNavigationUrl(selected.position,'')??undefined} target="_blank" rel="noopener noreferrer">Open in Google Maps · Directions</a>{selected.url&&<a className="text-sm text-gold" href={selected.url} target="_blank" rel="noopener noreferrer">OpenStreetMap source record</a>}</div>}
       </>}
       <p className="text-xs text-silver"><a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a className="underline" href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Report a map issue</a></p>
     </>}
