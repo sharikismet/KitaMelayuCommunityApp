@@ -121,10 +121,10 @@ export const authService = {
     return typeof check.data === 'string' ? check.data : null
   },
 
-  async accountStorageReadiness(): Promise<{owned:number;queued:number;eligible:number;review:number}> {
+  async accountStorageReadiness(): Promise<{owned:number;queued:number;eligible:number;review:number;active_avatar:boolean}> {
     const {data,error}=await supabase.rpc('my_account_storage_readiness')
     if(error)throw friendlyError(error)
-    if(!data||!['owned','queued','eligible','review'].every(k=>Number.isSafeInteger(data[k])&&data[k]>=0))throw new Error('Could not verify storage readiness.')
+    if(!data||typeof data.active_avatar!=='boolean'||!['owned','queued','eligible','review'].every(k=>Number.isSafeInteger(data[k])&&data[k]>=0))throw new Error('Could not verify storage readiness.')
     return data
   },
 
@@ -132,6 +132,12 @@ export const authService = {
     const {data,error}=await supabase.rpc('queue_my_account_detached_uploads',{_expected_user:userId,_confirm:'QUEUE DETACHED FILES'})
     if(error)throw friendlyError(error)
     return Number(data)
+  },
+
+  async detachAccountAvatar(userId:string):Promise<boolean> {
+    const {data,error}=await supabase.rpc('detach_my_account_avatar',{_expected_user:userId,_confirm:'REMOVE PROFILE PHOTO'})
+    if(error)throw friendlyError(error)
+    return data===true
   },
 
   /** Database transaction only. Never remove Storage bytes before account deletion. */

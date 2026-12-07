@@ -27,3 +27,12 @@ The client no longer removes Storage objects before the account deletion transac
 
 ## 0031 account storage readiness
 Caller-only counts of owned Storage records, pending queue entries, eligible detached avatar/Janazah files and other files requiring review. Counts reflect Storage ownership metadata, not every historical file or an erasure guarantee. Explicit queue action adds at most 25 eligible paths under the existing media lock; no byte removal and no automatic sweep. Existing queue remains authoritative; 15-minute grace and permanent tombstones apply at claim. Dry-run preview excludes leases/backoff/retry-limit entries. Worker deployment, actual removal, ownership transfers, retained files and account-deletion completion remain separate release gates. Keep destructive cleanup disabled until approved.
+
+## 0032 explicit avatar preparation and staging dry-run gate
+Account screen can detach only the signed-in member's current avatar with matching Storage ownership and explicit consent. Existing trigger queues it transactionally. Direct authenticated deletes of referenced avatars are denied. Cleanup claim groups duplicate paths. The worker remains disabled by default. No production storage changes.
+
+### Staging checkpoint before enabling any destructive work
+1. Verify the linked project ref matches the independently known staging ref and differs from production. Check migrations through 0032 and CI. Back up only synthetic staging data and verify recovery.
+2. Deploy the existing media-cleanup function to that explicit staging project only, with JWT verification enabled. Do not use --no-verify-jwt. Set MEDIA_CLEANUP_EXPECTED_URL to the exact staging project URL and MEDIA_CLEANUP_SECRET to a fresh high-entropy secret using the dashboard or a secure local secret file excluded from Git. Ensure MEDIA_CLEANUP_ENABLED is unset or false. Never paste tokens into chat or commit them.
+3. Invoke the function with an authorised staging JWT and x-cleanup-secret; expect dryRun:true and an eligible count only. Verify bad/missing secret is denied. A file must be detached and queued for at least 15 minutes to be eligible. A current or historical reference must never be claimed. Record counts, not paths or secrets.
+4. Stop after dry-run. Actual byte-removal testing requires separate owner approval, a verified synthetic-only target and recovery evidence. Do not enable worker scheduling, identity uploads, or production deletion. Verify Deno execution and actual Storage API behavior separately from PGlite.
