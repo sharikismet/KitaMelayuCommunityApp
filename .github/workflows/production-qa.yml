@@ -40,6 +40,8 @@ jobs:
       - name: Build with isolated client
         if: '!cancelled()'
         run: pnpm build
+      - name: JavaScript chunk size budget
+        run: node scripts/check-build-budget.mjs
       - name: Check build excludes generated live key
         run: |
           python3 - <<'PY'
