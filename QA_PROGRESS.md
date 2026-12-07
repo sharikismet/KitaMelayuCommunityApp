@@ -165,3 +165,6 @@ Replaced optional Google SDK with on-demand integrity-pinned Leaflet, OSM map ti
 
 ## 2026-12-07 — Google map preference and explicit venue locations
 Prepared staging-only Google provider, preserved OSM fallback until key/billing approval. Shared venue picker requests high accuracy on click and requires confirmation. 0029 adds optional prayer and burial coordinates, existing moderation/RLS preserved. Seven DB regression checks added; real geolocation/provider testing and CI pending. No live DB or billing changes.
+
+## 2026-12-07 — Owner retains OpenStreetMap
+OpenStreetMap is the sole embedded provider. Removed unused Google Maps SDK component and configuration; retained shared GPS and manual venue picker, migration 0029, and existing external directions links. No new SQL migration or live database changes. CI and real browser/mobile verification pending.
