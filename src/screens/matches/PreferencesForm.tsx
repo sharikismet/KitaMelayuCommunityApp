@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Lock } from 'lucide-react'
+import { Check as CheckIcon, Lock } from 'lucide-react'
 import { DISTRICTS } from '@/data/districts'
 import { COUNTRIES, EDUCATION, MARITAL, SEEKING } from '@/data/matrimony'
 import { QUESTION_BY_KEY } from '@/lib/compatibility'
@@ -13,7 +13,7 @@ import { ErrorState, Skeleton, Toggle } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
 import { cn } from '@/lib/asset'
 import { NeedsProfile } from './Gate'
-import { OptionPill, PrivacyNote } from './shared'
+import { PrivacyNote } from './shared'
 
 type ListKey = 'countries' | 'districts' | 'marital' | 'timeline' | 'smoking' | 'children' | 'relocation' | 'family_involvement' | 'work_life'
 const AGES = Array.from({ length: 63 }, (_, i) => String(18 + i))
@@ -118,7 +118,7 @@ function Block({ title, hint, k, ess, onEss, children }: { title: string; hint?:
       <div className="mb-4 flex items-center justify-between gap-3">
         <h3 className="text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-gold">{title}</h3>
         {k && onEss && (
-          <button type="button" aria-pressed={on} onClick={() => onEss(k)} className={cn('flex h-8 items-center gap-1.5 rounded-pill border px-3 text-[0.68rem] transition-colors', on ? 'border-gold/60 bg-gold/10 text-gold' : 'border-gunmetal text-silver hover:text-pearl')}>
+          <button type="button" aria-pressed={on} onClick={() => onEss(k)} className={cn('flex min-h-11 items-center gap-1.5 rounded-pill border px-3 text-xs transition-colors', on ? 'border-gold/60 bg-gold/10 text-gold' : 'border-gunmetal text-silver hover:text-pearl')}>
             <Lock className="size-3" /> {on ? 'Essential' : 'Flexible'}
           </button>
         )}
@@ -131,12 +131,14 @@ function Block({ title, hint, k, ess, onEss, children }: { title: string; hint?:
 
 function Pills({ options, value, onToggle }: { options: [string, string][]; value?: string[]; onToggle: (v: string) => void }) {
   return (
-    <div className="flex flex-wrap gap-2">
-      {options.map(([v, l]) => (
-        <OptionPill key={v} active={!!value?.includes(v)} onClick={() => onToggle(v)}>
-          {l}
-        </OptionPill>
-      ))}
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      {options.map(([v, l]) => {
+        const selected=!!value?.includes(v)
+        return <button key={v} type="button" aria-pressed={selected} onClick={()=>onToggle(v)}
+          className={cn('flex min-h-12 items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-gold',selected?'border-gold bg-gold/10 text-gold':'border-gunmetal text-pearl')}>
+          <span>{l}</span><span aria-hidden="true" className={cn('grid size-5 shrink-0 place-items-center rounded-full border',selected?'border-gold bg-gold text-on-gold':'border-silver/50')}>{selected&&<CheckIcon className="size-3"/>}</span>
+        </button>
+      })}
     </div>
   )
 }

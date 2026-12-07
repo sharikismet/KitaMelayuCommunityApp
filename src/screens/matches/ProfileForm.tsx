@@ -106,9 +106,9 @@ export function ProfileForm({ profile, onSaved, submitLabel = 'Save profile' }: 
         <Field label="Occupation (optional)" value={f.occupation} maxLength={80} onChange={(e) => set('occupation', e.target.value)} />
         <div>
           <p className="mb-2 text-[0.72rem] font-medium uppercase tracking-[0.16em] text-silver">Languages spoken</p>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-2 gap-2">
             {Object.entries(LANGUAGES).map(([k, l]) => (
-              <OptionPill key={k} active={f.languages.includes(k)} onClick={() => set('languages', f.languages.includes(k) ? f.languages.filter((x) => x !== k) : [...f.languages, k])}>
+              <OptionPill className="min-h-12 rounded-xl text-sm" key={k} active={f.languages.includes(k)} onClick={() => set('languages', f.languages.includes(k) ? f.languages.filter((x) => x !== k) : [...f.languages, k])}>
                 {l}
               </OptionPill>
             ))}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, Loader2 } from 'lucide-react'
-import { QUESTIONS, SCALE_LABELS, SECTIONS, answeredShare, type AnswerValue, type Answers, type Question } from '@/lib/compatibility'
+import { QUESTIONS, SCALE_LABELS, SECTIONS, answeredShare, type AnswerValue, type Answers } from '@/lib/compatibility'
 import { matrimonyService } from '@/services/matrimony'
 import { useMyMatrimony } from '@/hooks/useMyMatrimony'
 import { GuestGate } from '@/components/GuestGate'
@@ -33,8 +33,11 @@ export function QuestionnaireForm({ initial, onDone, doneLabel = 'Done' }: { ini
   const value=answers[q.key]
 
   const flush=useCallback(async():Promise<boolean>=>{
-    if(inFlight.current) return inFlight.current
     if(!active.current)return false
+    if(inFlight.current) return inFlight.current
+    // Do not register an already-resolved empty save: a subsequent edit could
+    // otherwise join it and finish without sending the newly queued answers.
+    if(!Object.keys(pending.current).length)return true
     const work=async()=>{
       while(active.current&&Object.keys(pending.current).length){
         const batch=pending.current
@@ -86,13 +89,19 @@ export function QuestionnaireForm({ initial, onDone, doneLabel = 'Done' }: { ini
     void flush()
   }
   useEffect(()=>{
-    if(index>0)heading.current?.focus({preventScroll:true})
+    if(index>0){
+      heading.current?.focus({preventScroll:true})
+      heading.current?.scrollIntoView?.({block:'nearest',behavior:'auto'})
+    }
   },[index])
   const finish=async()=>{
     clearTimeout(timer.current)
     setFinishing(true)
     try{
-      if(await flush())onDone?.()
+      // A save already in progress can settle just before another patch is queued.
+      // Drain again until every pending answer is acknowledged.
+      do { if(!await flush())return } while(active.current&&Object.keys(pending.current).length)
+      if(active.current)onDone?.()
     }finally{if(active.current)setFinishing(false)}
   }
   const choose=(v:AnswerValue)=>{
@@ -100,10 +109,17 @@ export function QuestionnaireForm({ initial, onDone, doneLabel = 'Done' }: { ini
     if(q.kind!=='multi'&&index<QUESTIONS.length-1&&!customOpen&&!note)go(index+1)
   }
   const options=q.kind==='scale'?SCALE_LABELS.map((label,i)=>[i+1,label] as const):q.options
+  useEffect(()=>{
+    const warn=(event:BeforeUnloadEvent)=>{
+      if(Object.keys(pending.current).length||inFlight.current){event.preventDefault();event.returnValue=''}
+    }
+    window.addEventListener('beforeunload',warn)
+    return ()=>window.removeEventListener('beforeunload',warn)
+  },[])
   return <div className="mx-auto max-w-2xl scroll-mt-24">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-xs text-silver">
       <span>Question {index+1} of {QUESTIONS.length}</span>
-      <span>{answeredShare(answers)}% matched questions answered</span>
+      <span>{answeredShare(answers)}% of scored questions answered</span>
       <span aria-live="polite" className="flex items-center gap-1">
         {state==='saving'&&<><Loader2 className="size-3 animate-spin"/> Saving</>}
         {state==='saved'&&<><Check className="size-3 text-gold"/> Saved</>}
@@ -114,9 +130,9 @@ export function QuestionnaireForm({ initial, onDone, doneLabel = 'Done' }: { ini
       <div className="h-full rounded-full bg-gold transition-all" style={{width:((index+1)/QUESTIONS.length*100)+'%'}}/>
     </div>
     <div className="mt-5 flex flex-wrap gap-2" aria-label="Questionnaire sections">
-      {SECTIONS.map(s=><button type="button" key={s.key} onClick={()=>go(QUESTIONS.findIndex(item=>item.section===s.key))} aria-current={s.key===q.section?'step':undefined} className={cn('rounded-pill border px-3 py-2 text-xs',s.key===q.section?'border-gold bg-gold/10 text-gold':'border-gunmetal text-silver')}>{s.title}</button>)}
+      {SECTIONS.map(s=><button type="button" disabled={finishing} key={s.key} onClick={()=>go(QUESTIONS.findIndex(item=>item.section===s.key))} aria-current={s.key===q.section?'step':undefined} className={cn('rounded-pill border px-3 py-2 text-xs',s.key===q.section?'border-gold bg-gold/10 text-gold':'border-gunmetal text-silver')}>{s.title}</button>)}
     </div>
-    <section className="mt-6 rounded-card border border-gold/25 bg-carbon p-4 sm:p-6">
+    <fieldset disabled={finishing} className="mt-6 min-w-0 rounded-card border border-gold/25 bg-carbon p-4 sm:p-6">
       <p className="text-xs uppercase tracking-wider text-gold">{section.title}</p>
       <h2 ref={heading} tabIndex={-1} className="mt-3 font-display text-xl font-semibold outline-none">{q.prompt}</h2>
       <p className="mt-2 text-sm text-silver">{q.kind==='multi'?'Select all that apply, then continue.':'Choose one answer to continue. All questions are optional.'}</p>
@@ -138,7 +154,7 @@ export function QuestionnaireForm({ initial, onDone, doneLabel = 'Done' }: { ini
         {(customOpen||!!note)&&<><label className="block text-xs text-silver" htmlFor={'custom-'+q.key}>Your own answer (private, not used in compatibility scores)</label><textarea id={'custom-'+q.key} value={note} maxLength={240} rows={3} onChange={e=>update(customKey,e.target.value)} placeholder={q.kind==='multi'?'e.g. cycling, pottery, other interests':'Describe your answer'} className="mt-2 w-full rounded-xl border border-gunmetal bg-obsidian p-3 text-sm text-pearl"/><p className="text-right text-xs text-silver">{note.length}/240</p></>}
       </div>}
       {value!==undefined&&<button type="button" className="mt-3 min-h-11 text-xs text-silver underline" onClick={()=>update(q.key,null)}>Clear selected answer</button>}
-    </section>
+    </fieldset>
     {state==='error'&&<div className="mt-3 flex items-center justify-between gap-3 text-sm text-red-300"><span>Answers have not been saved. Retry before closing.</span><Button variant="outline" size="sm" onClick={()=>void flush()}>Retry save</Button></div>}
     <div className="mt-5 flex flex-wrap gap-3">
       <Button variant="outline" disabled={index===0||finishing} onClick={()=>go(index-1)}>Back</Button>

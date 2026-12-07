@@ -80,7 +80,7 @@ function Inner() {
         {!loading && !error && (
           <>
             <Steps steps={STEPS} current={profile ? step : 0} done={done} onPick={(i) => profile && go(i)} />
-            <p className="mt-3 text-[0.7rem] text-silver">Everything is saved as you go — you can leave and continue later.</p>
+            <p className="mt-3 text-[0.7rem] text-silver">Use the save or continue button before leaving each step. Questionnaire answers also save as you go.</p>
             {profile?.suspended_at && (
               <div className="mt-6">
                 <Suspended reason={profile.suspension_reason} />
@@ -157,7 +157,7 @@ function ConsentStep({ profile, onDone }: { profile: MyMatrimonyProfile | null; 
         <Info icon={<Lock className="size-4" />} title="Private by default">Your matrimonial profile is separate from your community profile and stays hidden until you choose to appear in introductions.</Info>
         <Info icon={<Eye className="size-4" />} title="Photographs stay private">No one sees your photographs until you have both accepted an introduction and you choose to share them with that person.</Info>
         <Info icon={<MailCheck className="size-4" />} title="Email is not identity">A confirmed email address shows you control that inbox. It does not prove who you are or how old you are.</Info>
-        <Info icon={<BadgeCheck className="size-4" />} title="Optional identity check">A Kita moderator can verify your identity from a government ID. Until then your age is shown as self-declared.</Info>
+        <Info icon={<BadgeCheck className="size-4" />} title="Identity verification required">An authorised Kita reviewer must verify your identity and adult age before you can appear in introductions. Your profile must also be approved.</Info>
       </div>
       <Field label="Preferred first name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} hint="Shown to eligible members. Your full name is never shown." />
       <Field
