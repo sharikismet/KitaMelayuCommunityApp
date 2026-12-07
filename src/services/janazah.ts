@@ -1,4 +1,5 @@
 import { optimizeDisplayImage } from '@/lib/imageOptimization'
+import { queueAbandonedUpload } from '@/lib/abandonedUpload'
 /**
  * Kita Janazah data access. Every rule (who may read, submit, review, correct
  * or cancel) is enforced in Postgres by RLS and SECURITY DEFINER functions;
@@ -148,7 +149,7 @@ export const janazahService = {
       .select('*')
       .single()
     if (error) {
-      if (photo_path) await supabase.storage.from('janazah-photos').remove([photo_path])
+      if (photo_path) await queueAbandonedUpload('janazah-photos',photo_path)
       throw friendlyError(error)
     }
     const row = data as Janazah
@@ -170,8 +171,11 @@ export const janazahService = {
       .eq('id', current.id)
       .select('*')
       .single()
-    if (error) throw friendlyError(error)
-    if (current.photo_path && current.photo_path !== photo_path) await supabase.storage.from('janazah-photos').remove([current.photo_path])
+    if (error) {
+      if(photo.file&&photo_path&&photo_path!==current.photo_path)await queueAbandonedUpload('janazah-photos',photo_path)
+      throw friendlyError(error)
+    }
+    // Earlier photos can be referenced in revisions. Do not remove historical bytes here.
     if (contact.contact_name || contact.contact_phone) {
       const { error: cErr } = await supabase.from('janazah_contacts').upsert({ announcement_id: current.id, ...contact })
       if (cErr) throw friendlyError(cErr)
@@ -184,9 +188,13 @@ export const janazahService = {
   /** Corrections to published notices; returns 'applied' (moderators) or 'requested'. */
   async requestCorrection(userId: string, id: string, changes: Record<string, unknown>, reason: string, photo: File | null) {
     const payload = { ...changes }
-    if (photo) payload.photo_path = await uploadPhoto(userId, photo)
+    const uploaded=photo?await uploadPhoto(userId,photo):null
+    if(uploaded)payload.photo_path=uploaded
     const { data, error } = await supabase.rpc('request_janazah_correction', { _id: id, _changes: payload, _reason: reason })
-    if (error) throw friendlyError(error)
+    if (error) {
+      if(uploaded)await queueAbandonedUpload('janazah-photos',uploaded)
+      throw friendlyError(error)
+    }
     return data as 'applied' | 'requested'
   },
 

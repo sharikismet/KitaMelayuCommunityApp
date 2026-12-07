@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
   const { data, error } = await db.rpc('media_cleanup_claim', { _limit: 25 })
   if (error) return response({ error: 'Claim failed' }, 500)
   let confirmed = 0, deferred = 0
-  const allowed = new Set(['avatars','matrimony-verification','matrimony-photos','genealogy-archive','community-media','services-media'])
+  const allowed = new Set(['avatars','janazah-photos','matrimony-verification','matrimony-photos','genealogy-archive','community-media','services-media'])
   for (const item of data ?? []) {
     const args = { _bucket: item.bucket, _path: item.path, _token: item.token }
     if (!allowed.has(item.bucket) || typeof item.path !== 'string') { deferred++; continue }

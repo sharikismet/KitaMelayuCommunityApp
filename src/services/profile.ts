@@ -1,4 +1,5 @@
 import { optimizeDisplayImage } from '@/lib/imageOptimization'
+import { queueAbandonedUpload } from '@/lib/abandonedUpload'
 /** Member profile, privacy settings and avatar storage. */
 import { friendlyError, supabase } from '@/lib/supabase'
 import type { Locale } from '@/i18n/locales'
@@ -62,7 +63,7 @@ export const profileService = {
     if (error) throw friendlyError(error)
     const { data, error: updErr } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', userId).select('*').single()
     if (updErr) {
-      await supabase.storage.from('avatars').remove([path])
+      await queueAbandonedUpload('avatars',path)
       throw friendlyError(updErr)
     }
     if (previousPath) await supabase.storage.from('avatars').remove([previousPath])
