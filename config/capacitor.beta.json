@@ -1,0 +1,9 @@
+{
+  "appId": "lk.kitamelayu.app.test",
+  "appName": "Kita Melayu Beta",
+  "webDir": "dist",
+  "backgroundColor": "#080808",
+  "android": {
+    "allowMixedContent": false
+  }
+}

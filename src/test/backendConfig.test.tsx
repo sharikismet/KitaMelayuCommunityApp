@@ -21,6 +21,14 @@ describe('backend environment isolation',()=>{
     expect(a.connected).toBe(true);expect(a.storageKey).not.toBe(b.storageKey)
     expect(resolveBackend({environment:'local',url:staging,key}).connected).toBe(false)
   })
+  it('Android beta only accepts the verified staging origin',()=>{
+    const mode='android-beta',url='https://zbzncfkkqyselzaojqih.supabase.co'
+    expect(resolveBackend({environment:'staging',url,key,mode}).connected).toBe(true)
+    expect(resolveBackend({environment:'staging',url:staging,key,mode}).connected).toBe(false)
+    expect(resolveBackend({environment:'local',url:'http://localhost:54321',key,mode}).connected).toBe(false)
+    expect(resolveBackend({environment:'production',url:LIVE_ORIGIN,key,mode,releaseApproval:'approved'}).connected).toBe(false)
+    expect(resolveBackend({environment:'offline',url,key,mode}).connected).toBe(false)
+  })
   it('rejects production in dev and ordinary build modes',()=>{
     expect(resolveBackend({environment:'production',url:LIVE_ORIGIN,key,mode:'release',dev:true,releaseApproval:'approved'}).connected).toBe(false)
     expect(resolveBackend({environment:'production',url:LIVE_ORIGIN,key,mode:'production',releaseApproval:'approved'}).connected).toBe(false)

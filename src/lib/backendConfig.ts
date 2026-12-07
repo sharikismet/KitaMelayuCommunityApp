@@ -20,6 +20,8 @@ export function resolveBackend(input: Input): Config {
   let url: URL
   try { url=new URL(input.url || '') } catch { return offline('Backend URL is missing or invalid.') }
   if(url.username || url.password || url.search || url.hash || url.pathname!=='/') return offline('Backend URL must be an origin.')
+  // Native QA package may only connect to the explicitly verified staging project.
+  if(input.mode==='android-beta' && (environment!=='staging' || url.origin!=='https://zbzncfkkqyselzaojqih.supabase.co')) return offline('Android beta requires the verified staging project.')
   const key=input.key?.trim() || ''
   if(!publicKey(key)) return offline('A public Supabase key is required.')
   const host=url.hostname
