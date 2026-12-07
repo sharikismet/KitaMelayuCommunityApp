@@ -114,3 +114,7 @@ Date / task branch / commit or PR / scope:
 ## 2026-12-07 — Environment isolation (verification pending)
 - Handover commit 348260c passed CI: https://github.com/sharikismet/KitaMelayuCommunityApp/actions/runs/47754895105. No Codex changes observed on production-qa before this batch.
 - Offline default, explicit local/staging config, project-scoped Auth storage, release-mode gate and public-key checks. CI uses offline env and scans build for generated live key. Added 13 config regression tests. No staging/live access. Expected 76 UI tests, actual results pending. Next: session event race tests, offline browser smoke and staging approval.
+
+## 2026-12-07 — Authentication and notifications regression batch (verification pending)
+- Environment isolation commit f3e3446 passed typecheck and strict unused checks when inspected (run 47757684714 still in progress). Full results not yet verified.
+- Added nine mocked AppProvider tests for startup/auth-event races, account hydration, stale roles and avatars, refresh, recovery, logout failures/completion and unmount. Changed late logout handling and recovery reset. Notification scope remounts on identity change; generation guards reject old refresh results, including out-of-order requests; one additional badge regression. Real Auth/Realtime and routing behavior still require staging/browser testing. Expected UI count 86 if preceding 13 config tests pass. No SQL changes. Next: check CI, resolve any failures, then route code splitting/performance measurements.

@@ -23,11 +23,13 @@ const state = { session: { kind: 'user', user: { id: 'u1', roles: [] } } as { ki
 vi.mock('@/app/AppContext', () => ({ useApp: () => ({ session: state.session }), initialsOf: () => 'T' }))
 let unread: Record<string, number> = { u1: 4, u2: 0 }
 vi.mock('@/services/matrimony', () => ({ matrimonyService: { unreadTotal: vi.fn(async () => unread[state.session?.user.id ?? ''] ?? 0) } }))
+vi.mock('@/services/community', () => ({ communityService: { unread: vi.fn(async () => 0) } }))
 vi.mock('@/services/notifications', () => ({ notificationService: { unreadCount: vi.fn(async () => 0) } }))
 vi.mock('@/services/events', () => ({ eventService: { nudgeReminders: vi.fn(async () => {}) } }))
 
 import { RouteError } from '@/components/layout/RouteError'
 import { MESSAGES_READ_EVENT, NotificationsProvider, useNotifications } from '@/app/Notifications'
+import { matrimonyService } from '@/services/matrimony'
 
 afterEach(cleanup)
 
@@ -87,4 +89,19 @@ describe('unread message badge', () => {
     )
     await screen.findByText('unread:0')
   })
+})
+
+it('ignores unread results from a previous account after a switch', async () => {
+  state.session={kind:'user',user:{id:'u1',roles:[]}}
+  unread={u1:9,u2:2}
+  let finish!:(n:number)=>void
+  vi.mocked(matrimonyService.unreadTotal).mockImplementationOnce(()=>new Promise<number>(resolve=>{finish=resolve}))
+  const view=render(<NotificationsProvider><Badge/></NotificationsProvider>)
+  await waitFor(()=>expect(finish).toBeTypeOf('function'))
+  state.session={kind:'user',user:{id:'u2',roles:[]}}
+  view.rerender(<NotificationsProvider><Badge/></NotificationsProvider>)
+  await screen.findByText('unread:2')
+  await act(async()=>finish(9))
+  expect(screen.getByText('unread:2')).toBeTruthy()
+  expect(screen.queryByText('unread:9')).toBeNull()
 })

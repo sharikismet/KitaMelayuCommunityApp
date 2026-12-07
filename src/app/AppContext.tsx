@@ -124,6 +124,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       if (!alive || event === 'INITIAL_SESSION') return
       if (event === 'PASSWORD_RECOVERY') setRecovery(true)
+      else if (event === 'SIGNED_OUT' || (userIdRef.current && s?.user.id !== userIdRef.current)) setRecovery(false)
       if (event === 'TOKEN_REFRESHED' && s?.user.id === userIdRef.current) return
       const ticket = begin(s?.user.id ?? null)
       // Avoid calling Supabase APIs inside its auth callback.
@@ -181,10 +182,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     // Throws (leaving the session intact) if Supabase could not end it.
     const ticket = generation.current
-    const id = userIdRef.current
     await authService.signOut()
-    if (ticket === generation.current || userIdRef.current === id) {
+    if (ticket === generation.current) {
       begin(null)
+      setRecovery(false)
       setReady(true)
     }
   }, [begin])

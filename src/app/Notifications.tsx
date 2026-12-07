@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useApp } from './AppContext'
 import { supabase } from '@/lib/supabase'
 import { notificationService } from '@/services/notifications'
@@ -16,31 +16,38 @@ export const MESSAGES_READ_EVENT = 'km:messages-read'
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { session } = useApp()
   const userId = session?.user?.id
+  // Account boundaries remount the notification scope and its private screen state.
+  return <AccountNotifications key={userId ?? 'guest'} userId={userId}>{children}</AccountNotifications>
+}
+
+function AccountNotifications({userId,children}:{userId:string|undefined;children:ReactNode}) {
   const [unread, setUnread] = useState(0)
   const [unreadMessages, setUnreadMessages] = useState(0)
   const [version, setVersion] = useState(0)
+  const notificationRequest = useRef(0)
+  const messageRequest = useRef(0)
+  const active = useRef(false)
 
   const refreshMessages = useCallback(async () => {
-    if (!userId) return setUnreadMessages(0)
+    if (!active.current || !userId) return
+    const ticket=++messageRequest.current
     const [matrimony,community]=await Promise.all([matrimonyService.unreadTotal().catch(()=>0),communityService.unread().catch(()=>0)])
-    setUnreadMessages(matrimony+community)
+    if(active.current && ticket===messageRequest.current) setUnreadMessages(matrimony+community)
   }, [userId])
   const refresh = useCallback(async () => {
-    if (!userId) {
-      setUnread(0)
-      setUnreadMessages(0)
-      return
-    }
-    const [n] = await Promise.all([notificationService.unreadCount(), refreshMessages()])
-    setUnread(n)
+    if (!active.current || !userId) return
+    const ticket=++notificationRequest.current
+    const [n] = await Promise.all([notificationService.unreadCount().catch(()=>0), refreshMessages()])
+    if(active.current && ticket===notificationRequest.current) setUnread(n)
   }, [userId, refreshMessages])
 
   useEffect(() => {
+    active.current=true
     // Never carry one account's counts into another.
     setUnread(0)
     setUnreadMessages(0)
     void refresh()
-    if (!userId) return
+    if (!userId) return () => { active.current=false; ++notificationRequest.current; ++messageRequest.current }
     // Fallback reminder trigger (idempotent server function) when pg_cron is not enabled.
     const last = Number(localStorage.getItem('km.reminders') ?? 0)
     if (Date.now() - last > 15 * 60 * 1000) {
@@ -50,6 +57,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     const channel = supabase
       .channel(`notifications:${userId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, () => {
+        if (!active.current) return
         setVersion((v) => v + 1)
         void refresh()
       })
@@ -63,6 +71,9 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', onFocus)
     const timer = setInterval(() => void refresh(), 120000)
     return () => {
+      active.current=false
+      ++notificationRequest.current
+      ++messageRequest.current
       void supabase.removeChannel(channel)
       document.removeEventListener('visibilitychange', onFocus)
       window.removeEventListener(MESSAGES_READ_EVENT, onRead)
