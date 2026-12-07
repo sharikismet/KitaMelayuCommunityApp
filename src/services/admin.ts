@@ -18,7 +18,7 @@ export type MemberDetail=AdminMember&{updated_at:string;restrictions:{id:string;
 export type ModerationQueue={module:string;label:string;count:number;route:string|null;allowed:boolean;note:string|null}
 export type Announcement={id:string;title:string;body:string;kind:'notice'|'maintenance'|'important';audience:'members'|'staff';status:'draft'|'scheduled'|'published'|'withdrawn';publish_at:string|null;persistent_notification:boolean;published_at:string|null;created_at:string}
 export type AuditRow={id:number;actor_id:string|null;actor:string|null;action:string;target:string|null;meta:Record<string,unknown>|null;created_at:string}
-export type Health={database:string;realtime:string;scheduled_jobs:string;native_push:string;server_media_worker:string;matrimony_document_uploads:boolean;cleanup:Record<string,number>;announcements_due:number;restrictions_active:number}
+export type Health={database:string;realtime:string;scheduled_jobs:string;scheduled_last_run?:{at:string;announcements:number;reminders:number}|null;native_push:string;server_media_worker:string;matrimony_document_uploads:boolean;cleanup:Record<string,number>;announcements_due:number;restrictions_active:number}
 export type PlatformSetting={key:string;value:string;description:string;updated_at:string}
 
 export type StorageCategory={key:string;max_objects:number|null;objects:number;known_bytes:number;unknown_sizes:number;at_or_above_limit:number;above_limit:number}
