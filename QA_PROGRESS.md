@@ -189,3 +189,6 @@ Inspection found browser deletion removed Storage bytes and prepared queues befo
 
 ## 2026-12-07 — Scheduled community jobs (CI pending)
 0032 latest CI still running at inspection. 0033 adds service-role-only run_due_community_jobs(), bounded due-announcement batches, transactional aggregate last-success diagnostics, shared idempotent publisher for manual/scheduled paths, null-action rejection and staff-only notification filtering by active account status. Existing event reminder behavior retained. New latest-schema regression suite (16 checks). No scheduler installed, no deployment, no live notifications, identity uploads and destructive cleanup remain disabled. Staging scheduling and real Realtime verification pending.
+
+## 2026-12-07 — 0032/0033 CI remediation
+Runs 47843185838 and 47843939493 failed TypeScript checks: Settings.tsx preflight could be null when both optional user IDs are undefined (TS18047). Latest run nevertheless passed 1329 isolated DB assertions, including all 16 scheduled-job tests, 112 UI tests and the build; key exclusion step skipped due to earlier failure. Explicit preflight null guard added without changing permissions or migrations. Full replacement CI pending. Owner has not applied 0032 or 0033; no live changes or scheduler/worker enablement.
