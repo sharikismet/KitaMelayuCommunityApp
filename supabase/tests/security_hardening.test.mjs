@@ -80,4 +80,29 @@ check('administrator can delete account when another active admin exists',!isErr
 r=await as(B,'select admin_overview()')
 check('remaining administrator retains access',!isErr(r),r)
 
+const restricted='00000000-0000-0000-0000-000000009099'
+const rp=restricted+'/privacy-avatar.jpg',rd=restricted+'/privacy-detached.jpg'
+await db.exec(`insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values('${restricted}','restricted@example.test',now(),'{"full_name":"Restricted fixture"}');
+insert into storage.objects(bucket_id,name,owner_id) values('avatars','${rp}','${restricted}'),('avatars','${rd}','${restricted}');
+update profiles set avatar_path='${rp}' where id='${restricted}';`)
+r=await as(B,`select admin_restrict_member('${restricted}','suspend','QA privacy fixture',null,'SUSPEND')`)
+check('fixture account is suspended',!isErr(r),r)
+r=await as(restricted,`select queue_my_account_detached_uploads('${restricted}','QUEUE DETACHED FILES') n`)
+check('restricted member can queue own unused avatar for privacy cleanup',r[0]?.n===1,r)
+r=await as(restricted,`select detach_my_account_avatar('${restricted}','REMOVE PROFILE PHOTO') d`)
+check('restricted member can detach own profile photo for privacy cleanup',r[0]?.d===true,r)
+r=await as(restricted,`select delete_my_account_confirmed('${restricted}')`)
+check('restricted account still cannot delete while owned files remain',isErr(r)&&/owns stored files/.test(r),r)
+r=await db.query(`select count(*)::int n from storage.objects where name in ('${rp}','${rd}')`)
+check('privacy preparation never removes stored object metadata',r.rows[0].n===2,r.rows)
+// Isolated metadata simulation only.
+await db.exec(`delete from storage.objects where name in ('${rp}','${rd}')`)
+r=await as(restricted,`select delete_my_account_confirmed('${restricted}')`)
+check('restricted member can delete after owned media resolved',!isErr(r),r)
+r=await as(restricted,`select media_upload_allowed('avatars','${restricted}/stale.jpg') allowed`)
+check('deleted account token cannot authorize managed upload',r[0]?.allowed===false,r)
+r=await as(restricted,`insert into storage.objects(bucket_id,name) values('avatars','${restricted}/stale.jpg')`)
+check('stale deleted account token cannot insert Storage metadata',isErr(r),r)
+r=await as(restricted,`select delete_my_account_confirmed('${restricted}')`)
+check('deleted account cannot repeat destructive RPC',isErr(r),r)
 finish()

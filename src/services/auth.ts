@@ -147,6 +147,6 @@ export const authService = {
     const { error } = await supabase.rpc('delete_my_account_confirmed', { _expected_user: userId })
     if (error) throw friendlyError(error)
     // The account is already deleted; a failed sign-out must not report deletion failure.
-    await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+    // Let the caller clear its matching session; never sign out a newly switched account.
   },
 }

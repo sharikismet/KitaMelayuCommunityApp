@@ -351,8 +351,7 @@ export function DeleteAccount() {
       await signOut().catch(() => {})
       nav('/auth/login', { replace: true })
     } catch (e) {
-      setError((e as Error).message)
-      setLoading(false)
+      if(identity.current===userId){setError((e as Error).message);setLoading(false)}
     }
   }
   return (
