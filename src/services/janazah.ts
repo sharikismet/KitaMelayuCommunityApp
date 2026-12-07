@@ -29,12 +29,16 @@ export type Janazah = {
   prayer_note: string | null
   mosque: string | null
   mosque_location: string | null
+  mosque_latitude?: number | null
+  mosque_longitude?: number | null
   burial_status: ArrangementStatus
   burial_date: string | null
   burial_time: string | null
   burial_note: string | null
   cemetery: string | null
   cemetery_location: string | null
+  cemetery_latitude?: number | null
+  cemetery_longitude?: number | null
   additional_info: string | null
   family_consent: boolean
   status: JanazahStatus
@@ -69,8 +73,8 @@ export type Revision = { id: number; action: string; note: string | null; create
 export type JanazahInput = Pick<
   Janazah,
   | 'deceased_name' | 'age' | 'residential_area' | 'district' | 'date_of_death' | 'family_details'
-  | 'prayer_status' | 'prayer_date' | 'prayer_time' | 'prayer_note' | 'mosque' | 'mosque_location'
-  | 'burial_status' | 'burial_date' | 'burial_time' | 'burial_note' | 'cemetery' | 'cemetery_location' | 'additional_info'
+  | 'prayer_status' | 'prayer_date' | 'prayer_time' | 'prayer_note' | 'mosque' | 'mosque_location' | 'mosque_latitude' | 'mosque_longitude'
+  | 'burial_status' | 'burial_date' | 'burial_time' | 'burial_note' | 'cemetery' | 'cemetery_location' | 'cemetery_latitude' | 'cemetery_longitude' | 'additional_info'
 >
 export type ContactInput = { contact_name: string | null; contact_phone: string | null; visibility: 'members' | 'staff' }
 

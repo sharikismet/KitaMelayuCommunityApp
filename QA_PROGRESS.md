@@ -162,3 +162,6 @@ Owner reported staging migrations 0001–0026 applied, admin dashboard/member/he
 
 ## 2026-12-07 — Owner selects OpenStreetMap
 Replaced optional Google SDK with on-demand integrity-pinned Leaflet, OSM map tiles and explicit bounded Overpass discovery; map and location picker integrated into directory, detail and submission form. Separate gold Kita and blue OSM markers. No Google billing, no new migration beyond 0028, no live access. Added three helper and five DB tests. Actual provider, browser/mobile, capacity and privacy verification pending. See docs/MOSQUE_MAP_QA.md.
+
+## 2026-12-07 — Google map preference and explicit venue locations
+Prepared staging-only Google provider, preserved OSM fallback until key/billing approval. Shared venue picker requests high accuracy on click and requires confirmation. 0029 adds optional prayer and burial coordinates, existing moderation/RLS preserved. Seven DB regression checks added; real geolocation/provider testing and CI pending. No live DB or billing changes.

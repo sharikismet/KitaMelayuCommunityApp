@@ -12,6 +12,8 @@ import { Field, TextArea } from '@/components/ui/Field'
 import { Card, EmptyState, ErrorState, Skeleton } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
 import { canModerate, InnaLillah } from './shared'
+import {VenueLocationPicker} from '@/components/VenueLocationPicker'
+import {validPosition} from '@/lib/osmMosques'
 import { Check, Section, Segmented, Select } from '@/components/ui/FormBits'
 
 type Mode = 'new' | 'edit' | 'correct'
@@ -29,12 +31,16 @@ type FormState = {
   prayer_note: string
   mosque: string
   mosque_location: string
+  mosque_latitude: string
+  mosque_longitude: string
   burial_status: ArrangementStatus
   burial_date: string
   burial_clock: string
   burial_note: string
   cemetery: string
   cemetery_location: string
+  cemetery_latitude: string
+  cemetery_longitude: string
   additional_info: string
   contact_name: string
   contact_phone: string
@@ -43,8 +49,8 @@ type FormState = {
 
 const EMPTY: FormState = {
   deceased_name: '', age: '', residential_area: '', district: '', date_of_death: '', family_details: '',
-  prayer_status: 'tba', prayer_date: '', prayer_clock: '', prayer_note: '', mosque: '', mosque_location: '',
-  burial_status: 'tba', burial_date: '', burial_clock: '', burial_note: '', cemetery: '', cemetery_location: '',
+  prayer_status: 'tba', prayer_date: '', prayer_clock: '', prayer_note: '', mosque: '', mosque_location: '', mosque_latitude: '', mosque_longitude: '',
+  burial_status: 'tba', burial_date: '', burial_clock: '', burial_note: '', cemetery: '', cemetery_location: '', cemetery_latitude: '', cemetery_longitude: '',
   additional_info: '', contact_name: '', contact_phone: '', contact_visibility: 'members',
 }
 
@@ -55,9 +61,9 @@ function fromRow(j: Janazah, c: JanazahContact | null): FormState {
     deceased_name: j.deceased_name, age: j.age?.toString() ?? '', residential_area: j.residential_area ?? '', district: j.district,
     date_of_death: j.date_of_death, family_details: j.family_details ?? '',
     prayer_status: j.prayer_status, prayer_date: j.prayer_date ?? p.date, prayer_clock: p.time, prayer_note: j.prayer_note ?? '',
-    mosque: j.mosque ?? '', mosque_location: j.mosque_location ?? '',
+    mosque: j.mosque ?? '', mosque_location: j.mosque_location ?? '', mosque_latitude: j.mosque_latitude?.toString()??'', mosque_longitude: j.mosque_longitude?.toString()??'',
     burial_status: j.burial_status, burial_date: j.burial_date ?? b.date, burial_clock: b.time, burial_note: j.burial_note ?? '',
-    cemetery: j.cemetery ?? '', cemetery_location: j.cemetery_location ?? '', additional_info: j.additional_info ?? '',
+    cemetery: j.cemetery ?? '', cemetery_location: j.cemetery_location ?? '', cemetery_latitude: j.cemetery_latitude?.toString()??'', cemetery_longitude: j.cemetery_longitude?.toString()??'', additional_info: j.additional_info ?? '',
     contact_name: c?.contact_name ?? '', contact_phone: c?.contact_phone ?? '', contact_visibility: c?.visibility ?? 'members',
   }
 }
@@ -79,12 +85,16 @@ function toInput(f: FormState): JanazahInput {
     prayer_note: t(f.prayer_note),
     mosque: t(f.mosque),
     mosque_location: t(f.mosque_location),
+    mosque_latitude: f.mosque_latitude?Number(f.mosque_latitude):null,
+    mosque_longitude: f.mosque_longitude?Number(f.mosque_longitude):null,
     burial_status: f.burial_status,
     burial_date: known(f.burial_status) ? f.burial_date || null : null,
     burial_time: known(f.burial_status) && f.burial_date && f.burial_clock ? toColomboIso(f.burial_date, f.burial_clock) : null,
     burial_note: t(f.burial_note),
     cemetery: t(f.cemetery),
     cemetery_location: t(f.cemetery_location),
+    cemetery_latitude: f.cemetery_latitude?Number(f.cemetery_latitude):null,
+    cemetery_longitude: f.cemetery_longitude?Number(f.cemetery_longitude):null,
     additional_info: t(f.additional_info),
   }
 }
@@ -204,6 +214,10 @@ function JanazahFormInner({ mode }: { mode: Mode }) {
         const changes: Record<string, unknown> = {}
         for (const [k, v] of Object.entries(after)) {
           if (JSON.stringify(v) !== JSON.stringify(before[k as keyof typeof before])) changes[k === 'visibility' ? 'contact_visibility' : k] = v
+        }
+        for(const venue of ['mosque','cemetery'] as const){
+          const lat=`${venue}_latitude` as const,lng=`${venue}_longitude` as const
+          if(lat in changes||lng in changes){changes[lat]=after[lat];changes[lng]=after[lng]}
         }
         if (removePhoto && original.row.photo_path && !photo) changes.photo_path = null
         if (!Object.keys(changes).length && !photo) {
@@ -422,6 +436,7 @@ function Arrangement({
       )}
       <Field label="Note (optional)" maxLength={200} placeholder={notePlaceholder} value={f[`${prefix}_note`]} onChange={(e) => set(`${prefix}_note`)(e.target.value)} />
       <Field label={placeLabel} maxLength={150} value={f[placeKey]} onChange={(e) => set(placeKey)(e.target.value)} />
+      <VenueLocationPicker label={placeLabel==='Mosque name'?'Prayer venue location':'Burial venue location'} value={f[`${placeKey}_latitude`]&&f[`${placeKey}_longitude`]?validPosition(Number(f[`${placeKey}_latitude`]),Number(f[`${placeKey}_longitude`])):null} onChange={p=>{set(`${placeKey}_latitude`)(p?p.lat.toFixed(6):'');set(`${placeKey}_longitude`)(p?p.lng.toFixed(6):'')}}/>
       <Field label="Location or address (for directions)" maxLength={300} placeholder="Street, town, or a Google Maps link" value={f[locationKey]} onChange={(e) => set(locationKey)(e.target.value)} />
     </Section>
   )

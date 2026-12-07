@@ -9,6 +9,8 @@ import { Button } from '@/components/ui/Button'
 import { TextArea } from '@/components/ui/Field'
 import { Card, EmptyState, ErrorState, Skeleton } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
+import {InAppMosqueMap} from '@/screens/services/InAppMosqueMap'
+import {validPosition} from '@/lib/osmMosques'
 import { NotFound } from '@/screens/NotFound'
 import { renderCard } from './card'
 import { burialLine, canModerate, DetailRow, DUA_AR, DUA_EN, InnaLillah, INNA_LILLAH_EN, mapsUrl, prayerLine, ReasonSheet, shareText, shareUrl, StatusBadge, VerifiedMark, whatsappUrl } from './shared'
@@ -186,35 +188,37 @@ export function JanazahDetail() {
               <DetailRow icon={<Clock className="size-4" strokeWidth={1.6} />} label="Janazah prayer">
                 {prayerLine(j)}
               </DetailRow>
-              {(j.mosque || j.mosque_location) && (
+              {(j.mosque || j.mosque_location || (j.mosque_latitude!=null&&j.mosque_longitude!=null)) && (
                 <DetailRow
                   icon={<Landmark className="size-4" strokeWidth={1.6} />}
                   label="Mosque"
                   action={
-                    <a href={mapsUrl(j.mosque_location || j.mosque || '')} target="_blank" rel="noreferrer" aria-label="Directions to mosque" className="grid size-10 shrink-0 place-items-center rounded-full border border-gunmetal text-gold hover:border-gold/50">
+                    <a href={mapsUrl(j.mosque_latitude!=null&&j.mosque_longitude!=null?`${j.mosque_latitude},${j.mosque_longitude}`:j.mosque_location || j.mosque || '')} target="_blank" rel="noreferrer" aria-label="Directions to mosque" className="grid size-10 shrink-0 place-items-center rounded-full border border-gunmetal text-gold hover:border-gold/50">
                       <Navigation className="size-4" />
                     </a>
                   }
                 >
                   {j.mosque}
                   {j.mosque_location && <span className="block text-xs text-silver">{j.mosque_location}</span>}
+                  {j.mosque_latitude!=null&&j.mosque_longitude!=null&&<InAppMosqueMap venueOnly initial={validPosition(j.mosque_latitude,j.mosque_longitude)}/>} 
                 </DetailRow>
               )}
               <DetailRow icon={<CalendarDays className="size-4" strokeWidth={1.6} />} label="Burial">
                 {burialLine(j)}
               </DetailRow>
-              {(j.cemetery || j.cemetery_location) && (
+              {(j.cemetery || j.cemetery_location || (j.cemetery_latitude!=null&&j.cemetery_longitude!=null)) && (
                 <DetailRow
                   icon={<MapPin className="size-4" strokeWidth={1.6} />}
                   label="Cemetery"
                   action={
-                    <a href={mapsUrl(j.cemetery_location || j.cemetery || '')} target="_blank" rel="noreferrer" aria-label="Directions to cemetery" className="grid size-10 shrink-0 place-items-center rounded-full border border-gunmetal text-gold hover:border-gold/50">
+                    <a href={mapsUrl(j.cemetery_latitude!=null&&j.cemetery_longitude!=null?`${j.cemetery_latitude},${j.cemetery_longitude}`:j.cemetery_location || j.cemetery || '')} target="_blank" rel="noreferrer" aria-label="Directions to cemetery" className="grid size-10 shrink-0 place-items-center rounded-full border border-gunmetal text-gold hover:border-gold/50">
                       <Navigation className="size-4" />
                     </a>
                   }
                 >
                   {j.cemetery}
                   {j.cemetery_location && <span className="block text-xs text-silver">{j.cemetery_location}</span>}
+                  {j.cemetery_latitude!=null&&j.cemetery_longitude!=null&&<InAppMosqueMap venueOnly initial={validPosition(j.cemetery_latitude,j.cemetery_longitude)}/>} 
                 </DetailRow>
               )}
               {j.family_details && (
