@@ -210,3 +210,5 @@ CI 47875821322 passed at 59dada3. Added separate lk.kitamelayu.app.test config a
 
 ## 2026-12-08 — Cloud Android build
 CI 47882316422 passed. Owner screenshots confirm Windows staging bootstrap completed, native platform added and sync completed; Android Studio SDK installation underway, no APK compiled. Owner requested GitHub build to avoid local memory pressure. Added manual-only QA branch cloud debug APK workflow with explicit staging public key variable, exact staging URL, isolated build, SDK 36, signature/package verification and seven-day artifact retention. No run dispatched or billing changed; cloud compilation and device verification pending. Fresh debug signing keys may require uninstall before updates; native auth links and sensitive features remain gated.
+
+Cloud APK run 47897781512 failed at SDK installation: sdkmanager unavailable (127); staging variable check, Java and web dependencies passed. Added explicit SDK setup action, pinned major v4, with required platform/build-tools; subsequent compile and artifact verification pending. Push trigger restricted to changes to APK workflow on production-qa. No production changes.

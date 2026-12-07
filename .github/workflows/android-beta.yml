@@ -35,8 +35,11 @@ jobs:
         run: |
           npm install --global pnpm@10.34.3
           pnpm install --frozen-lockfile
-      - name: Install Android SDK
-        run: sdkmanager "platforms;android-36" "build-tools;35.0.0" "platform-tools"
+      - name: Configure Android SDK command-line tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+          log-accepted-android-sdk-licenses: false
       - name: Generate staging Android project
         run: node scripts/prepare-android-beta.mjs --staging
       - name: Compile debug APK
