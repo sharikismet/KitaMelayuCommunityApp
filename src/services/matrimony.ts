@@ -243,7 +243,7 @@ export const matrimonyService = {
     try {
       return await call<string>('matrimony_add_photo', { _path: path })
     } catch (e) {
-      await supabase.storage.from(PHOTOS).remove([path])
+      await call<boolean>('matrimony_queue_owned_detached',{_bucket:PHOTOS,_path:path}).catch(()=>false)
       throw e
     }
   },
@@ -272,7 +272,7 @@ export const matrimonyService = {
     try {
       return await call<string>('matrimony_request_verification', { _type: type, _path: path })
     } catch (e) {
-      await supabase.storage.from(DOCS).remove([path])
+      await call<boolean>('matrimony_queue_owned_detached',{_bucket:DOCS,_path:path}).catch(()=>false)
       throw e
     }
   },
@@ -296,11 +296,9 @@ export const matrimonyService = {
   /** Kita Roots shared-ancestor check (see rootsService.ancestorCheck / ancestorConsent). */
   ancestorCheck: (introId: string) => call<import('./roots').AncestorCheck>('matrimony_ancestor_check', { _intro: introId }),
 
-  /** Removes photographs and any pending document, then the matrimonial profile. The community account is kept. */
+  /** Delete profile transactionally; the server queues media for verified removal. */
   async deleteProfile(publicId: string) {
-    await removeFolder(PHOTOS, publicId)
-    await removeFolder(DOCS, publicId)
-    await call<void>('matrimony_delete_profile')
+    await call<void>('matrimony_delete_profile_confirmed',{_expected_public_id:publicId})
   },
 
   // moderation (platform moderators/admins only; enforced server-side) ---------------

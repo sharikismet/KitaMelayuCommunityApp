@@ -148,7 +148,7 @@ function SettingsBody({ profile, reload }: { profile: MyMatrimonyProfile; reload
         title="Delete matrimonial profile"
         tone="danger"
         confirm="Delete permanently"
-        body="This removes your matrimonial profile, questionnaire answers, preferences, photographs, saved profiles, interests, introductions and private matrimonial conversations. People you were introduced to will be told an introduction has ended. This cannot be undone."
+        body="This removes your matrimonial profile, questionnaire answers, preferences, photographs, saved profiles, interests, introductions and private matrimonial conversations. Stored photographs and verification documents are queued for secure removal. Removal may not be immediate. People you were introduced to will be told an introduction has ended. This cannot be undone."
         onConfirm={async () => {
           if (confirmText.trim().toUpperCase() !== 'DELETE') throw new Error('Type DELETE to confirm.')
           await matrimonyService.deleteProfile(profile.public_id)
