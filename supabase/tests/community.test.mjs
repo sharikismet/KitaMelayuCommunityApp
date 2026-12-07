@@ -81,4 +81,32 @@ r=await as(B,`select community_leave_group('${group}')`); check('ordinary member
 r=await db.query(`select count(*)::int n from conversation_members where conversation_id='${gc}' and user_id='${B}'`)
 check('leaving removes group-chat access and notification membership',r.rows[0].n===0,r.rows)
 
+ // Latest-schema security regression checks. Fictional users and media only.
+ const photo=A+'/messages/qa.jpg'
+ await db.exec(`insert into storage.objects(bucket_id,name) values('community-media','${photo}'); insert into messages(conversation_id,sender_id,body,attachment_path) values('${direct}','${A}','Fixture attachment','${photo}');`)
+ r=await as(B,`select name from storage.objects where bucket_id='community-media' and name='${photo}'`)
+ check('blocked direct recipient cannot read old attachment',!isErr(r)&&r.length===0,r)
+ r=await as(C,`select community_can_read_media('${photo}','${A}') allowed`)
+ check('storage helper cannot probe another user permission',!isErr(r)&&r[0].allowed===false,r)
+ r=await as(C,`select community_can_delete_media('${photo}','${A}') allowed`)
+ check('delete helper cannot impersonate another user',!isErr(r)&&r[0].allowed===false,r)
+ const reject=(await as(B,`select community_start_message('${M}','Consent request') id`))[0].id
+ r=await as(M,`select community_respond_message('${reject}',false)`)
+ check('recipient declines a direct message request',!isErr(r),r)
+ const newConnection=(await as(B,`select community_request_connection('${M}') id`))[0].id
+ await as(M,`select community_respond_connection('${newConnection}',true)`)
+ r=await as(B,`select community_start_message('${M}','Bypass rejected request')`)
+ check('later connection cannot bypass explicitly rejected direct conversation',isErr(r),r)
+ const inviteOnly=(await as(A,`select community_create_group('Hidden QA group','sports','Invitation only','invitation') id`))[0].id
+ r=await as(C,`select community_report('group','${inviteOnly}','Report an inaccessible group')`)
+ check('outsider cannot report inaccessible invitation-only group',isErr(r),r)
+ await db.exec(`insert into community_file_cleanup(path,queued_by,reason) values('${photo}','${A}','QA cleanup');`)
+ r=await as(A,`select community_confirm_cleanup(array['${photo}'],true)`)
+ const pending=(await db.query(`select confirmed_at from community_file_cleanup where path='${photo}'`)).rows[0]
+ check('existing object cannot be falsely marked deleted',!isErr(r)&&pending.confirmed_at===null,r)
+ await db.exec(`delete from storage.objects where bucket_id='community-media' and name='${photo}'`)
+ await as(A,`select community_confirm_cleanup(array['${photo}'],true)`)
+ const done=(await db.query(`select confirmed_at from community_file_cleanup where path='${photo}'`)).rows[0]
+ check('missing storage object can be confirmed deleted',done.confirmed_at!==null,done)
+
 finish()
