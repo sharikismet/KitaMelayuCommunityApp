@@ -152,4 +152,13 @@ r = await as(null, `select id from janazah_announcements where id in ('${J2}','$
 r = await as(M, `select id from audit_logs`); check('members cannot read global audit log', r.length === 0, r)
 r = await db.query(`select count(*)::int n from audit_logs where action like 'janazah.%'`); check('global audit log populated', r.rows[0].n > 8, r.rows)
 
+r = await insertAs(M)
+const privateNotice=r[0].id
+await as(D,`select review_janazah('${privateNotice}','approve')`)
+r = await as(D,`select request_janazah_correction('${privateNotice}','{"contact_phone":"+94 77 123 4567"}','Contact added for reviewer only')`)
+check('reviewer can add contact without explicit sharing',!isErr(r),r)
+r=await as(O,`select contact_phone from janazah_contacts where announcement_id='${privateNotice}'`)
+check('contact added by correction defaults to staff-only',!isErr(r)&&r.length===0,r)
+r=await as(M,`select visibility from janazah_contacts where announcement_id='${privateNotice}'`)
+check('submitting family can see newly added staff-only contact',!isErr(r)&&r[0]?.visibility==='staff',r)
 finish()

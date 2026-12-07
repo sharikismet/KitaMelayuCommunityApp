@@ -191,6 +191,8 @@ r = await as(PRES, `insert into storage.objects (bucket_id, name) values ('commu
 r = await as(PRES, `insert into association_gallery (association_id, path, uploaded_by) values ('${A}','associations/${A}/gallery/s.jpg','${PRES}')`); check('suspended organisation cannot add gallery items', isErr(r), r)
 r = await as(OWN, `update associations set description='during suspension' where id='${A}' returning 1`); check('suspended organisation profile frozen', isErr(r) || r.length === 0, r)
 r = await as(null, `select name from associations where id='${A}'`); check('suspended organisation hidden from directory', r.length === 0, r)
+r = await as(PRES, `select check_in_ticket('${LEGACY}','AAAAAAAAAAAAAAAA')`); check('suspended organisation cannot check in tickets', isErr(r) && /not active/.test(r), r)
+r = await as(PRES, `select set_attendee_check_in('${LEGACY}','${MEM}',true)`); check('suspended organisation cannot manually check in attendees', isErr(r) && /not active/.test(r), r)
 r = await as(ADMIN, `select verify_association('${A}','reinstate')`); check('admin reinstates organisation', Array.isArray(r), r)
 r = await as(null, `select id from events where id='${LEGACY}'`); check('events visible again after reinstatement', r.length === 1, r)
 
@@ -200,6 +202,9 @@ r = await as(OWN, `select offer_ownership_transfer('${A}','${OUT}')`); check('ow
 r = await as(OWN, `select offer_ownership_transfer('${A}','${PRES}')`); check('owner offers ownership to president', Array.isArray(r), r)
 r = await as(MEM, `select accept_ownership_transfer('${A}')`); check('only the invited member can accept', isErr(r), r)
 r = await one(`select owner_id from associations where id='${A}'`); check('ownership unchanged until accepted', r.owner_id === OWN, r)
+r = await as(ADMIN, `select admin_restrict_member('${PRES}','suspend','QA transfer restriction',null,'SUSPEND')`); check('recipient platform suspension succeeds', !isErr(r), r)
+r = await as(PRES, `select accept_ownership_transfer('${A}')`); check('suspended recipient cannot accept ownership transfer', isErr(r), r)
+r = await as(ADMIN, `select admin_restrict_member('${PRES}','reinstate','QA transfer restoration',null,'REINSTATE')`); check('recipient platform reinstatement succeeds', !isErr(r), r)
 r = await as(PRES, `select accept_ownership_transfer('${A}')`); check('president accepts ownership', Array.isArray(r), r)
 r = await one(`select owner_id, founder_id, (select role from association_members where association_id='${A}' and user_id='${OWN}') old, (select role from association_members where association_id='${A}' and user_id='${PRES}') neu, (select count(*)::int from association_members where association_id='${A}' and role='owner') owners from associations where id='${A}'`)
 check('atomic transfer: one owner, previous owner becomes president, founder preserved', r.owner_id === PRES && r.old === 'president' && r.neu === 'owner' && r.owners === 1 && r.founder_id === OWN, r)
