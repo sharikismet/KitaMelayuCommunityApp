@@ -1,12 +1,9 @@
-import { rootsService } from './roots'
 /**
  * Authentication service — Supabase Auth.
  * Screens use this module only; authorization is enforced server-side by RLS.
  */
 import type { User } from '@supabase/supabase-js'
 import { appUrl, friendlyError, supabase } from '@/lib/supabase'
-import { removeFolder } from './matrimony'
-import { communityService } from './community'
 
 export type Role = 'member' | 'verified_rep' | 'moderator' | 'admin'
 
@@ -117,29 +114,20 @@ export const authService = {
     if (error) throw friendlyError(error, 'We could not sign you out. Check your connection and try again.')
   },
 
-  /**
-   * Checks server-side safeguards first (e.g. organisation ownership), then removes the member's
-   * files — including private matrimonial photographs and any pending identity document — and
-   * finally deletes the account via a server-side function.
-   */
-  async deleteAccount(userId: string) {
+  /** Read-only preflight. Never deletes files or queues cleanup. */
+  async accountDeletionBlocker(): Promise<string|null> {
     const check = await supabase.rpc('account_deletion_check')
     if (check.error) throw friendlyError(check.error)
-    if (check.data) throw new Error(check.data as string)
-    const { data: mp } = await supabase.from('matrimony_profiles').select('public_id').eq('user_id', userId).maybeSingle()
-    if (mp?.public_id) {
-      for (const bucket of ['matrimony-photos', 'matrimony-verification']) await removeFolder(bucket, mp.public_id as string)
-    }
-    // Kita Roots: files of the member's own trees are queued server-side, deleted and confirmed first.
-    await rootsService.prepareAccountDeletion()
-    const communityPaths = await communityService.prepareAccountDeletion()
-    await communityService.removePaths(communityPaths)
-    for (const bucket of ['avatars', 'member-documents']) {
-      const { data } = await supabase.storage.from(bucket).list(userId, { limit: 1000 })
-      if (data?.length) await supabase.storage.from(bucket).remove(data.map((f) => `${userId}/${f.name}`))
-    }
-    const { error } = await supabase.rpc('delete_my_account')
+    return typeof check.data === 'string' ? check.data : null
+  },
+
+  /** Database transaction only. Never remove Storage bytes before account deletion. */
+  async deleteAccount(userId: string) {
+    const blocker = await authService.accountDeletionBlocker()
+    if (blocker) throw new Error(blocker)
+    const { error } = await supabase.rpc('delete_my_account_confirmed', { _expected_user: userId })
     if (error) throw friendlyError(error)
-    await supabase.auth.signOut({ scope: 'local' })
+    // The account is already deleted; a failed sign-out must not report deletion failure.
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
   },
 }

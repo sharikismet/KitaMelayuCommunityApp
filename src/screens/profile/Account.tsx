@@ -129,7 +129,7 @@ function Security() {
             <AlertTriangle className="size-3.5" /> Danger zone
           </h2>
           <Card className="border-red-400/30 p-5">
-            <p className="text-sm text-silver">Permanently delete your account, profile, photographs and organisation memberships.</p>
+            <p className="text-sm text-silver">Review account deletion readiness and permanently remove your account when it is safe to do so.</p>
             <Link to="/settings/account" className="mt-4 inline-block">
               <Button size="sm" variant="danger" icon={<Trash2 className="size-3.5" />}>
                 Delete account

@@ -314,8 +314,17 @@ export function DeleteAccount() {
   const [confirm, setConfirm] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string>()
+  const [preflight,setPreflight]=useState<{userId:string;blocker:string|null}|null>(null)
+  const [attempt,setAttempt]=useState(0)
+  const userId=session?.user?.id
+  useEffect(()=>{
+    let active=true;setPreflight(null);setError(undefined);setConfirm('')
+    if(userId)void authService.accountDeletionBlocker().then(blocker=>{if(active)setPreflight({userId,blocker})}).catch(()=>{if(active)setError('Could not check deletion readiness. Retry before continuing.')})
+    return()=>{active=false}
+  },[userId,attempt])
+  const ready=!!userId&&preflight?.userId===userId&&preflight.blocker===null
   const remove = async () => {
-    if (!session?.user) return
+    if (!session?.user || !ready || loading || confirm!=='DELETE') return
     setLoading(true)
     setError(undefined)
     try {
@@ -336,7 +345,7 @@ export function DeleteAccount() {
           <AlertTriangle className="size-6 text-red-300 light:text-red-700" strokeWidth={1.5} />
           <h2 className="mt-4 text-lg font-semibold">This cannot be undone</h2>
           <ul className="mt-4 flex flex-col gap-2 text-sm leading-relaxed text-silver">
-            <li>· Your sign-in, community profile, photos and matrimonial profile will be permanently removed.</li>
+            <li>· Your sign-in and community and matrimonial profiles will be removed. Files owned by your account must be safely removed or transferred first; retained shared or public records may require separate review.</li>
             <li>· Kita Roots trees you own are deleted (with their archive files). If a tree is shared with collaborators, transfer its ownership or delete it first. Records you added to other members’ trees stay with those trees, without your name.</li>
             <li>· Community posts, comments, connections and messages are removed. Transfer or delete groups that still have other members first.</li>
             <li>· Approved public notices you submitted (such as Janazah announcements) remain, without your name attached.</li>
@@ -351,8 +360,11 @@ export function DeleteAccount() {
               {error}
             </p>
           )}
-          <Field label='Type "DELETE" to confirm' value={confirm} onChange={(e) => setConfirm(e.target.value)} autoCapitalize="characters" />
-          <Button variant="danger" size="lg" block disabled={confirm !== 'DELETE'} loading={loading} onClick={remove}>
+          {preflight?.blocker&&<p role="status" className="rounded-2xl border border-gold/30 p-4 text-sm text-silver">{preflight.blocker}</p>}
+          {!preflight&&!error&&<p role="status" className="text-sm text-silver">Checking account deletion readiness…</p>}
+          {(!ready||error)&&<Button variant="outline" size="sm" disabled={loading} onClick={()=>setAttempt(a=>a+1)}>Check readiness again</Button>}
+          <Field disabled={!ready||loading} label='Type "DELETE" to confirm' value={confirm} onChange={(e) => setConfirm(e.target.value)} autoCapitalize="characters" />
+          <Button variant="danger" size="lg" block disabled={!ready||confirm !== 'DELETE'||loading} loading={loading} onClick={remove}>
             Permanently delete my account
           </Button>
         </div>

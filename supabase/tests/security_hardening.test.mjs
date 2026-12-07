@@ -46,13 +46,30 @@ r=await as(A,`select admin_restrict_member('${B}','reinstate','QA final-admin re
 check('second admin can be restored',!isErr(r),r)
 r=await as(A,'select account_deletion_check() blocker')
 check('admin deletion precheck permits deletion with another active admin',!isErr(r)&&r[0].blocker===null,r)
+// Hosted Storage records ownership independently of path names.
+const ownedPath=U+'/account-deletion-fixture.jpg'
+await db.exec(`insert into storage.objects(bucket_id,name,owner_id) values('avatars','${ownedPath}','${U}')`)
+r=await as(U,'select account_deletion_check() blocker')
+check('owned Storage file blocks deletion before any cleanup',!isErr(r)&&/owns stored files/.test(r[0].blocker),r)
+r=await as(U,`select delete_my_account_confirmed('${U}')`)
+check('confirmed deletion cannot bypass owned Storage guard',isErr(r)&&/owns stored files/.test(r),r)
+r=await db.query(`select (select count(*)::int from auth.users where id='${U}') users,(select count(*)::int from storage.objects where name='${ownedPath}') files`)
+check('blocked deletion preserves account and storage metadata',r.rows[0].users===1&&r.rows[0].files===1,r.rows)
+r=await as(B,`select delete_my_account_confirmed('${U}')`)
+check('confirmed deletion rejects another expected identity',isErr(r)&&/Account changed/.test(r),r)
+r=await as(null,`select delete_my_account_confirmed('${U}')`)
+check('guest cannot invoke confirmed deletion',isErr(r),r)
+// Isolated metadata simulation only; actual removal must use Storage API.
+await db.exec(`delete from storage.objects where name='${ownedPath}'`)
+r=await as(U,'select account_deletion_check() blocker')
+check('preflight permits retry after owned files are resolved',!isErr(r)&&r[0].blocker===null,r)
 const entry='10000000-0000-0000-0000-000000009001'
 const mediaA=U+'/businesses/own.jpg',mediaB=B+'/businesses/contributed.jpg'
 await db.exec(`insert into service_entries(id,module,kind,title,summary,owner_id)
 values('${entry}','businesses','business','QA listing','A fictional directory listing','${U}');
 insert into service_media(entry_id,path,uploaded_by) values
 ('${entry}','${mediaA}','${U}'),('${entry}','${mediaB}','${B}');`)
-r=await as(U,'select delete_my_account()')
+r=await as(U,`select delete_my_account_confirmed('${U}')`)
 check('ordinary member account deletion succeeds with service listing',!isErr(r),r)
 r=await db.query(`select count(*)::int n from service_media_cleanup where path in ('${mediaA}','${mediaB}') and confirmed_at is null`)
 check('both uploader and contributor media remain queued after cascade',r.rows[0].n===2,r.rows)
