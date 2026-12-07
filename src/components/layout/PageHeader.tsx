@@ -9,11 +9,11 @@ export function PageHeader({ title, back = true, right }: { title: string; back?
     <header className="sticky top-0 z-30 border-b border-gunmetal/60 bg-glass pt-safe backdrop-blur-2xl">
       <div className="mx-auto flex h-14 max-w-3xl items-center gap-2 px-3 lg:px-8">
         {back && (
-          <button onClick={() => nav(-1)} aria-label="Back" className="grid size-10 place-items-center rounded-full text-pearl hover:bg-pearl/5 active:scale-95">
+          <button type="button" onClick={() => nav(-1)} aria-label="Back" className="grid size-11 place-items-center rounded-full text-pearl hover:bg-pearl/5 active:scale-95">
             <ChevronLeft className="size-5" />
           </button>
         )}
-        <h1 className="flex-1 truncate px-1 text-[1rem] font-semibold">{title}</h1>
+        <h1 className="min-w-0 flex-1 truncate px-1 text-[1rem] font-semibold">{title}</h1>
         {right}
       </div>
     </header>

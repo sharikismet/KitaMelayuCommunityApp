@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigation } from 'react-router'
 import { CloudOff } from 'lucide-react'
 import { initialsOf, useApp } from '@/app/AppContext'
@@ -15,6 +16,7 @@ export function AppShell() {
   const { t, session, avatarUrl } = useApp()
   const location = useLocation()
   const navigation = useNavigation()
+  const mainRef = useRef<HTMLElement>(null)
   const online = useOnline()
   const { unreadMessages } = useNotifications()
   const badge = (to: string) => (to === '/messages' && unreadMessages > 0 ? (unreadMessages > 99 ? '99+' : String(unreadMessages)) : null)
@@ -25,6 +27,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-dvh bg-obsidian lg:flex">
+      <button type="button" onClick={()=>mainRef.current?.focus()} className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-xl focus:bg-gold focus:px-4 focus:py-3 focus:text-on-gold">Skip to main content</button>
       {/* Desktop sidebar */}
       <aside className="sticky top-0 z-30 hidden h-dvh w-72 shrink-0 flex-col border-r border-gunmetal bg-carbon/60 px-6 py-8 lg:flex">
         <div className="relative mb-12 flex items-center gap-3">
@@ -80,10 +83,10 @@ export function AppShell() {
         </div>
       </aside>
 
-      <main className={cn('relative min-w-0 flex-1', !immersive && 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0')}>
+      <main ref={mainRef} tabIndex={-1} aria-label="Main content" className={cn('relative min-w-0 flex-1', !immersive && 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0')}>
         {!online && (
           <div className="sticky top-0 z-40 flex items-center justify-center gap-2 bg-graphite py-2 pt-safe text-xs text-silver">
-            <CloudOff className="size-3.5 text-gold" /> Offline — showing saved content
+            <CloudOff className="size-3.5 text-gold" /> Offline — some features may be unavailable
           </div>
         )}
         {navigation.state !== 'idle' && <div role="status" className="sticky top-0 z-30 border-b border-gunmetal bg-carbon px-4 py-2 text-center text-xs text-gold">Loading page…</div>}
@@ -100,7 +103,7 @@ export function AppShell() {
         >
           <div className="mx-auto flex h-[4.25rem] max-w-xl items-stretch justify-around px-2">
             {NAV.map(({ to, key, icon: Icon }) => (
-              <NavLink key={to} to={to} end={to === '/'} className="relative flex flex-1 flex-col items-center justify-center gap-1">
+              <NavLink key={to} to={to} end={to === '/'} className="relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 focus-visible:outline-2 focus-visible:outline-gold">
                 {({ isActive }) => (
                   <>
                     <span className={cn('absolute top-0 h-[2px] w-6 rounded-full bg-gold transition-all duration-500 ease-lux', isActive ? 'opacity-100' : 'w-0 opacity-0')} />
@@ -112,7 +115,7 @@ export function AppShell() {
                         </span>
                       )}
                     </span>
-                    <span className={cn('text-[0.62rem] font-medium tracking-wide transition-colors duration-300', isActive ? 'text-gold' : 'text-silver')}>{t(key)}</span>
+                    <span className={cn('max-w-full truncate px-0.5 text-[0.68rem] font-medium tracking-wide transition-colors duration-300', isActive ? 'text-gold' : 'text-silver')}>{t(key)}</span>
                   </>
                 )}
               </NavLink>
