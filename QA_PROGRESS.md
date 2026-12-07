@@ -147,3 +147,6 @@ Date / task branch / commit or PR / scope:
 
 ## 2026-12-07 — Free-tier budget and personal allowances (verification pending)
 - Owner confirmed Supabase Free. Run 47765416873 still in progress when inspected; typechecks passed. Added advisory 1 GB project planning warnings at 60/75/90/95%, not billing or hard caps. Added 0024 caller-only personal quota counts, account settings page, Matrimony photo slot display and refresh; six DB and two UI/helper checks. No quotas changed. Resource-specific member views and cleanup coverage pending. No live access, worker enablement, or paid resources. See docs/FREE_TIER_OPERATIONS.md.
+
+## 2026-12-07 — Explicit detached display-media queue (verification pending)
+- Admin storage run 47765416873 passed; free-tier run 47765963061 in progress at inspection (type checks passed). Added 0025 durable queues for removed avatars, event/organisation covers/logos/galleries, avatar path retirement guard, extended worker allowlist and reference checks; nine DB checks. Existing client deletion behavior unchanged; no broad orphan sweep, Janazah correction/revision retention unresolved, real Storage concurrency and account deletion order remain blockers. Worker disabled; no paid service or live access. Next: verify CI, handle Janazah retention and unregistered upload recovery separately.

@@ -72,4 +72,48 @@ await db.exec(`insert into community_reports(reporter_id,target_type,target_id,r
 values('${A}','message','11111111-1111-1111-1111-111111111111','QA safety report',jsonb_build_object('body','reported text','attachment_path','${retired}'))`)
 r=await one("select snapshot from community_reports where reason='QA safety report'")
 check('report remains available without retired media path',r.snapshot.body==='reported text'&&!('attachment_path' in r.snapshot),r)
+const avatar=A+'/old-avatar.jpg',fresh=A+'/new-avatar.jpg'
+await db.exec(`insert into storage.objects(bucket_id,name) values('avatars','${avatar}'),('avatars','${fresh}');
+update profiles set avatar_path='${avatar}' where id='${A}';
+update profiles set avatar_path='${fresh}' where id='${A}';`)
+r=await one(`select count(*)::int n from detached_display_media_cleanup where bucket='avatars' and path='${avatar}' and confirmed_at is null`)
+check('avatar replacement durably queues previous path',r.n===1,r)
+r=await as(A,'select * from detached_display_media_cleanup')
+check('member cannot inspect detached media queue',isErr(r),r)
+await db.exec(`update detached_display_media_cleanup set queued_at=now()-interval '1 hour' where path='${avatar}';
+update profiles set avatar_path='${avatar}' where id='${A}';`)
+r=await one(`select media_cleanup_unreferenced('avatars','${avatar}') eligible`)
+check('active avatar cannot be claimed',r.eligible===false,r)
+await db.exec(`update profiles set avatar_path='${fresh}' where id='${A}';
+update detached_display_media_cleanup set queued_at=now()-interval '1 hour' where path='${avatar}';`)
+await db.exec('set role service_role')
+const avatars=(await db.query('select * from media_cleanup_claim(25)')).rows
+const av=avatars.find(x=>x.bucket==='avatars'&&x.path===avatar)
+check('detached avatar can be claimed after grace period',!!av,avatars)
+await db.exec('reset role')
+r=await as(A,`update profiles set avatar_path='${avatar}' where id='${A}'`)
+check('claimed avatar cannot be reattached',isErr(r),r)
+if(av){
+  await db.exec(`delete from storage.objects where bucket_id='avatars' and name='${avatar}';set role service_role;`)
+  r=await one(`select media_cleanup_finish('avatars','${avatar}','${av.token}') done`)
+  check('removed avatar is confirmed after object absence',r.done===true,r)
+  await db.exec('reset role')
+}else check('removed avatar is confirmed after object absence',false,'claim absent')
+r=await one(`select count(*)::int n from detached_display_media_cleanup where bucket='avatars' and path='${avatar}' and confirmed_at is not null`)
+check('avatar queue records confirmation',r.n===1,r)
+const org=(await one(`insert into associations(name,owner_id) values('Cleanup Society','${A}') returning id`)).id
+const ev=(await one(`insert into events(association_id,title,category,starts_at) values('${org}','Cleanup Event','social',now()+interval '1 day') returning id`)).id
+const cover='events/'+ev+'/cover.jpg',gallery='events/'+ev+'/gallery.jpg',logo='associations/'+org+'/logo.jpg'
+await db.exec(`update events set cover_path='${cover}' where id='${ev}';
+insert into event_gallery(event_id,path) values('${ev}','${gallery}');
+update associations set logo_path='${logo}' where id='${org}';
+update events set cover_path=null where id='${ev}';
+delete from event_gallery where event_id='${ev}';
+update associations set logo_path=null where id='${org}';`)
+r=await one(`select count(*)::int n from detached_display_media_cleanup where bucket='community-media' and path in ('${cover}','${gallery}','${logo}') and confirmed_at is null`)
+check('detached event cover, gallery and organisation logo are queued',r.n===3,r)
+await db.exec(`update events set cover_path='${cover}' where id='${ev}'`)
+r=await one(`select media_cleanup_unreferenced('community-media','${cover}') eligible,media_cleanup_unreferenced('community-media','${gallery}') detached`)
+check('shared-bucket cleanup protects current event cover and recognizes detached gallery',r.eligible===false&&r.detached===true,r)
+
 finish()

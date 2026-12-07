@@ -15,3 +15,6 @@ The new media_namespace_quotas table defaults to NULL for every listed bucket (n
 
 ## 0022 owner-approved beta configuration
 See [BETA_STORAGE_QUOTAS.md](BETA_STORAGE_QUOTAS.md). This supersedes the NULL defaults for the eight approved categories. No live application; worker stays dry-run. The shared community bucket uses separate scope-specific limits. Existing over-limit objects remain intact. Actual Storage and concurrency testing remains required.
+
+## 0025 explicit detached display media
+Profile avatar replacement/removal, event and organisation cover/logo/gallery changes and cascaded deletes now create durable queue records for paths in their own namespaces. The existing worker uses reference checks, leases and permanent tombstones. The worker allowlist includes avatars; automatic deletion remains disabled. Existing successful client removals may be confirmed later by the worker. This migration does not sweep old unregistered uploads, does not alter direct client deletion behavior, and does not change retention for Janazah corrections or revisions. Actual Storage API tests and account deletion ordering remain blockers. No file is deleted by the migration itself.
