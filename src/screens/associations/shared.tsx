@@ -5,7 +5,7 @@ import { Songket } from '@/components/brand/Songket'
 import { Card, Verified } from '@/components/ui/primitives'
 import { cn } from '@/lib/asset'
 
-export function AssocLogo({ a, url, size = 56, className }: { a: Pick<Association, 'name'>; url?: string; size?: number; className?: string }) {
+export function AssocLogo({ url, size = 56, className }: { a: Pick<Association, 'name'>; url?: string; size?: number; className?: string }) {
   return (
     <div className={cn('grid shrink-0 place-items-center overflow-hidden rounded-2xl border border-gunmetal bg-gradient-to-br from-graphite to-carbon', className)} style={{ width: size, height: size }}>
       {url ? <img src={url} alt="" className="size-full object-cover" /> : <Building2 className="text-gold" style={{ width: size * 0.4, height: size * 0.4 }} strokeWidth={1.3} />}
