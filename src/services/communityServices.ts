@@ -2,6 +2,7 @@ import { optimizeDisplayImage } from '@/lib/imageOptimization'
 import { friendlyError, supabase } from '@/lib/supabase'
 
 export type ServiceModule='businesses'|'jobs'|'heritage'|'language'|'recipes'|'sports'|'mosques'|'assistance'
+export type MosquePin={id:string;title:string;district:string|null;location:string|null;verified:boolean;latitude:number;longitude:number}
 export type ServiceCard={id:string;module:ServiceModule;kind:string;title:string;summary:string;category:string|null;district:string|null;location:string|null;verified:boolean;starts_at:string|null;ends_at:string|null;expires_at:string|null;created_at:string;media_path:string|null;saved:boolean;status?:string}
 export type ServiceEntry=ServiceCard&{body:string;website:string|null;contact_email:string|null;contact_phone:string|null;external_url:string|null;map_url:string|null;source_url:string|null;source_label:string|null;evidence_kind:string|null;organisation_id:string|null;data:Record<string,unknown>;media:{id:string;path:string;kind:'image'|'document'|'audio';caption:string|null}[];updates:{id:string;title:string;body:string;created_at:string}[];mine:boolean;can_manage:boolean;progress:{confidence:number;quiz_correct:number;quiz_attempts:number}|null;registered:boolean;review_note:string|null}
 export type ModerationRow=Pick<ServiceCard,'id'|'module'|'kind'|'title'|'summary'|'category'|'district'|'verified'|'created_at'>&{status:string;owner:string|null;data:Record<string,unknown>}
@@ -12,6 +13,7 @@ async function rpc<T>(fn:string,args?:Record<string,unknown>){const {data,error}
 const ext=(file:File)=>file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g,'')||'bin'
 
 export const communityServices={
+  mosquePins:(district='')=>rpc<MosquePin[]>('mosque_map_pins',{_district:district}),
   list:(module:ServiceModule,q='',district='',category='')=>rpc<ServiceCard[]>('services_list',{_module:module,_query:q,_district:district,_category:category,_limit:60}),
   entry:(id:string)=>rpc<ServiceEntry>('services_entry',{_id:id}),
   mine:(module:ServiceModule)=>rpc<ServiceCard[]>('services_mine',{_module:module}),

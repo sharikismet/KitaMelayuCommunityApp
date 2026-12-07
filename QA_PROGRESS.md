@@ -156,3 +156,6 @@ Date / task branch / commit or PR / scope:
 
 ## 2026-12-07 — Hosted staging Matrimony feedback
 Owner reported staging migrations 0001–0026 applied, admin dashboard/member/health/storage loaded, avatar 7.5 KiB uploaded, two fictional profiles mutually accepted and exchanged messages. 0027 changes custom-answer scoring and adds Matrimony message removal, plus upload-first ID UI behind operator deletion-readiness gate. Tests pending. No live changes or actual identity uploads; server worker and real staging permission tests remain release blockers.
+
+## 2026-12-07 — Embedded mosque map foundation
+0027 run 47784853214 passed typechecks, DB regressions and build; one stale custom-answer exclusion frontend test failed (101/102). Updated assertion. 0028 adds approved mosque pins and optional staging-only Google SDK, manual search; no provider configured or enabled, no paid services or live changes. Actual SDK testing pending.

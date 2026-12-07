@@ -80,8 +80,12 @@ describe('mobile questionnaire interaction',()=>{
     await screen.findByText('Answers have not been saved. Retry before closing.')
     expect(done).not.toHaveBeenCalled()
   })
-  it('does not treat private custom notes as scored responses',()=>{
-    expect(computeCompatibility({hobbies:['reading'],custom_hobbies:'Pottery'},{hobbies:['reading'],custom_hobbies:'Cycling'})).toEqual(computeCompatibility({hobbies:['reading']},{hobbies:['reading']}))
+  it('scores normalized custom hobbies without exposing custom text',()=>{
+    const same=computeCompatibility({custom_hobbies:'Pottery, Cycling'},{custom_hobbies:'cycling ; pottery'})
+    const different=computeCompatibility({hobbies:['reading'],custom_hobbies:'Pottery'},{hobbies:['reading'],custom_hobbies:'Cycling'})
+    expect(same.categories.find(c=>c.key==='interests')?.score).toBe(100)
+    expect(different.categories.find(c=>c.key==='interests')?.score).toBe(50)
+    expect(JSON.stringify(same)).not.toContain('Pottery')
   })
   it('serializes overlapping patches',async()=>{
     let resolve!:(v:Record<string,unknown>)=>void
