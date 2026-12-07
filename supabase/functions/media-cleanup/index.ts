@@ -26,10 +26,16 @@ Deno.serve(async (req) => {
     const ready = await db.rpc('media_cleanup_ready', args)
     if (ready.error || ready.data !== true) { deferred++; continue }
     // Storage API removes actual object bytes. No direct storage metadata deletion.
-    await db.storage.from(item.bucket).remove([item.path])
-    const result = await db.rpc('media_cleanup_finish', args)
-    if (!result.error && result.data === true) confirmed++
-    else deferred++
+    try {
+      await db.storage.from(item.bucket).remove([item.path])
+      // Finish independently verifies metadata absence and records retry backoff.
+      const result = await db.rpc('media_cleanup_finish', args)
+      if (!result.error && result.data === true) confirmed++
+      else deferred++
+    } catch {
+      // An ambiguous network failure leaves the lease/queue intact; the next invocation can retry.
+      deferred++
+    }
   }
   return response({ dryRun: false, claimed: data?.length ?? 0, confirmed, deferred })
 })

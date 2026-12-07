@@ -121,6 +121,19 @@ export const authService = {
     return typeof check.data === 'string' ? check.data : null
   },
 
+  async accountStorageReadiness(): Promise<{owned:number;queued:number;eligible:number;review:number}> {
+    const {data,error}=await supabase.rpc('my_account_storage_readiness')
+    if(error)throw friendlyError(error)
+    if(!data||!['owned','queued','eligible','review'].every(k=>Number.isSafeInteger(data[k])&&data[k]>=0))throw new Error('Could not verify storage readiness.')
+    return data
+  },
+
+  async queueDetachedAccountUploads(userId:string):Promise<number> {
+    const {data,error}=await supabase.rpc('queue_my_account_detached_uploads',{_expected_user:userId,_confirm:'QUEUE DETACHED FILES'})
+    if(error)throw friendlyError(error)
+    return Number(data)
+  },
+
   /** Database transaction only. Never remove Storage bytes before account deletion. */
   async deleteAccount(userId: string) {
     const blocker = await authService.accountDeletionBlocker()

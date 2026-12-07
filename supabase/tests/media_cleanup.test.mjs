@@ -148,4 +148,28 @@ if(jc){
   await db.exec('reset role')
 }else check('worker verifies abandoned Janazah removal',false,'claim absent')
 
+const other='00000000-0000-0000-0000-000000009902'
+await db.exec(`insert into auth.users(id,email) values('${other}','other-cleanup@example.test')`)
+const detached=A+'/owned-detached.jpg',current=A+'/owned-current.jpg',foreign=other+'/owned-detached.jpg',unsupported=A+'/private.pdf'
+await db.exec(`insert into storage.objects(bucket_id,name,owner_id) values
+ ('avatars','${detached}','${A}'),('avatars','${current}','${A}'),('avatars','${foreign}','${other}'),('member-documents','${unsupported}','${A}');
+ update profiles set avatar_path='${current}' where id='${A}';`)
+r=await as(A,'select my_account_storage_readiness() d')
+check('own readiness counts detached and retained files, excludes other owners',r[0]?.d?.owned===3&&r[0]?.d?.eligible===1&&r[0]?.d?.review===2,r)
+r=await as(null,'select my_account_storage_readiness()')
+check('guest cannot access account storage readiness',isErr(r),r)
+r=await as(A,`select queue_my_account_detached_uploads('${other}','QUEUE DETACHED FILES')`)
+check('cannot queue on behalf of another account',isErr(r),r)
+r=await as(A,`select queue_my_account_detached_uploads('${A}',null)`)
+check('explicit confirmation required for detached queue',isErr(r),r)
+r=await as(A,`select queue_my_account_detached_uploads('${A}','QUEUE DETACHED FILES') n`)
+check('queues only owned detached supported file',r[0]?.n===1,r)
+r=await one(`select count(*)::int n from detached_display_media_cleanup where path in ('${current}','${foreign}','${unsupported}')`)
+check('referenced, foreign and unsupported files not queued',r.n===0,r)
+r=await as(A,`select queue_my_account_detached_uploads('${A}','QUEUE DETACHED FILES') n`)
+check('repeat queue request is idempotent',r[0]?.n===0,r)
+r=await one(`select count(*)::int n from storage.objects where name in ('${detached}','${current}','${foreign}','${unsupported}')`)
+check('queue never removes Storage metadata',r.n===4,r)
+r=await as(A,'select my_account_storage_readiness() d')
+check('queued file remains counted until actual cleanup',r[0]?.d?.queued===1&&r[0]?.d?.owned===3,r)
 finish()

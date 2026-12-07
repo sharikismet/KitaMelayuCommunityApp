@@ -316,12 +316,22 @@ export function DeleteAccount() {
   const [error, setError] = useState<string>()
   const [preflight,setPreflight]=useState<{userId:string;blocker:string|null}|null>(null)
   const [attempt,setAttempt]=useState(0)
+  const [storage,setStorage]=useState<{userId:string;owned:number;queued:number;eligible:number;review:number}|null>(null)
+  const [queueBusy,setQueueBusy]=useState(false),[queueConfirm,setQueueConfirm]=useState(false),[queueNotice,setQueueNotice]=useState('')
   const userId=session?.user?.id
+  const identity=useRef(userId);identity.current=userId
   useEffect(()=>{
-    let active=true;setPreflight(null);setError(undefined);setConfirm('')
+    let active=true;setPreflight(null);setStorage(null);setQueueConfirm(false);setError(undefined);setConfirm('')
     if(userId)void authService.accountDeletionBlocker().then(blocker=>{if(active)setPreflight({userId,blocker})}).catch(()=>{if(active)setError('Could not check deletion readiness. Retry before continuing.')})
+    if(userId)void authService.accountStorageReadiness().then(data=>{if(active)setStorage({userId,...data})}).catch(()=>{if(active)setStorage(null)})
     return()=>{active=false}
   },[userId,attempt])
+  useEffect(()=>{setQueueNotice('');setQueueBusy(false)},[userId])
+  const queue=async()=>{
+    if(!userId||storage?.userId!==userId||!storage.eligible||!queueConfirm||queueBusy||loading)return
+    setQueueBusy(true);setQueueNotice('');setError(undefined)
+    try{const n=await authService.queueDetachedAccountUploads(userId);if(identity.current!==userId)return;setQueueNotice(`${n} detached file(s) queued. Removal is not immediate; server cleanup must be enabled and verified first.`);setAttempt(a=>a+1)}catch(e){if(identity.current===userId)setError((e as Error).message)}finally{if(identity.current===userId)setQueueBusy(false)}
+  }
   const ready=!!userId&&preflight?.userId===userId&&preflight.blocker===null
   const remove = async () => {
     if (!session?.user || !ready || loading || confirm!=='DELETE') return
@@ -361,8 +371,9 @@ export function DeleteAccount() {
             </p>
           )}
           {preflight?.blocker&&<p role="status" className="rounded-2xl border border-gold/30 p-4 text-sm text-silver">{preflight.blocker}</p>}
+          {storage?.userId===userId&&storage&&storage.owned>0&&<Card className="space-y-3 p-4"><h3 className="font-medium">Your stored files</h3><div className="grid grid-cols-2 gap-3 text-sm"><span>Owned files: {storage.owned}</span><span>Already queued: {storage.queued}</span><span>Detached uploads: {storage.eligible}</span><span>Need review: {storage.review}</span></div><p className="text-xs text-silver">Only detached avatar and Janazah uploads can be queued here. Shared, referenced or unsupported files require separate review. No files are removed by this screen.</p>{storage.eligible>0&&<><label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={queueConfirm} onChange={e=>setQueueConfirm(e.target.checked)} disabled={queueBusy}/><span>Queue my detached uploads for future permanent cleanup (up to 25 per request).</span></label><Button size="sm" variant="outline" loading={queueBusy} disabled={!queueConfirm||loading} onClick={()=>void queue()}>Queue detached uploads</Button></>}{queueNotice&&<p role="status" className="text-xs text-silver">{queueNotice}</p>}</Card>}
           {!preflight&&!error&&<p role="status" className="text-sm text-silver">Checking account deletion readiness…</p>}
-          {(!ready||error)&&<Button variant="outline" size="sm" disabled={loading} onClick={()=>setAttempt(a=>a+1)}>Check readiness again</Button>}
+          {(!ready||error)&&<Button variant="outline" size="sm" disabled={loading||queueBusy} onClick={()=>setAttempt(a=>a+1)}>Check readiness again</Button>}
           <Field disabled={!ready||loading} label='Type "DELETE" to confirm' value={confirm} onChange={(e) => setConfirm(e.target.value)} autoCapitalize="characters" />
           <Button variant="danger" size="lg" block disabled={!ready||confirm !== 'DELETE'||loading} loading={loading} onClick={remove}>
             Permanently delete my account
