@@ -1,0 +1,112 @@
+# Kita Melayu — QA progress ledger
+
+Checkpoint date: 2026-12-07 (Asia/Colombo). Documentation handover only; baseline verified at application commit d7e9f35e13f39b91a9dcb9fe851bb0edf1c52512. Re-check current branch and run results before changing status.
+
+## Protected source and environments
+- Repository: https://github.com/sharikismet/KitaMelayuCommunityApp
+- Original main: b6a860b7199829f94cf715385b5b9b4f76b7518b (verified unchanged at handover).
+- QA baseline: production-qa at d7e9f35e13f39b91a9dcb9fe851bb0edf1c52512 before handover docs.
+- Figma Make version 12 preserved. No live Supabase actions taken during QA. Owner reported 0001–0011 applied; not independently verified. 0012–0019 not authorised for live deployment. No claim that live schema is identical to repo.
+- Existing deployment-test / production-foundation work is historical only; inspect if useful, do not merge automatically.
+- This ledger is an evidence-based checkpoint, not a release certification. Update for each task; distinguish verified, implemented-unverified, partial, pending, blocked.
+
+## Verified CI evidence
+Latest successful run: https://github.com/sharikismet/KitaMelayuCommunityApp/actions/runs/47754035950 at d7e9f35e13f39b91a9dcb9fe851bb0edf1c52512, job 146413210167. Job logs independently read at handover. Frozen lockfile installation, isolated client replacement, typecheck, strict unused checks, database suite, UI suite, build all passed. Production dependency advisory scan reported "No known vulnerabilities found"; informational scan, not a security guarantee. Vite warning: some chunks >500 kB minified. Node 22 / pnpm 10.34.3. Tests use PGlite stubbed Auth/Storage schemas and jsdom/mock browser tests; no real Supabase/Auth/Storage/Realtime/device or Edge runtime verification. No signed-in production testing.
+
+| Database suite | Passed | Failed |
+|---|---:|---:|
+| rls | 26 | 0 |
+| janazah | 78 | 0 |
+| events | 137 | 0 |
+| governance | 130 | 0 |
+| matrimony | 224 | 0 |
+| matrimony-approval | 88 | 0 |
+| genealogy | 245 | 0 |
+| genealogy-migration | 21 | 0 |
+| community | 60 | 0 |
+| community-migration | 9 | 0 |
+| admin | 45 | 0 |
+| services | 46 | 0 |
+| security-hardening | 44 | 0 |
+| matrimony-security | 19 | 0 |
+| media-cleanup | 12 | 0 |
+| **Total** | **1184** | **0** |
+
+Frontend: 63 passed, 7 files. Corrects earlier estimated 1186 database count. Do not treat count as frozen requirement; preserve coverage and explain changes. Original independent baseline: 1081 DB and 48 UI (run 46650809996, strict unused errors initially). QA fixes raised counts and corrected older expected audit/relationship contracts.
+
+## Development history and commits
+Original features Phase 1–8: migrations 0001–0011, described in PRODUCTION_ROADMAP.md. Main remained at Phase 8. Original migrations must remain unchanged.
+| QA change | Commit | Evidence / scope |
+|---|---|---|
+| Isolated QA workflow | 2392a43 | .github/workflows/production-qa.yml |
+| Strict unused parameter fixes, useAsync generation guards | 7acc9bf | Run 47750103503 passed, 3 additional frontend regression checks |
+| 0012 restricted staff permissions, account hydration/media cache generation | b02a5da | Full latest CI green; dedicated auth-event tests still needed |
+| 0013 final admin safeguards, audited role RPC, service media queue | 9413f59 | Older audit assertion updated later; real parallel PostgreSQL testing pending |
+| 0014 Roots half-classification and restricted records | 82aadee | Run 47751342200 passed; broader privacy/accuracy and scale audit pending |
+| 0015 Matrimony eligibility, photo/messaging restrictions, document read policy | e13c425 | Run 47751684591 passed; inference/family/consent tests pending |
+| 0016 Community permissions | c6eb219 | Initial SQL delimiter failed run 47752236498, fixed in next commit |
+| 0017 Service publishing/independent approval/links/expiry/Sahabat | a2076d7 | Run 47752525171 passed; includes repaired 0016 |
+| 0018 Janazah contact defaults, check-in, ownership transfers | a6bfc6e | Run 47752997424 passed; district assignment unresolved |
+| 0019 cleanup leases/worker/health | f9feae4 | Run 47753802688 passed; worker undeployed, dry-run, concurrency gap |
+| Image optimization and UUID upload paths | d7e9f35 | Run 47754035950 passed; real encoder/device verification pending |
+
+## Known findings and unresolved release blockers
+| ID | State | Severity / next action |
+|---|---|---|
+| QA-001 session hydration race | Partial fix | P0 add auth race tests and review all account transitions |
+| QA-002 restricted staff privileges | Isolated verified | P0 real RLS/role scope and expiry/restriction overlap |
+| QA-003 legacy role workflow bypass | Isolated verified | P0 validate grants and audit in real DB; stale README |
+| QA-004 signed URL lifetimes | Pending | P1 audit avatars/Janazah/event URLs (older 1h), services 300s, sensitive modules 60s; no promise of immediate revocation |
+| QA-005 async stale responses | Isolated verified | P1 audit stale displayed data on dependency change, cache scope |
+| QA-006 hardcoded live endpoint | Pending | P0 implement fail-closed separation BEFORE dev/browser runs |
+| QA-007 cleanup incomplete | Partial | P0 0019 only explicit queues; check/delete race, orphan coverage, real Storage, worker auth/scheduler; no enablement |
+| QA-008 harness limitations | Pending | P0 real local/staging integration and concurrency |
+| QA-009 final admin lifecycle | Isolated verified | P0 concurrent admin operations and restrictions |
+| QA-010 staff maintenance exceptions | Pending | P1 verify intended scope and privacy/safety availability |
+| ROOTS-01 half/full and restricted links | Isolated verified | P0 complex ancestry, consent revocation/cache, large graphs |
+| MATR-01 eligibility/media | Isolated verified | P0 family representative/score inference/race audit; identity upload disabled |
+| COMM-01 message/attachment/consent | Isolated verified | P0 broader cross-module, blocking, group and realtime privacy |
+| SERV-01 listing/search permissions | Isolated verified | P1 add direct Sahabat visibility tests; link validation, expiry and media upload audit |
+| JAN-01 family contact default | Isolated verified | P0 review snapshots/photo consent and district scopes |
+| JAN-02 representative district assignment | Open decision | Owner approval for explicit assignments; nationwide currently |
+| EVT-01 tickets and transfer | Isolated verified | P0 check ownership/role races and actual check-in, suspension |
+| MEDIA-01 worker race and missing coverage | Blocker | P0 no destructive worker enablement until resolved and approved |
+| MEDIA-02 image utility | Isolated verified | P1 real image tests, metadata fallback, thumbnails, quotas, measured savings |
+| PERF-01 bundle size | Pending | P1 route split/measure; build warning remains |
+| DOC-01 stale README | Pending | P1 update feature/migration state, remove unsafe live instructions and old direct role grant guidance |
+| RELEASE-01 actual live migration state | Unverified | Owner-run read-only checklist later, never query live as part of QA |
+
+## Phase checkpoints
+- Phase 9.1: initial module reviews and corrections implemented; not exhaustive. Next: environment separation, comprehensive regression and race/security audits.
+- 9.2: pending real local/staging clean+upgrade and owner-run live verification checklist.
+- 9.3: pending real Auth/OTP/session/recovery; previous reported 8-digit vs 6-digit mismatch needs verification.
+- 9.4: pending full functional multi-module browser QA.
+- 9.5: pending real multi-account RLS, Storage and Realtime.
+- 9.6: partial Roots SQL tests, pending complex relationship/scale/staging.
+- 9.7: pending real responsive/accessibility/device QA.
+- 9.8: partial ordinary image optimization; no thumbnails/quotas/real measurements yet.
+- 9.9: partial server worker code, dry-run only; no schedule, no real Storage integration, not all media covered.
+- 9.10: pending performance optimization.
+- 9.11: pending review-ready policy/terms/guidelines and owner/legal review.
+- 9.12: pending backup/restore rehearsal.
+- Phase 10: web hosting, staging/production release automation, Capacitor device packaging, FCM, closed beta and public launch pending. Existing capacitor.config.json is not evidence of a working production APK. Historical deployment-test branch reportedly produced debug APK/web artifact in earlier work; independently inspect if reusing, no merge.
+
+## Owner decisions / external gates
+1. Separate staging project/credentials if real local Supabase is insufficient; owner authorizes external staging and target.
+2. Janazah district representative assignment model; explicit admin-assigned scope.
+3. Storage quotas/retention and backup budget; hosting/domain/SMTP and FCM setup.
+4. Legal/privacy/terms, support identity, moderation and release review.
+5. Native signing, Play developer account and store release; all external actions require explicit approval.
+6. Live migrations, production merge/deploy, cleanup enablement and identity uploads: separate explicit approval only. Keep all disabled/pending until evidence and backups.
+
+## Immediate next task
+Verify branch/CI, implement safe environment configuration and CI migration away from temporary hardcoded replacement; then reproduce session races with dedicated tests and complete the P0 privacy audit. Continue independent tasks autonomously, leave real infrastructure blockers in this ledger. Do not wait for user input on routine code changes.
+
+## Append-only work log template
+Date / task branch / commit or PR / scope:
+- Finding and reproduction (path/line or test):
+- Changes and migration numbers:
+- Commands and exact results (including failures, environment, run links):
+- Status: verified isolated / verified staging / implemented-unverified / pending / blocked:
+- Safety check: main untouched, no live access, no secrets, worker disabled:
+- Remaining risk / owner decision / next task:
