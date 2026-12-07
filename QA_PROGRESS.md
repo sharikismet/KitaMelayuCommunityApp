@@ -153,3 +153,6 @@ Date / task branch / commit or PR / scope:
 
 ## 2026-12-07 — Conservative Janazah/abandoned-upload safeguards (verification pending)
 - Admin storage run 47765416873 passed. Free-tier and detached media runs were still in progress when inspected. Added 0026 explicit caller-owned unused avatar/Janazah queue RPC, reference checks including correction/revision history, Janazah reference/tombstone guards and restrictive direct-delete guard. Failed metadata writes queue best effort instead of blindly deleting bytes; historical Janazah replacements no longer directly removed. Ten DB checks added. No broad orphan sweep; network failures can prevent queue registration; retention/withdrawal policy and real concurrent Storage verification outstanding. Worker disabled, no live access or paid resources. Existing quotas unchanged.
+
+## 2026-12-07 — Hosted staging Matrimony feedback
+Owner reported staging migrations 0001–0026 applied, admin dashboard/member/health/storage loaded, avatar 7.5 KiB uploaded, two fictional profiles mutually accepted and exchanged messages. 0027 changes custom-answer scoring and adds Matrimony message removal, plus upload-first ID UI behind operator deletion-readiness gate. Tests pending. No live changes or actual identity uploads; server worker and real staging permission tests remain release blockers.

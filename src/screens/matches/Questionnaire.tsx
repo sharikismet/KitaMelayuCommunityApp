@@ -13,7 +13,7 @@ import { NeedsProfile } from './Gate'
 import { PrivacyNote } from './shared'
 
 /** One question at a time. Structured answers retain the existing score contract;
- * optional custom text is private and deliberately excluded from matching. */
+ * optional custom text is private and compared by normalized literal overlap. */
 export function QuestionnaireForm({ initial, onDone, doneLabel = 'Done' }: { initial: Answers; onDone?: () => void; doneLabel?: string }) {
   const toast=useToast()
   const [answers,setAnswers]=useState<Answers>(initial)
@@ -151,7 +151,7 @@ export function QuestionnaireForm({ initial, onDone, doneLabel = 'Done' }: { ini
       </div>
       {q.kind!=='scale'&&<div className="mt-4">
         <button type="button" className="min-h-11 text-sm font-medium text-gold" onClick={()=>setCustomOpen(x=>!x)} aria-expanded={customOpen||!!note}>+ Other / add your own answer</button>
-        {(customOpen||!!note)&&<><label className="block text-xs text-silver" htmlFor={'custom-'+q.key}>Your own answer (private, not used in compatibility scores)</label><textarea id={'custom-'+q.key} value={note} maxLength={240} rows={3} onChange={e=>update(customKey,e.target.value)} placeholder={q.kind==='multi'?'e.g. cycling, pottery, other interests':'Describe your answer'} className="mt-2 w-full rounded-xl border border-gunmetal bg-obsidian p-3 text-sm text-pearl"/><p className="text-right text-xs text-silver">{note.length}/240</p></>}
+        {(customOpen||!!note)&&<><label className="block text-xs text-silver" htmlFor={'custom-'+q.key}>Your own answer (private; included in compatibility)</label><textarea id={'custom-'+q.key} value={note} maxLength={240} rows={3} onChange={e=>update(customKey,e.target.value)} placeholder={q.kind==='multi'?'e.g. cycling, pottery, other interests':'Describe your answer'} className="mt-2 w-full rounded-xl border border-gunmetal bg-obsidian p-3 text-sm text-pearl"/><p className="text-right text-xs text-silver">{note.length}/240</p><p className="text-xs text-silver">{q.kind==='multi'?'Separate each additional interest with a comma.':'Your custom answer takes precedence over the selected option for matching.'} Matching compares text, not inferred meaning.</p></>}
       </div>}
       {value!==undefined&&<button type="button" className="mt-3 min-h-11 text-xs text-silver underline" onClick={()=>update(q.key,null)}>Clear selected answer</button>}
     </fieldset>

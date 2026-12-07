@@ -274,6 +274,10 @@ export function similarity(question: Question, a: AnswerValue, b: AnswerValue): 
   }
 }
 
+const normalizeCustom=(v:string)=>v.toLowerCase().replace(/_/g,' ').replace(/\s+/g,' ').trim()
+const customText=(a:Answers,q:Question)=>q.kind!=='scale'&&typeof a['custom_'+q.key]==='string'?normalizeCustom(a['custom_'+q.key] as string):''
+const hasAnswer=(a:Answers,q:Question)=>answered(a[q.key])||!!customText(a,q)
+const customItems=(v:AnswerValue|undefined,c:string)=>[...new Set([...(Array.isArray(v)?v:[]),...c.split(/[,;\n]+/)].map(normalizeCustom).filter(Boolean))]
 /** Reference implementation; must match public.matrimony_compat(). */
 export function computeCompatibility(a: Answers, b: Answers): CompatibilityResult {
   const sums: Record<CategoryKey, { sum: number; shared: number; total: number }> = {
@@ -291,14 +295,23 @@ export function computeCompatibility(a: Answers, b: Answers): CompatibilityResul
   for (const question of QUESTIONS) {
     const c = sums[question.category]
     c.total++
-    if (!answered(a[question.key]) || !answered(b[question.key])) continue
-    const s = similarity(question, a[question.key], b[question.key])
+    if (!hasAnswer(a,question)||!hasAnswer(b,question)) continue
+    const ca=customText(a,question),cb=customText(b,question)
+    let s:number
+    if(question.kind==='multi'&&(ca||cb)){
+      const A=customItems(a[question.key],ca),B=customItems(b[question.key],cb)
+      if(!A.length||!B.length)continue
+      s=A.filter(x=>B.includes(x)).length/Math.min(A.length,B.length)
+    }else if((question.kind==='ordinal'||question.kind==='exact')&&(ca||cb)){
+      const A=ca||normalizeCustom(String(a[question.key])),B=cb||normalizeCustom(String(b[question.key]))
+      s=A===B?1:question.kind==='exact'&&(A==='flexible'||B==='flexible')?0.75:0
+    }else s=similarity(question,a[question.key],b[question.key])
     c.sum += s
     c.shared++
     sharedCount++
     if (question.category === 'interests') {
-      const B = new Set(b[question.key] as string[])
-      interests.push(...(a[question.key] as string[]).filter((x) => B.has(x)))
+      const B = new Set(Array.isArray(b[question.key])?b[question.key] as string[]:[])
+      interests.push(...(Array.isArray(a[question.key])?a[question.key] as string[]:[]).filter((x) => B.has(x)))
     } else if (s >= 0.75) (question.category === 'goals' ? goals : shared).push(question.key)
     else if (s <= 0.34) differences.push(question.key)
   }
@@ -329,8 +342,8 @@ export function computeCompatibility(a: Answers, b: Answers): CompatibilityResul
 }
 
 /** Share of the questionnaire a member has answered (their own progress, 0–100). */
-export const answeredShare = (a: Answers) => half((QUESTIONS.filter((x) => answered(a[x.key])).length / QUESTIONS.length) * 100)
+export const answeredShare = (a: Answers) => half((QUESTIONS.filter((x) => hasAnswer(a,x)).length / QUESTIONS.length) * 100)
 export const sectionProgress = (a: Answers, section: SectionKey) => {
   const qs = QUESTIONS.filter((x) => x.section === section)
-  return { done: qs.filter((x) => answered(a[x.key])).length, total: qs.length }
+  return { done: qs.filter((x) => hasAnswer(a,x)).length, total: qs.length }
 }

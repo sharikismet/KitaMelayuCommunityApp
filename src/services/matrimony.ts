@@ -126,7 +126,7 @@ export type Introduction = {
 }
 export type ConversationRow = { id: string; introduction_id: string; status: 'active' | 'ended'; closed: boolean; first_name: string; public_id: string; identity_verified: boolean; last_message: string | null; last_mine: boolean | null; last_at: string; unread: number }
 export type ConversationInfo = { id: string; introduction_id: string; status: 'active' | 'ended'; started_at: string; closed: boolean; can_send: boolean; blocked_reason: 'ended' | 'you_not_eligible' | 'other_unavailable' | null; profile: ProfileSummary; i_share_photos: boolean; they_share_photos: boolean; their_last_read_at: string | null }
-export type ChatMessage = { id: string; mine: boolean; body: string; created_at: string }
+export type ChatMessage = { id: string; mine: boolean; body: string; created_at: string; removed?: 'unsent' | 'hidden' | null }
 export type Filters = { q?: string; country?: string; district?: string; marital?: string; age_min?: number; age_max?: number; verified_only?: boolean }
 export type FamilyRep = { id: string; email: string; status: 'pending' | 'accepted' | 'declined'; share_profile: boolean; share_introductions: boolean; share_interests: boolean; created_at: string; responded_at: string | null; name: string | null }
 export type RepInvitation = { id: string; status: 'pending' | 'accepted'; share_profile: boolean; share_introductions: boolean; share_interests: boolean; created_at: string; member_first_name: string }
@@ -218,7 +218,8 @@ export const matrimonyService = {
 
   conversations: () => call<ConversationRow[]>('matrimony_conversations'),
   conversation: (id: string) => call<ConversationInfo>('matrimony_conversation', { _cid: id }),
-  messages: (id: string, before?: string) => call<ChatMessage[]>('matrimony_messages', { _cid: id, _before: before ?? null, _limit: 50 }),
+  messages: (id: string, before?: string) => call<ChatMessage[]>('matrimony_messages_v2', { _cid: id, _before: before ?? null, _limit: 50 }),
+  removeMessage: (id: string, messageId: string, everyone: boolean) => call<void>('matrimony_remove_message', { _cid:id, _mid:messageId, _everyone:everyone }),
   send: (id: string, body: string) => call<string>('matrimony_send_message', { _cid: id, _body: body }),
   markRead: (id: string) => call<void>('matrimony_mark_read', { _cid: id }),
   unreadTotal: () => call<number>('matrimony_unread_total'),

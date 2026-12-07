@@ -149,6 +149,7 @@ function ThreadInner() {
   const [older, setOlder] = useState<'idle' | 'loading' | 'done'>('idle')
   const [menu, setMenu] = useState(false)
   const [sheet, setSheet] = useState<'end' | 'block' | 'report' | null>(null)
+  const [removeMsg,setRemoveMsg]=useState<ChatMessage|null>(null)
   const [reportMsg, setReportMsg] = useState<ChatMessage | null>(null)
   const end = useRef<HTMLDivElement>(null)
 
@@ -163,12 +164,9 @@ function ThreadInner() {
     try {
       const latest = await matrimonyService.messages(id)
       if (!alive.current) return // a response for a conversation we have already left
-      setMsgs((cur) => {
-        const known = new Map(cur.filter((m) => !m.id.startsWith('tmp-')).map((m) => [m.id, m]))
-        for (const m of latest) known.set(m.id, m)
-        return [...known.values()].sort((a, b) => a.created_at.localeCompare(b.created_at))
-      })
-      if (latest.length < 50) setOlder('done')
+      // Discard older cached pages on refresh: an older message may have been unsent.
+      setMsgs(latest)
+      setOlder(latest.length<50?'done':'idle')
       setState('ready')
       void matrimonyService
         .markRead(id)
@@ -290,7 +288,8 @@ function ThreadInner() {
                 {m.body}
                 <span className={cn('mt-1 block text-right text-[0.62rem]', m.mine ? 'text-on-gold/60' : 'text-silver')}>{m.id.startsWith('tmp-') ? 'Sending…' : formatTime(m.created_at)}</span>
               </div>
-              {!m.mine && (
+              {!m.removed && !m.id.startsWith('tmp-') && <button onClick={()=>setRemoveMsg(m)} aria-label="Message deletion options" className="grid size-9 shrink-0 place-items-center rounded-full text-silver hover:bg-pearl/5"><MoreHorizontal className="size-4"/></button>}
+              {!m.mine && !m.removed && (
                 <button onClick={() => setReportMsg(m)} aria-label="Report this message" className="mb-1 grid size-8 shrink-0 place-items-center rounded-full text-silver opacity-60 hover:bg-pearl/5 hover:opacity-100 focus:opacity-100 lg:opacity-0 lg:group-hover:opacity-100">
                   <Flag className="size-3.5" />
                 </button>
@@ -388,6 +387,13 @@ function ThreadInner() {
             }}
           />
           <ReportSheet open={sheet === 'report'} onClose={() => setSheet(null)} pid={c.profile.public_id} name={c.profile.first_name} />
+          <Sheet open={!!removeMsg} onClose={()=>setRemoveMsg(null)} title="Remove message">
+            <p className="mb-3 text-xs text-silver">Unsend removes the message text for both members. Copies already seen or captured cannot be recalled. Existing safety reports are retained.</p>
+            <div className="flex flex-col gap-3">
+              <Button variant="outline" disabled={!online} onClick={async()=>{if(!removeMsg)return;try{await matrimonyService.removeMessage(id,removeMsg.id,false);setRemoveMsg(null);await refresh()}catch(e){toast((e as Error).message)}}}>Delete for me</Button>
+              {removeMsg?.mine&&<Button variant="danger" disabled={!online} onClick={async()=>{if(!removeMsg||!window.confirm('Unsend this message for both members?'))return;try{await matrimonyService.removeMessage(id,removeMsg.id,true);setRemoveMsg(null);await refresh()}catch(e){toast((e as Error).message)}}}>Unsend for everyone</Button>}
+            </div>
+          </Sheet>
           <ReportSheet open={!!reportMsg} onClose={() => setReportMsg(null)} pid={c.profile.public_id} name={c.profile.first_name} messageId={reportMsg?.id} onDone={() => info.reload()} />
         </>
       )}

@@ -72,8 +72,8 @@ export function VerificationPanel({ profile, onChanged }: { profile: MyMatrimony
       <VerificationRecords p={profile} />
       {!verified && !pending && (
         <>
-          <Card className="p-5">
-            <p className="text-sm font-medium">Verify in person (recommended)</p>
+          {!docs.data&&<Card className="p-5">
+            <p className="text-sm font-medium">Verify in person</p>
             <PrivacyNote>
               An authorised Kita reviewer checks an original government ID (NIC, passport or driving licence) with you in person. Nothing is uploaded, no copies are kept and no identity numbers are recorded — only that your identity and adult age were confirmed, by whom and when.
             </PrivacyNote>
@@ -83,17 +83,18 @@ export function VerificationPanel({ profile, onChanged }: { profile: MyMatrimony
             <Button className="mt-4" disabled={!consent} loading={busy} onClick={() => run(matrimonyService.requestInPerson, 'In-person verification requested')}>
               Request in-person verification
             </Button>
-          </Card>
+          </Card>}
           {docs.data ? (
             <Card className="flex flex-col gap-4 p-5">
-              <p className="text-sm font-medium">Or upload one ID image</p>
-              <PrivacyNote>Only platform reviewers can open it, only while it is being reviewed. It is deleted after a decision and we keep only the outcome and document type.</PrivacyNote>
+              <p className="text-sm font-medium">Upload your government ID</p>
+              <PrivacyNote>Your ID is stored privately. Authorised reviewers can open it only during review. After a decision or withdrawal, deletion is queued and verified by the server. The outcome and document type are retained. Do not upload unnecessary documents.</PrivacyNote>
               <Select label="Document type" value={type} onChange={setType} options={Object.keys(DOCUMENT_TYPES)} labels={DOCUMENT_TYPES} placeholder="Choose a document" />
               <button type="button" onClick={() => input.current?.click()} className="flex items-center gap-3 rounded-2xl border border-dashed border-gunmetal px-4 py-4 text-left text-sm text-silver transition-colors hover:border-gold/40 hover:text-pearl">
                 <FileUp className="size-5 text-gold" strokeWidth={1.5} />
                 {file ? file.name : 'Choose an image or PDF (up to 8 MB)'}
               </button>
               <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <Check checked={consent} onChange={setConsent}>I consent to a reviewer checking this ID to confirm my identity and adult age. I understand the document will be queued for deletion after review or withdrawal.</Check>
               <Button block loading={busy} disabled={!file || !consent} onClick={() => run(() => matrimonyService.requestVerification(profile.public_id, type, file!), 'Submitted for review by a Kita reviewer')}>
                 Submit document
               </Button>

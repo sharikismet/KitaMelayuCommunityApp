@@ -1,0 +1,7 @@
+# Staging feedback — Matrimony
+
+0027 adds literal normalized custom answer comparison (case, spaces, underscore normalization; comma/semicolon/newline list items for multi-choice; single custom text takes precedence; no AI synonyms or inference). Original category weights and coverage threshold remain. Raw custom text stays private. Existing introduction scores may change when recalculated; no historical data reset.
+
+Matrimony chats: sender can unsend for both, either participant can delete for self (redacted placeholder retained); existing reports keep their captured excerpts, original unsent body is overwritten, unread counts ignore removed messages. This is not a community chat change. Recent pages refresh on message events; older pages must be loaded again. Copies/screenshots are not recalled.
+
+ID upload is preferred when available, with an explicit separate consent, private storage and one outstanding uploaded object per profile. Remains OFF until operator verifies the server-only cleanup worker, including actual Storage removal after approval/withdrawal, read denial after decision, and recovery of failed uploads. Only after verifying this with synthetic documents on staging may the database operator set document_cleanup_ready=true in matrimony_config and an administrator toggle uploads. Do not upload genuine IDs or change the production project yet. The flag is a manual release gate, not a worker heartbeat. Existing verified profiles remain valid. No paid services.
