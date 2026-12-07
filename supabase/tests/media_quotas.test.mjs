@@ -85,4 +85,15 @@ check('lowering quota keeps existing objects and reports over-limit scope',after
 r=await one("select meta from audit_logs where action='storage.quota_updated' and target='avatars'")
 check('quota change has audited reason and old/new limits',r?.meta.previous===5&&r.meta.new===4&&r.meta.reason==='Test reason',r)
 
+r=await as(null,'select my_media_allowances()')
+check('guest cannot read personal allowances',isErr(r),r)
+const mine=await value(A,'my_media_allowances()')
+const myAvatar=mine.find(c=>c.key==='avatars')
+check('own allowance reflects current lowered cap and clamps remaining to zero',myAvatar.used===5&&myAvatar.limit===4&&myAvatar.remaining===0,myAvatar)
+check('personal community count excludes other members and shared resource scopes',mine.find(c=>c.key==='community-media').used===50,mine)
+check('own matrimonial scope uses public ID internally',mine.find(c=>c.key==='matrimony-photos').used===6,mine)
+const theirs=await value(B,'my_media_allowances()')
+check('another member sees only their own files and no nonexistent matrimony profile',theirs.find(c=>c.key==='community-media').used===1&&!theirs.some(c=>c.key==='matrimony-photos'),theirs)
+check('personal allowance output contains no paths or identifiers',!JSON.stringify(mine).includes(A)&&!JSON.stringify(mine).includes(pid),mine)
+
 finish()

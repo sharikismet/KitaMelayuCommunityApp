@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { storageWarning } from '@/lib/storageBudget'
 import { Navigate } from 'react-router'
 import { useApp } from '@/app/AppContext'
 import { isAdmin } from '@/lib/roles'
@@ -46,6 +47,13 @@ function StoragePanel(){
         <Metric label="Pending cleanup records" value={String(d.pending_cleanup)}/>
         <Metric label="Retry limit reached" value={String(d.retry_limit_reached)}/>
       </div>
+      <Card className="p-5">
+        <h2 className="text-sm font-medium">Free-tier storage planning</h2>
+        <p className="mt-2 text-sm text-gold">{storageWarning(d.known_bytes).percent.toFixed(1)}% of 1 GB planning budget (known sizes only)</p>
+        <progress aria-label="Known size against planning budget" className="mt-3 h-2 w-full accent-[var(--km-gold)]" max={100} value={Math.min(100,storageWarning(d.known_bytes).percent)}/>
+        <p className="mt-2 text-xs text-silver">Status: {storageWarning(d.known_bytes).level}. Warnings at 60%, 75%, 90% and 95%. At 95%, review whether to temporarily restrict uploads. No automatic restriction, paid upgrade or deletion.</p>
+        <p className="mt-2 text-xs text-silver">This project's managed objects only; other projects and unknown sizes are excluded. Check the Supabase organisation usage dashboard for actual shared storage and bandwidth.</p>
+      </Card>
       <Card className="p-4 text-xs leading-relaxed text-silver">These are Storage metadata estimates for managed buckets, not Supabase billing, egress or plan capacity. Missing sizes are excluded, not assumed zero. Retired paths: {d.retired_paths}. Automatic destructive cleanup remains disabled until staging approval. Quota changes never delete existing files.</Card>
       <div className="grid gap-3 xl:grid-cols-2">{d.categories.map(c=><Category key={c.key+':'+c.max_objects} c={c} reload={q.reload} disabled={q.loading||!!q.error}/>)}</div>
     </>}

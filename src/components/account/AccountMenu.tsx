@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
-import { Bell, BellRing, Bookmark, Building2, ChevronRight, ClipboardCheck, Flag, Heart, HeartHandshake, HelpCircle, KeyRound, LayoutDashboard, LogIn, LogOut, MessageCircle, Moon, Pencil, Plus, Settings, Shield, ShieldCheck, Ticket, UserPlus, UserRound, Users, GitFork, Inbox } from 'lucide-react'
+import { Bell, BellRing, Bookmark, Building2, ChevronRight, ClipboardCheck, Flag, Heart, HeartHandshake, HelpCircle, KeyRound, LayoutDashboard, LogIn, LogOut, MessageCircle, Moon, Pencil, Plus, Settings, Shield, ShieldCheck, Ticket, UserPlus, UserRound, Users, GitFork, Inbox, HardDrive } from 'lucide-react'
 import { initialsOf, useApp } from '@/app/AppContext'
 import { useNotifications } from '@/app/Notifications'
 import { useMyOrganisations } from '@/hooks/useMyOrganisations'
@@ -124,6 +124,7 @@ function useAccountGroups(): { groups: Group[]; signOutItem: Item | null } {
         title: 'Settings',
         items: [
           { label: 'Privacy & visibility', to: '/settings/privacy', icon: <Shield className={ico} /> },
+          { label: 'My storage', to: '/settings/storage', icon: <HardDrive className={ico} /> },
           { label: 'Account & security', to: '/settings/security', icon: <KeyRound className={ico} /> },
           { label: 'Appearance & language', to: '/settings/preferences', icon: <Moon className={ico} />, value: `${theme === 'dark' ? 'Obsidian' : 'Ivory'} · ${LOCALES.find((l) => l.code === locale)?.label}` },
         ],

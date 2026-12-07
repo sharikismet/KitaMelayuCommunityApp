@@ -104,6 +104,7 @@ export const router = createHashRouter([
               { path: 'settings/privacy', lazy: async () => ({ Component: (await import('@/screens/profile/Settings')).PrivacySettings }) },
               { path: 'settings/account', lazy: async () => ({ Component: (await import('@/screens/profile/Settings')).DeleteAccount }) },
               { path: 'settings/preferences', lazy: async () => ({ Component: (await import('@/screens/profile/Settings')).Preferences }) },
+              { path: 'settings/storage', lazy: async () => ({ Component: (await import('@/screens/profile/Storage')).MyStorage }) },
               { path: 'settings/security', lazy: async () => ({ Component: (await import('@/screens/profile/Account')).AccountSecurity }) },
               { path: 'account', lazy: async () => ({ Component: (await import('@/screens/profile/Account')).AccountHub }) },
               { path: 'help', lazy: async () => ({ Component: (await import('@/screens/profile/Account')).Help }) },

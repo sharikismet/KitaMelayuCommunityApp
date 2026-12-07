@@ -1,0 +1,7 @@
+# Free-tier operating constraints
+
+Owner wants Supabase Free initially. No paid subscriptions, automatic upgrades, paid APIs or new hosted projects without explicit approval. Keep production and staging isolated. Prefer disposable local testing and small synthetic fixtures. No direct video uploads. Preserve approved file count limits. Use existing image compression, lazy loading and measured usage. Archive originals only when necessary; do not silently alter historical documents.
+
+The 1,000,000,000-byte project planning budget and warnings at 60/75/90/95% are advisory, based on known managed object metadata only. They are NOT official billing telemetry, organisation-wide usage or hard byte caps. Unknown sizes and other projects are excluded. Verify actual storage, database size, egress, connection and project allowances in the provider dashboard before scaling. At 95%, review manual upload restriction options. No automatic restriction or deletion. Start with a small controlled beta; expand after measuring usage. Actual byte quotas, cleanup coverage, backup/restore and bandwidth monitoring are release follow-ups.
+
+0024 adds personal counts in Account > My storage and photo slots in Matrimony. Counts are caller-only, including unregistered objects and queued files until removal. Tree/event/organisation allowances are per resource and not included here. No arbitrary user ID accepted. RPC errors do not grant upload rights; Storage RLS remains authoritative. No changes to existing quotas or paid service configuration.

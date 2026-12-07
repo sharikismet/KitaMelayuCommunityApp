@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { myMediaAllowances } from '@/services/storageAllowances'
 import { ImagePlus, Trash2 } from 'lucide-react'
 import { matrimonyService } from '@/services/matrimony'
 import { useAsync } from '@/hooks/useAsync'
@@ -17,18 +18,24 @@ export function PhotoManager({ publicId, suspended }: { publicId: string; suspen
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const { data, loading, error, reload } = useAsync(() => matrimonyService.myPhotos(), [])
+  const allowance=useAsync(myMediaAllowances,[publicId])
+  const available=allowance.loading||allowance.error?undefined:allowance.data?.find(x=>x.key==='matrimony-photos')?.remaining
+  const slots=Math.max(0,Math.min(6-(data?.length??0),available??6))
   const urls = usePhotoUrls((data ?? []).map((p) => p.path))
 
   const add = async (files: FileList | null) => {
-    if (!files?.length) return
+    if (!files?.length || busy) return
+    if(!slots){toast('Your photo storage limit has been reached. Remove an unused photograph or contact support.');if(input.current)input.current.value='';return}
     setBusy(true)
     try {
-      for (const f of Array.from(files).slice(0, 6 - (data?.length ?? 0))) await matrimonyService.addPhoto(publicId, f)
-      toast('Photograph added privately')
+      for (const f of Array.from(files).slice(0, slots)) await matrimonyService.addPhoto(publicId, f)
+      toast(files.length>slots?'Available photo slots filled':'Photograph added privately')
       reload()
     } catch (e) {
       toast((e as Error).message)
     } finally {
+      allowance.reload()
+      reload()
       setBusy(false)
       if (input.current) input.current.value = ''
     }
@@ -38,6 +45,7 @@ export function PhotoManager({ publicId, suspended }: { publicId: string; suspen
       await matrimonyService.removePhoto(id)
       toast('Photograph removed')
       reload()
+      allowance.reload()
     } catch (e) {
       toast((e as Error).message)
     }
@@ -60,7 +68,7 @@ export function PhotoManager({ publicId, suspended }: { publicId: string; suspen
               </button>
             </div>
           ))}
-          {data.length < 6 && !suspended && (
+          {slots > 0 && !suspended && (
             <button onClick={() => input.current?.click()} disabled={busy} className="flex aspect-[4/5] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-gunmetal text-silver transition-colors hover:border-gold/40 hover:text-gold">
               <ImagePlus className="size-6" strokeWidth={1.4} />
               <span className="text-xs">{busy ? 'Uploading…' : 'Add photograph'}</span>
@@ -69,6 +77,8 @@ export function PhotoManager({ publicId, suspended }: { publicId: string; suspen
         </div>
       )}
       <p className="text-[0.7rem] text-silver">JPEG, PNG or WebP, up to 5 MB each, at most six. Photographs are optional.</p>
+      {available!==undefined&&available!==null&&<p role="status" className="text-xs text-silver">{slots} upload slots remaining. Stored files awaiting removal also count toward your allowance.</p>}
+      {allowance.error&&<p className="text-xs text-silver">Storage allowance unavailable. The server still checks all upload limits.</p>}
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => void add(e.target.files)} />
     </div>
   )

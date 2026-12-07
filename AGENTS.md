@@ -44,3 +44,6 @@ For remaining work and acceptance criteria see PRODUCTION_ROADMAP.md. For checkp
 
 ## Environment isolation update
 QA now defaults offline. Follow docs/BACKEND_ENVIRONMENTS.md and .env.example. CI no longer rewrites generated client source; this supersedes the earlier temporary replacement procedure. Never enable release configuration without owner approval.
+
+## Owner-approved free-tier constraint
+Use Supabase Free initially. No paid services or automatic upgrades. Follow docs/FREE_TIER_OPERATIONS.md; keep approved file counts and advisory capacity warnings; no live changes.
