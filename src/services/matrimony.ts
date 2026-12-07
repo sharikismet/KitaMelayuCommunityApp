@@ -1,3 +1,4 @@
+import { optimizeDisplayImage } from '@/lib/imageOptimization'
 import { friendlyError, supabase } from '@/lib/supabase'
 import type { Answers, CompatibilityResult } from '@/lib/compatibility'
 
@@ -234,6 +235,7 @@ export const matrimonyService = {
   async addPhoto(publicId: string, file: File) {
     if (!IMAGE_TYPES.includes(file.type)) throw new Error('Please choose a JPEG, PNG or WebP image.')
     if (file.size > 5 * 1024 * 1024) throw new Error('Photographs must be smaller than 5 MB.')
+    file = await optimizeDisplayImage(file, 1600, 0.85)
     const path = `${publicId}/${crypto.randomUUID()}.${ext(file)}`
     const up = await supabase.storage.from(PHOTOS).upload(path, file, { contentType: file.type, cacheControl: '0' })
     if (up.error) throw friendlyError(up.error)

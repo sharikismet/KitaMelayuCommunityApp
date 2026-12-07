@@ -1,3 +1,4 @@
+import { optimizeDisplayImage } from '@/lib/imageOptimization'
 /**
  * Kita Janazah data access. Every rule (who may read, submit, review, correct
  * or cancel) is enforced in Postgres by RLS and SECURITY DEFINER functions;
@@ -81,6 +82,7 @@ const clean = (q: string) => q.replace(/[%_,()*\\]/g, ' ').replace(/\s+/g, ' ').
 async function uploadPhoto(userId: string, file: File) {
   if (!PHOTO_TYPES.includes(file.type)) throw new Error('Please choose a JPEG, PNG or WebP image.')
   if (file.size > 5 * 1024 * 1024) throw new Error('Photographs must be smaller than 5 MB.')
+  file = await optimizeDisplayImage(file, 1600, 0.85)
   const path = `${userId}/${crypto.randomUUID()}.${file.type.split('/')[1].replace('jpeg', 'jpg')}`
   const { error } = await supabase.storage.from('janazah-photos').upload(path, file, { contentType: file.type })
   if (error) throw friendlyError(error)

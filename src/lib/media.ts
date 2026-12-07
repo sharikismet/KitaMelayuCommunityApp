@@ -1,3 +1,4 @@
+import { optimizeDisplayImage } from '@/lib/imageOptimization'
 import { friendlyError, supabase } from '@/lib/supabase'
 
 /**
@@ -16,6 +17,7 @@ export const clearMediaCache = () => { ++cacheGeneration; cache.clear() }
 export async function uploadMedia(folder: `associations/${string}` | `events/${string}`, file: File) {
   if (!TYPES.includes(file.type)) throw new Error('Please choose a JPEG, PNG or WebP image.')
   if (file.size > 10 * 1024 * 1024) throw new Error('Images must be smaller than 10 MB.')
+  file = await optimizeDisplayImage(file, 1600)
   const path = `${folder}/${crypto.randomUUID()}.${file.type.split('/')[1].replace('jpeg', 'jpg')}`
   const { error } = await supabase.storage.from(BUCKET).upload(path, file, { contentType: file.type })
   if (error) throw friendlyError(error)

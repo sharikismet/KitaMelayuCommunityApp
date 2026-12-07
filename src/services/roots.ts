@@ -1,3 +1,4 @@
+import { optimizeDisplayImage } from '@/lib/imageOptimization'
 import { friendlyError, supabase } from '@/lib/supabase'
 
 /**
@@ -457,9 +458,11 @@ export const rootsService = {
   cleanupPending: () => call<{ path: string; queued_at: string; attempts: number }[]>('genealogy_cleanup_pending'),
   retryCleanup: (path: string) => deleteAndConfirm(path),
   async uploadCover(tree: string, file: File) {
-    const ext = ARCHIVE_TYPES[file.type]
+    let ext = ARCHIVE_TYPES[file.type]
     if (!ext || !file.type.startsWith('image/')) throw new Error('Please choose a JPEG, PNG or WebP image.')
     if (file.size > 8 * 1024 * 1024) throw new Error('Cover images must be 8 MB or smaller.')
+    file = await optimizeDisplayImage(file, 1600)
+    ext = ARCHIVE_TYPES[file.type]
     const path = `${tree}/${crypto.randomUUID()}.${ext}`
     const { error } = await supabase.storage.from(ARCHIVE_BUCKET).upload(path, file, { contentType: file.type })
     if (error) throw friendlyError(error)

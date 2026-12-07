@@ -1,3 +1,4 @@
+import { optimizeDisplayImage } from '@/lib/imageOptimization'
 import { friendlyError, supabase } from '@/lib/supabase'
 
 export type ServiceModule='businesses'|'jobs'|'heritage'|'language'|'recipes'|'sports'|'mosques'|'assistance'
@@ -32,6 +33,10 @@ export const communityServices={
   async upload(entry:string,module:ServiceModule,file:File,kind:'image'|'document'|'audio'='image'){
     const {data:{user}}=await supabase.auth.getUser()
     if(!user)throw new Error('Sign in required')
+    if(kind==='image' && module!=='heritage'){
+      if(file.size>10*1024*1024)throw new Error('Images must be smaller than 10 MB.')
+      file=await optimizeDisplayImage(file,1600)
+    }
     const path=`${user.id}/${module}/${crypto.randomUUID()}.${ext(file)}`
     const {error}=await supabase.storage.from('services-media').upload(path,file,{contentType:file.type,upsert:false})
     if(error)throw friendlyError(error)

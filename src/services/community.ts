@@ -1,3 +1,4 @@
+import { optimizeDisplayImage } from '@/lib/imageOptimization'
 import { friendlyError, supabase } from '@/lib/supabase'
 
 export type MemberCard = { id: string; name: string; headline: string | null; district: string | null; avatar_path: string | null; connected?: boolean; request_status?: string | null }
@@ -28,8 +29,9 @@ async function upload(file:File,kind:string) {
   if(file.size>10*1024*1024) throw new Error('Images must be smaller than 10 MB.')
   const { data:{ user } }=await supabase.auth.getUser()
   if(!user) throw new Error('Please sign in.')
+  file=await optimizeDisplayImage(file,1600)
   const ext=file.type.split('/')[1].replace('jpeg','jpg')
-  const path=`${user.id}/${kind}-${Date.now()}.${ext}`
+  const path=`${user.id}/${kind}-${crypto.randomUUID()}.${ext}`
   const { error }=await supabase.storage.from('community-media').upload(path,file,{contentType:file.type})
   if(error) throw friendlyError(error)
   return path

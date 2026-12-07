@@ -1,0 +1,5 @@
+# Display image optimization (production QA)
+
+Ordinary uploads: avatars use a 512-pixel target longest edge; event, organisation, Janazah, Matrimony, community, service listing and Roots cover images use 1600 pixels. Browser WebP quality is 0.82–0.85. Keep the original when WebP encoding is unavailable or does not reduce bytes. These are optimization targets, not server-enforced dimensions or byte quotas. Existing raw-file limits remain in place. Successful canvas re-encoding normally removes embedded metadata; original fallback retains it. Do not assume metadata removal for every upload. Browser support, orientation, colour, transparency, animation and device memory must be tested in staging. Animated source images may become still images when re-encoded.
+
+Roots archive files, heritage uploads, identity documents, PDF and audio are not re-encoded. No duplicate thumbnail objects or existing media conversion is introduced. Existing signed URL behavior and bucket rules are unchanged. Future work: measured thumbnail/egress strategy, server-side upload quotas, full storage lifecycle and real device/browser tests. No production deployment or storage changes.

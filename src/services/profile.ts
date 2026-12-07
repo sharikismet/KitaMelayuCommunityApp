@@ -1,3 +1,4 @@
+import { optimizeDisplayImage } from '@/lib/imageOptimization'
 /** Member profile, privacy settings and avatar storage. */
 import { friendlyError, supabase } from '@/lib/supabase'
 import type { Locale } from '@/i18n/locales'
@@ -54,8 +55,9 @@ export const profileService = {
   async uploadAvatar(userId: string, file: File, previousPath: string | null): Promise<Profile> {
     if (!AVATAR_TYPES.includes(file.type)) throw new Error('Please choose a JPEG, PNG or WebP image.')
     if (file.size > MAX_AVATAR) throw new Error('Images must be smaller than 5 MB.')
+    file = await optimizeDisplayImage(file, 512, 0.84)
     const ext = file.type.split('/')[1].replace('jpeg', 'jpg')
-    const path = `${userId}/avatar-${Date.now()}.${ext}`
+    const path = `${userId}/avatar-${crypto.randomUUID()}.${ext}`
     const { error } = await supabase.storage.from('avatars').upload(path, file, { contentType: file.type, upsert: false })
     if (error) throw friendlyError(error)
     const { data, error: updErr } = await supabase.from('profiles').update({ avatar_path: path }).eq('id', userId).select('*').single()
