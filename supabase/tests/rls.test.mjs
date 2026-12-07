@@ -21,7 +21,7 @@ r = await as(A, `select set_user_role('${A}','admin',true)`); check('member cann
 await db.exec(`insert into user_roles (user_id, role) values ('${A}','admin')`)
 r = await as(A, `select admin_set_role('${B}','moderator',true,'RLS regression grant','GRANT')`); check('admin grants moderator', Array.isArray(r), r)
 r = await as(B, `select role from user_roles where user_id='${B}' order by role`); check('member reads own roles', r.length===2, r)
-r = await as(A, `select action from audit_logs`); check('role change audited, admin reads audit', r.length===1, r)
+r = await as(A, `select action from audit_logs`); check('role change and documented reason audited, admin reads audit', Array.isArray(r) && r.length===2 && r.some(x=>x.action==='role.granted') && r.some(x=>x.action==='admin.role_reason'), r)
 r = await as(B, `select * from audit_logs`); check('non-admin cannot read audit', r.length===0, r)
 r = await as(A, `insert into storage.objects (bucket_id,name) values ('avatars','${A}/a.png') returning id`); check('owner uploads avatar', Array.isArray(r)&&r.length===1, r)
 r = await as(A, `insert into storage.objects (bucket_id,name) values ('avatars','${B}/a.png')`); check('cannot upload into another users folder', String(r).startsWith('ERR'), r)

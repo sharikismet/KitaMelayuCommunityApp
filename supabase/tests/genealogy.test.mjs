@@ -332,7 +332,7 @@ r = await v(B, `genealogy_link_respond('${LR1}', 'approve', null, true)`); check
 r = await v(A, `genealogy_tree('${TB}')`); check('a confirmed connection grants no access to the other tree', isErr(r), r)
 r = await one(`select owner_id from family_trees where id='${TB}'`); check('no ownership change on either tree', r.owner_id === B, r)
 r = await result(A, CAB)
-check('Scenario A (one grandparent linked; other grandparents recorded and different): half-first cousins', r.status === 'related' && r.pair === 'half-first cousins', r)
+check('Scenario A (one grandparent linked; other records may be duplicates): first cousins, full/half unknown', r.status === 'related' && r.pair === 'first cousins' && r.half === 'unknown', r)
 await link(A, GMA, B, GMB)
 r = await result(A, CAB)
 check('Scenario A (both grandparents linked): first cousins', r.status === 'related' && r.pair === 'first cousins' && r.half === 'full', r)
@@ -340,6 +340,16 @@ check('duplicate ancestor records do not inflate the result (2 shared grandparen
 check('explanation in plain language', /first cousins because you share recorded grandparents|first cousins because your/.test(r.explanation), r.explanation)
 check('path shared by both members is disclosed with linked duplicates merged', Array.isArray(r.path) && r.path.length === 5 && r.path.some((n) => n.cross_tree), r.path)
 r = await result(B, CAB); check('the other member sees the same relationship from their side', r.pair === 'first cousins', r)
+ // Internal engine regression checks: a restricted record cannot be a seed or an identity bridge.
+ await db.exec(`update persons set restricted=true, restricted_by='owner' where id='${GFB}'`)
+ r = await one(`select count(*)::int n from genealogy_walk(array['${GFB}'::uuid],array['${TB}'::uuid],false,10)`)
+ check('restricted record cannot seed relationship traversal', r.n===0, r)
+ r = await one(`select coalesce(cardinality(genealogy_cluster_members('${GFA}',array['${TA}'::uuid,'${TB}'::uuid])),0) n`)
+ check('restricted duplicate is excluded from identity cluster', r.n===1, r)
+ await db.exec(`update persons set restricted=false, restricted_by=null, discoverable=true where id='${GFB}'`)
+ r = await result(A,CAB)
+ check('restored record is included after graph cache invalidation', r.status==='related' && r.half==='full', r)
+
 
 // =========================================================== Scenario B — missing generation from a third tree
 const TP = await tree(P, 'Bongso (paternal)', { given_name: 'Nadia', surname: 'Bongso', gender: 'female' })
