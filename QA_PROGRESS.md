@@ -174,3 +174,6 @@ Latest OSM-only run 47824724452 succeeded before this change. Opening an unselec
 
 ## 2026-12-07 — Shared public venue navigation
 Owner requests consistent location selection and external navigation. Events and public community service listings reuse existing map URL fields with explicit coordinate URLs, mosque coordinates remain in existing fields, Janazah retains 0029 coordinate fields. Shared public venue viewer renders exact pins when available, offers Google Maps directions without SDK/billing and labels legacy records lacking a pin. District-only personal profiles and organisations are not treated as exact venues. No new migration, live changes, automatic external geocoding or background location. CI and device testing pending.
+
+## 2026-12-07 — Shared venue map staging acceptance
+GitHub Actions run 47833017401 passed at 0878114. Owner confirms all 29 migrations applied in staging and reports the latest location functionality works perfectly after local testing. This is owner-reported acceptance, not independent real-device or provider capacity verification. Remaining release gates include storage worker deletion-readiness, account deletion ordering, real Storage concurrency and broader staging security/release verification. Main and live database untouched.
