@@ -22,7 +22,7 @@ create or replace function public.community_can_delete_media(_path text,_user uu
 returns boolean language sql stable security definer set search_path=public as $$
   select _user is not null and _user = auth.uid() and (split_part(_path,'/',1)=_user::text or exists(
     select 1 from public.community_file_cleanup where path=_path and queued_by=_user and confirmed_at is null))
-$;
+$$;
 
 create or replace function public.community_start_message(_user uuid,_body text)
 returns uuid language plpgsql security definer set search_path=public as $$
