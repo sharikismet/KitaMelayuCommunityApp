@@ -1,5 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
-import { projectId, publicAnonKey } from '../../utils/supabase/info'
+import { resolveBackend } from './backendConfig'
+
+export const backendConfig = resolveBackend({environment:import.meta.env.VITE_KITA_ENV,url:import.meta.env.VITE_SUPABASE_URL,key:import.meta.env.VITE_SUPABASE_PUBLIC_KEY,mode:import.meta.env.MODE,dev:import.meta.env.DEV,releaseApproval:import.meta.env.VITE_KITA_RELEASE_APPROVAL})
 
 /**
  * Browser Supabase client. Uses only the public anon key; every read and
@@ -8,13 +10,14 @@ import { projectId, publicAnonKey } from '../../utils/supabase/info'
  * PKCE flow keeps auth redirects as `?code=` query params, which coexist with
  * the app's hash router (implicit flow would collide with `#/routes`).
  */
-export const supabase = createClient(`https://${projectId}.supabase.co`, publicAnonKey, {
+export const supabase = createClient(backendConfig.url, backendConfig.key, {
+  global: backendConfig.connected ? {} : {fetch: async () => { throw new Error('Backend offline or not configured.') }},
   auth: {
     flowType: 'pkce',
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: true,
-    storageKey: 'km.auth',
+    persistSession: backendConfig.connected,
+    autoRefreshToken: backendConfig.connected,
+    detectSessionInUrl: backendConfig.connected,
+    storageKey: backendConfig.storageKey,
   },
 })
 

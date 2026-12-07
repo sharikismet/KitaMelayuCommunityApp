@@ -10,6 +10,11 @@ jobs:
     if: github.ref == 'refs/heads/production-qa'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      VITE_KITA_ENV: offline
+      VITE_SUPABASE_URL: ''
+      VITE_SUPABASE_PUBLIC_KEY: ''
+      VITE_KITA_RELEASE_APPROVAL: ''
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,22 +26,6 @@ jobs:
         run: npm install --global pnpm@10.34.3
       - name: Install dependencies from lockfile
         run: pnpm install --frozen-lockfile
-      - name: Isolate Supabase client (runner only)
-        shell: bash
-        run: |
-          cat > utils/supabase/info.tsx <<'EOF'
-          export const projectId = "qa-isolated.invalid"
-          export const publicAnonKey = "qa-placeholder-not-a-real-key"
-          EOF
-          # The test build has no production credentials or production endpoint.
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path('src/lib/supabase.ts')
-          s = p.read_text()
-          old = '`https://${projectId}.supabase.co`'
-          assert old in s, 'Review client isolation before running tests'
-          p.write_text(s.replace(old, '`https://${projectId}`'))
-          PY
       - name: Typecheck
         run: pnpm typecheck
       - name: Strict unused-code check
@@ -51,6 +40,16 @@ jobs:
       - name: Build with isolated client
         if: '!cancelled()'
         run: pnpm build
+      - name: Check build excludes generated live key
+        run: |
+          python3 - <<'PY'
+          import pathlib,re
+          source=pathlib.Path('utils/supabase/info.tsx').read_text()
+          match=re.search(r'publicAnonKey\s*=\s*"([^"]+)"',source)
+          assert match, 'Review generated key format'
+          key=match.group(1).encode()
+          assert all(key not in p.read_bytes() for p in pathlib.Path('dist').rglob('*') if p.is_file()), 'Generated key found in QA build'
+          PY
       - name: Dependency advisory scan (informational)
         if: '!cancelled()'
         continue-on-error: true

@@ -110,3 +110,7 @@ Date / task branch / commit or PR / scope:
 - Status: verified isolated / verified staging / implemented-unverified / pending / blocked:
 - Safety check: main untouched, no live access, no secrets, worker disabled:
 - Remaining risk / owner decision / next task:
+
+## 2026-12-07 — Environment isolation (verification pending)
+- Handover commit 348260c passed CI: https://github.com/sharikismet/KitaMelayuCommunityApp/actions/runs/47754895105. No Codex changes observed on production-qa before this batch.
+- Offline default, explicit local/staging config, project-scoped Auth storage, release-mode gate and public-key checks. CI uses offline env and scans build for generated live key. Added 13 config regression tests. No staging/live access. Expected 76 UI tests, actual results pending. Next: session event race tests, offline browser smoke and staging approval.

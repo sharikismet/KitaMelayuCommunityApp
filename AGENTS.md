@@ -41,3 +41,6 @@ Matrimony is separate, opt-in, 18+, approved profile plus identity and age verif
 6. Stop only at completion of feasible work, execution limits, or a boundary requiring explicit approval. At handoff provide changes, evidence, risks, blocked items and a prioritized next starting point. Owner approval required before production merge, release, live SQL, credentials, external deployment or enabling destructive workers. No blanket "production ready" based on passing unit tests.
 
 For remaining work and acceptance criteria see PRODUCTION_ROADMAP.md. For checkpoint and historical results see QA_PROGRESS.md. Older README guidance about demo content, migration lists and legacy set_user_role is stale; reconcile documentation during QA, do not follow its live setup commands.
+
+## Environment isolation update
+QA now defaults offline. Follow docs/BACKEND_ENVIRONMENTS.md and .env.example. CI no longer rewrites generated client source; this supersedes the earlier temporary replacement procedure. Never enable release configuration without owner approval.
