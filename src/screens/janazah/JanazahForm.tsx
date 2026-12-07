@@ -436,7 +436,8 @@ function Arrangement({
       )}
       <Field label="Note (optional)" maxLength={200} placeholder={notePlaceholder} value={f[`${prefix}_note`]} onChange={(e) => set(`${prefix}_note`)(e.target.value)} />
       <Field label={placeLabel} maxLength={150} value={f[placeKey]} onChange={(e) => set(placeKey)(e.target.value)} />
-      <VenueLocationPicker label={placeLabel==='Mosque name'?'Prayer venue location':'Burial venue location'} value={f[`${placeKey}_latitude`]&&f[`${placeKey}_longitude`]?validPosition(Number(f[`${placeKey}_latitude`]),Number(f[`${placeKey}_longitude`])):null} onChange={p=>{set(`${placeKey}_latitude`)(p?p.lat.toFixed(6):'');set(`${placeKey}_longitude`)(p?p.lng.toFixed(6):'')}}/>
+      <VenueLocationPicker selectMosque={placeKey==='mosque'} label={placeKey==='mosque'?'Prayer venue location':'Burial venue location'} value={f[`${placeKey}_latitude`]&&f[`${placeKey}_longitude`]?validPosition(Number(f[`${placeKey}_latitude`]),Number(f[`${placeKey}_longitude`])):null} onChange={(p,details)=>{set(`${placeKey}_latitude`)(p?p.lat.toFixed(6):'');set(`${placeKey}_longitude`)(p?p.lng.toFixed(6):'');if(details){set(placeKey)(details.name.slice(0,150));set(locationKey)(details.address.slice(0,300))}}}/>
+      <p className="text-xs text-silver">{placeKey==='mosque'?'Search nearby mosques on the map and confirm a marker to fill the name and available address. If no address is listed, enter it yourself.':'Drop a pin at the burial ground and enter its name and address manually.'} These details appear on the downloaded card.</p>
       <Field label="Location or address (for directions)" maxLength={300} placeholder="Street, town, or a Google Maps link" value={f[locationKey]} onChange={(e) => set(locationKey)(e.target.value)} />
     </Section>
   )

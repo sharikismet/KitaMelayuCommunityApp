@@ -1,6 +1,12 @@
 export type Position={lat:number;lng:number}
 export type Bounds={south:number;west:number;north:number;east:number}
-export type OsmMosque={id:string;name:string;position:Position;url:string}
+export type VenueDetails={name:string;address:string}
+export type OsmMosque={id:string;name:string;position:Position;url:string;address:string}
+/** Only use actual source tags; missing street/town stays editable, never fabricated. */
+export function osmAddress(tags:Record<string,unknown>|undefined):string{
+  const read=(k:string)=>typeof tags?.[k]==='string'?String(tags[k]).trim():''
+  return (read('addr:full')||[ [read('addr:housenumber'),read('addr:street')].filter(Boolean).join(' '),read('addr:place'),read('addr:suburb'),read('addr:city')||read('addr:town')||read('addr:village'),read('addr:postcode')].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ')).slice(0,300)
+}
 export function validPosition(lat:unknown,lng:unknown):Position|null{
   if(typeof lat!=='number'||typeof lng!=='number'||!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return null
   return {lat,lng}
@@ -20,7 +26,7 @@ export function parseOsmMosques(raw:unknown):OsmMosque[]{
     if(!p)continue
     const name=[el.tags?.['name:en'],el.tags?.name].find(n=>typeof n==='string'&&n.trim())??'Unnamed mosque'
     const id=el.type+'/'+el.id
-    result.set(id,{id,name:String(name).slice(0,180),position:p,url:'https://www.openstreetmap.org/'+id})
+    result.set(id,{id,name:String(name).slice(0,180),position:p,url:'https://www.openstreetmap.org/'+id,address:osmAddress(el.tags)})
   }
   return [...result.values()]
 }

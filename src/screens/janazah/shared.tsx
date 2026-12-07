@@ -5,6 +5,7 @@ import { formatDate, formatTime } from '@/lib/colombo'
 import { cn } from '@/lib/asset'
 
 export const INNA_LILLAH = 'إِنَّا لِلَّٰهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ'
+export const INNA_LILLAH_TRANSLITERATION = "Inna lillahi wa inna ilayhi raji'un"
 export const INNA_LILLAH_EN = 'Indeed, to Allah we belong and to Him we shall return.'
 export const DUA_AR = 'اللَّهُمَّ اغْفِرْ لَهُ وَارْحَمْهُ'
 export const DUA_EN = 'O Allah, forgive them and have mercy upon them.'
@@ -13,9 +14,9 @@ export const canModerate = (s: Session | null) => !!s?.user?.roles.some((r) => r
 
 export function InnaLillah({ className, size = 'base' }: { className?: string; size?: 'base' | 'lg' }) {
   return (
-    <p lang="ar" dir="rtl" className={cn('font-arabic leading-loose text-platinum', size === 'lg' ? 'text-2xl' : 'text-base', className)}>
+    <div><p lang="ar" dir="rtl" className={cn('font-arabic leading-loose text-platinum', size === 'lg' ? 'text-2xl' : 'text-base', className)}>
       {INNA_LILLAH}
-    </p>
+    </p><p className="text-xs text-silver">{INNA_LILLAH_TRANSLITERATION}</p></div>
   )
 }
 
@@ -60,6 +61,7 @@ export const shareUrl = (id: string) => `${window.location.origin}${window.locat
 export function shareText(j: Janazah) {
   const lines = [
     INNA_LILLAH,
+    INNA_LILLAH_TRANSLITERATION,
     '',
     '*Janazah Announcement*',
     `*${j.deceased_name}*${j.age ? `, aged ${j.age}` : ''}`,
@@ -68,8 +70,10 @@ export function shareText(j: Janazah) {
     '',
     `Janazah prayer: ${prayerLine(j)}`,
     j.mosque ? `Mosque: ${j.mosque}` : null,
+    j.mosque_location ? `Location: ${j.mosque_location}` : null,
     `Burial: ${burialLine(j)}`,
     j.cemetery ? `Cemetery: ${j.cemetery}` : null,
+    j.cemetery_location ? `Location: ${j.cemetery_location}` : null,
     '',
     `Verified on Kita Melayu: ${shareUrl(j.id)}`,
   ]

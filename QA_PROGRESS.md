@@ -168,3 +168,6 @@ Prepared staging-only Google provider, preserved OSM fallback until key/billing 
 
 ## 2026-12-07 — Owner retains OpenStreetMap
 OpenStreetMap is the sole embedded provider. Removed unused Google Maps SDK component and configuration; retained shared GPS and manual venue picker, migration 0029, and existing external directions links. No new SQL migration or live database changes. CI and real browser/mobile verification pending.
+
+## 2026-12-07 — Owner feedback: local map and complete Janazah cards
+Latest OSM-only run 47824724452 succeeded before this change. Opening an unselected interactive map requests one-shot device location with notice and permission; separate location marker and manual recenter, existing venue pins take priority. Prayer picker can select named OSM/community mosques and copy available address tags only; unknown addresses and burial names remain manual. Downloaded cards and share text include transliteration and venue addresses; PNG height grows with content. No reverse-geocoding service, no schema change or live access. CI and real browser GPS, marker selection, download layout verification pending.
