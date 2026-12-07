@@ -2,77 +2,8 @@ import { createHashRouter, Navigate } from 'react-router'
 import { Root, RequireSession } from './Root'
 import { AppShell } from '@/components/layout/AppShell'
 import { RouteError } from '@/components/layout/RouteError'
-import { Onboarding } from '@/screens/Onboarding'
-import { Login, Register, VerifyEmail, ForgotPassword, ResetPassword } from '@/screens/auth/AuthScreens'
-import { Home } from '@/screens/home/Home'
-import { Explore, ModulePreview } from '@/screens/explore/Explore'
-import { Matches } from '@/screens/matches/Matches'
-import { MatrimonySetup } from '@/screens/matches/Setup'
-import { MatrimonyProfilePage } from '@/screens/matches/ProfileForm'
-import { QuestionnairePage } from '@/screens/matches/Questionnaire'
-import { PreferencesPage } from '@/screens/matches/PreferencesForm'
-import { PhotosPage } from '@/screens/matches/Photos'
-import { VerificationPage } from '@/screens/matches/Verification'
-import { ProfileView, SelfPreview } from '@/screens/matches/ProfileView'
-import { MatrimonySettings } from '@/screens/matches/MatrimonySettings'
-import { FamilyPage, FamilyViewPage } from '@/screens/matches/Family'
-import { MatrimonySafety } from '@/screens/matches/Safety'
-import { MatrimonyModeration } from '@/screens/matches/Moderation'
-import { Messages, Thread } from '@/screens/messages/Messages'
-import { Profile } from '@/screens/profile/Profile'
-import { EditProfile, PrivacySettings, DeleteAccount, Preferences } from '@/screens/profile/Settings'
-import { AccountHub, AccountSecurity, Help } from '@/screens/profile/Account'
-import { NotFound } from '@/screens/NotFound'
-import { JanazahFeed } from '@/screens/janazah/JanazahFeed'
-import { JanazahDetail } from '@/screens/janazah/JanazahDetail'
-import { JanazahForm } from '@/screens/janazah/JanazahForm'
-import { MySubmissions } from '@/screens/janazah/MySubmissions'
-import { Moderation } from '@/screens/janazah/Moderation'
-import { JanazahAlerts } from '@/screens/janazah/Alerts'
-import { Notifications } from '@/screens/notifications/Notifications'
-import { EventsFeed } from '@/screens/events/EventsFeed'
-import { EventDetail } from '@/screens/events/EventDetail'
-import { EventForm } from '@/screens/events/EventForm'
-import { EventTicket } from '@/screens/events/EventTicket'
-import { EventManage } from '@/screens/events/EventManage'
-import { EventDrafts } from '@/screens/events/EventDrafts'
-import { MyEvents } from '@/screens/events/MyEvents'
-import { AssociationsDirectory } from '@/screens/associations/Directory'
-import { AssociationProfile } from '@/screens/associations/AssociationProfile'
-import { AssociationForm } from '@/screens/associations/AssociationForm'
-import { AssociationManage } from '@/screens/associations/AssociationManage'
-import { AssociationModeration } from '@/screens/associations/AssociationModeration'
-import { RootsHome } from '@/screens/roots/RootsHome'
-import { TreeCreatePage } from '@/screens/roots/TreeCreate'
-import { TreeViewPage } from '@/screens/roots/TreeView'
-import { PersonDetailPage } from '@/screens/roots/PersonDetail'
-import { TreeSettingsPage } from '@/screens/roots/TreeSettings'
-import { InvitationsPage } from '@/screens/roots/Invitations'
-import { DiscoverPage } from '@/screens/roots/Discover'
-import { ConnectionsPage } from '@/screens/roots/Connections'
-import { CalculatorPage } from '@/screens/roots/Calculator'
-import { HowRelatedPage } from '@/screens/roots/HowRelated'
-import { ArchivePage, PlacesPage, TimelinePage } from '@/screens/roots/Heritage'
-import { ImportExportPage } from '@/screens/roots/ImportExport'
-import { RootsPrivacyPage } from '@/screens/roots/RootsPrivacy'
-import { RootsModerationPage } from '@/screens/roots/RootsModeration'
-import { CommunityFeed } from '@/screens/community/Feed'
-import { GroupCreate, GroupDetail, GroupManage, GroupsPage } from '@/screens/community/Groups'
-import { ConnectionsPage as MemberConnections, MemberProfile } from '@/screens/community/Connections'
-import { CommunityThread } from '@/screens/community/CommunityMessages'
-import { CommunityModeration } from '@/screens/community/Moderation'
-import { AdminLayout } from '@/screens/admin/AdminLayout'
-import { AdminDashboard } from '@/screens/admin/Dashboard'
-import { AdminMembers } from '@/screens/admin/Members'
-import { AdminModeration } from '@/screens/admin/Moderation'
-import { AdminAnnouncements } from '@/screens/admin/Announcements'
-import { AdminModules } from '@/screens/admin/Modules'
-import { AdminSettings } from '@/screens/admin/Settings'
-import { AdminAudit } from '@/screens/admin/Audit'
-import { AdminHealth } from '@/screens/admin/Health'
-import { AdminServicesModeration } from '@/screens/admin/ServicesModeration'
-import { Sahabat, ServiceDetail, ServiceDirectory, ServiceForm } from '@/screens/services/Services'
 
+// Feature routes resolve their modules on demand. Keep shell, redirects and error boundaries eager.
 // Hash routing keeps deep links working inside Capacitor's file-based WebView.
 export const router = createHashRouter([
   {
@@ -80,12 +11,12 @@ export const router = createHashRouter([
     Component: Root,
     ErrorBoundary: RouteError,
     children: [
-      { path: 'welcome', Component: Onboarding },
-      { path: 'auth/login', Component: Login },
-      { path: 'auth/register', Component: Register },
-      { path: 'auth/verify', Component: VerifyEmail },
-      { path: 'auth/forgot', Component: ForgotPassword },
-      { path: 'auth/reset', Component: ResetPassword },
+      { path: 'welcome', lazy: async () => ({ Component: (await import('@/screens/Onboarding')).Onboarding }) },
+      { path: 'auth/login', lazy: async () => ({ Component: (await import('@/screens/auth/AuthScreens')).Login }) },
+      { path: 'auth/register', lazy: async () => ({ Component: (await import('@/screens/auth/AuthScreens')).Register }) },
+      { path: 'auth/verify', lazy: async () => ({ Component: (await import('@/screens/auth/AuthScreens')).VerifyEmail }) },
+      { path: 'auth/forgot', lazy: async () => ({ Component: (await import('@/screens/auth/AuthScreens')).ForgotPassword }) },
+      { path: 'auth/reset', lazy: async () => ({ Component: (await import('@/screens/auth/AuthScreens')).ResetPassword }) },
       {
         Component: RequireSession,
         children: [
@@ -96,105 +27,105 @@ export const router = createHashRouter([
                 // Errors inside a module render here, inside the shell, so navigation keeps working.
                 ErrorBoundary: RouteError,
                 children: [
-              { index: true, Component: Home },
-              { path: 'explore', Component: Explore },
-              { path: 'module/:slug', Component: ModulePreview },
-              { path: 'janazah', Component: JanazahFeed },
-              { path: 'janazah/new', element: <JanazahForm mode="new" /> },
-              { path: 'janazah/mine', Component: MySubmissions },
-              { path: 'janazah/moderation', Component: Moderation },
-              { path: 'janazah/alerts', Component: JanazahAlerts },
-              { path: 'janazah/:id', Component: JanazahDetail },
-              { path: 'janazah/:id/edit', element: <JanazahForm mode="edit" /> },
-              { path: 'janazah/:id/correct', element: <JanazahForm mode="correct" /> },
-              { path: 'notifications', Component: Notifications },
-              { path: 'events', Component: EventsFeed },
-              { path: 'events/new', element: <EventForm mode="new" /> },
-              { path: 'events/mine', Component: MyEvents },
-              { path: 'events/drafts', Component: EventDrafts },
+              { index: true, lazy: async () => ({ Component: (await import('@/screens/home/Home')).Home }) },
+              { path: 'explore', lazy: async () => ({ Component: (await import('@/screens/explore/Explore')).Explore }) },
+              { path: 'module/:slug', lazy: async () => ({ Component: (await import('@/screens/explore/Explore')).ModulePreview }) },
+              { path: 'janazah', lazy: async () => ({ Component: (await import('@/screens/janazah/JanazahFeed')).JanazahFeed }) },
+              { path: 'janazah/new', lazy: async () => { const { JanazahForm: Screen } = await import('@/screens/janazah/JanazahForm'); return { Component: () => <Screen mode="new" /> } } },
+              { path: 'janazah/mine', lazy: async () => ({ Component: (await import('@/screens/janazah/MySubmissions')).MySubmissions }) },
+              { path: 'janazah/moderation', lazy: async () => ({ Component: (await import('@/screens/janazah/Moderation')).Moderation }) },
+              { path: 'janazah/alerts', lazy: async () => ({ Component: (await import('@/screens/janazah/Alerts')).JanazahAlerts }) },
+              { path: 'janazah/:id', lazy: async () => ({ Component: (await import('@/screens/janazah/JanazahDetail')).JanazahDetail }) },
+              { path: 'janazah/:id/edit', lazy: async () => { const { JanazahForm: Screen } = await import('@/screens/janazah/JanazahForm'); return { Component: () => <Screen mode="edit" /> } } },
+              { path: 'janazah/:id/correct', lazy: async () => { const { JanazahForm: Screen } = await import('@/screens/janazah/JanazahForm'); return { Component: () => <Screen mode="correct" /> } } },
+              { path: 'notifications', lazy: async () => ({ Component: (await import('@/screens/notifications/Notifications')).Notifications }) },
+              { path: 'events', lazy: async () => ({ Component: (await import('@/screens/events/EventsFeed')).EventsFeed }) },
+              { path: 'events/new', lazy: async () => { const { EventForm: Screen } = await import('@/screens/events/EventForm'); return { Component: () => <Screen mode="new" /> } } },
+              { path: 'events/mine', lazy: async () => ({ Component: (await import('@/screens/events/MyEvents')).MyEvents }) },
+              { path: 'events/drafts', lazy: async () => ({ Component: (await import('@/screens/events/EventDrafts')).EventDrafts }) },
               // Former platform approval queue: routine events are now published by organisations.
               { path: 'events/moderation', element: <Navigate to="/events/drafts" replace /> },
-              { path: 'events/:id', Component: EventDetail },
-              { path: 'events/:id/edit', element: <EventForm mode="edit" /> },
-              { path: 'events/:id/ticket', Component: EventTicket },
-              { path: 'events/:id/manage', Component: EventManage },
-              { path: 'associations', Component: AssociationsDirectory },
-              { path: 'associations/new', element: <AssociationForm mode="new" /> },
-              { path: 'associations/moderation', Component: AssociationModeration },
-              { path: 'associations/:id', Component: AssociationProfile },
-              { path: 'associations/:id/edit', element: <AssociationForm mode="edit" /> },
-              { path: 'associations/:id/manage', Component: AssociationManage },
-              { path: 'matches', Component: Matches },
-              { path: 'matches/setup', Component: MatrimonySetup },
-              { path: 'matches/profile', Component: MatrimonyProfilePage },
-              { path: 'matches/preview', Component: SelfPreview },
-              { path: 'matches/questionnaire', Component: QuestionnairePage },
-              { path: 'matches/preferences', Component: PreferencesPage },
-              { path: 'matches/photos', Component: PhotosPage },
-              { path: 'matches/verification', Component: VerificationPage },
-              { path: 'matches/settings', Component: MatrimonySettings },
-              { path: 'matches/family', Component: FamilyPage },
-              { path: 'matches/family/:id', Component: FamilyViewPage },
-              { path: 'matches/safety', Component: MatrimonySafety },
-              { path: 'matches/moderation', Component: MatrimonyModeration },
-              { path: 'matches/p/:pid', Component: ProfileView },
-              { path: 'roots', Component: RootsHome },
-              { path: 'roots/new', Component: TreeCreatePage },
-              { path: 'roots/trees/:treeId', Component: TreeViewPage },
-              { path: 'roots/trees/:treeId/people/:personId', Component: PersonDetailPage },
-              { path: 'roots/trees/:treeId/settings', Component: TreeSettingsPage },
+              { path: 'events/:id', lazy: async () => ({ Component: (await import('@/screens/events/EventDetail')).EventDetail }) },
+              { path: 'events/:id/edit', lazy: async () => { const { EventForm: Screen } = await import('@/screens/events/EventForm'); return { Component: () => <Screen mode="edit" /> } } },
+              { path: 'events/:id/ticket', lazy: async () => ({ Component: (await import('@/screens/events/EventTicket')).EventTicket }) },
+              { path: 'events/:id/manage', lazy: async () => ({ Component: (await import('@/screens/events/EventManage')).EventManage }) },
+              { path: 'associations', lazy: async () => ({ Component: (await import('@/screens/associations/Directory')).AssociationsDirectory }) },
+              { path: 'associations/new', lazy: async () => { const { AssociationForm: Screen } = await import('@/screens/associations/AssociationForm'); return { Component: () => <Screen mode="new" /> } } },
+              { path: 'associations/moderation', lazy: async () => ({ Component: (await import('@/screens/associations/AssociationModeration')).AssociationModeration }) },
+              { path: 'associations/:id', lazy: async () => ({ Component: (await import('@/screens/associations/AssociationProfile')).AssociationProfile }) },
+              { path: 'associations/:id/edit', lazy: async () => { const { AssociationForm: Screen } = await import('@/screens/associations/AssociationForm'); return { Component: () => <Screen mode="edit" /> } } },
+              { path: 'associations/:id/manage', lazy: async () => ({ Component: (await import('@/screens/associations/AssociationManage')).AssociationManage }) },
+              { path: 'matches', lazy: async () => ({ Component: (await import('@/screens/matches/Matches')).Matches }) },
+              { path: 'matches/setup', lazy: async () => ({ Component: (await import('@/screens/matches/Setup')).MatrimonySetup }) },
+              { path: 'matches/profile', lazy: async () => ({ Component: (await import('@/screens/matches/ProfileForm')).MatrimonyProfilePage }) },
+              { path: 'matches/preview', lazy: async () => ({ Component: (await import('@/screens/matches/ProfileView')).SelfPreview }) },
+              { path: 'matches/questionnaire', lazy: async () => ({ Component: (await import('@/screens/matches/Questionnaire')).QuestionnairePage }) },
+              { path: 'matches/preferences', lazy: async () => ({ Component: (await import('@/screens/matches/PreferencesForm')).PreferencesPage }) },
+              { path: 'matches/photos', lazy: async () => ({ Component: (await import('@/screens/matches/Photos')).PhotosPage }) },
+              { path: 'matches/verification', lazy: async () => ({ Component: (await import('@/screens/matches/Verification')).VerificationPage }) },
+              { path: 'matches/settings', lazy: async () => ({ Component: (await import('@/screens/matches/MatrimonySettings')).MatrimonySettings }) },
+              { path: 'matches/family', lazy: async () => ({ Component: (await import('@/screens/matches/Family')).FamilyPage }) },
+              { path: 'matches/family/:id', lazy: async () => ({ Component: (await import('@/screens/matches/Family')).FamilyViewPage }) },
+              { path: 'matches/safety', lazy: async () => ({ Component: (await import('@/screens/matches/Safety')).MatrimonySafety }) },
+              { path: 'matches/moderation', lazy: async () => ({ Component: (await import('@/screens/matches/Moderation')).MatrimonyModeration }) },
+              { path: 'matches/p/:pid', lazy: async () => ({ Component: (await import('@/screens/matches/ProfileView')).ProfileView }) },
+              { path: 'roots', lazy: async () => ({ Component: (await import('@/screens/roots/RootsHome')).RootsHome }) },
+              { path: 'roots/new', lazy: async () => ({ Component: (await import('@/screens/roots/TreeCreate')).TreeCreatePage }) },
+              { path: 'roots/trees/:treeId', lazy: async () => ({ Component: (await import('@/screens/roots/TreeView')).TreeViewPage }) },
+              { path: 'roots/trees/:treeId/people/:personId', lazy: async () => ({ Component: (await import('@/screens/roots/PersonDetail')).PersonDetailPage }) },
+              { path: 'roots/trees/:treeId/settings', lazy: async () => ({ Component: (await import('@/screens/roots/TreeSettings')).TreeSettingsPage }) },
               { path: 'roots/trees/:treeId/collaborators', element: <Navigate to="../settings?tab=collaborators" relative="path" replace /> },
-              { path: 'roots/invitations', Component: InvitationsPage },
-              { path: 'roots/discover', Component: DiscoverPage },
-              { path: 'roots/connections', Component: ConnectionsPage },
-              { path: 'roots/calculator', Component: CalculatorPage },
-              { path: 'roots/related', Component: HowRelatedPage },
-              { path: 'roots/archive', Component: ArchivePage },
-              { path: 'roots/timeline', Component: TimelinePage },
-              { path: 'roots/places', Component: PlacesPage },
-              { path: 'roots/gedcom', Component: ImportExportPage },
-              { path: 'roots/privacy', Component: RootsPrivacyPage },
-              { path: 'roots/moderation', Component: RootsModerationPage },
+              { path: 'roots/invitations', lazy: async () => ({ Component: (await import('@/screens/roots/Invitations')).InvitationsPage }) },
+              { path: 'roots/discover', lazy: async () => ({ Component: (await import('@/screens/roots/Discover')).DiscoverPage }) },
+              { path: 'roots/connections', lazy: async () => ({ Component: (await import('@/screens/roots/Connections')).ConnectionsPage }) },
+              { path: 'roots/calculator', lazy: async () => ({ Component: (await import('@/screens/roots/Calculator')).CalculatorPage }) },
+              { path: 'roots/related', lazy: async () => ({ Component: (await import('@/screens/roots/HowRelated')).HowRelatedPage }) },
+              { path: 'roots/archive', lazy: async () => ({ Component: (await import('@/screens/roots/Heritage')).ArchivePage }) },
+              { path: 'roots/timeline', lazy: async () => ({ Component: (await import('@/screens/roots/Heritage')).TimelinePage }) },
+              { path: 'roots/places', lazy: async () => ({ Component: (await import('@/screens/roots/Heritage')).PlacesPage }) },
+              { path: 'roots/gedcom', lazy: async () => ({ Component: (await import('@/screens/roots/ImportExport')).ImportExportPage }) },
+              { path: 'roots/privacy', lazy: async () => ({ Component: (await import('@/screens/roots/RootsPrivacy')).RootsPrivacyPage }) },
+              { path: 'roots/moderation', lazy: async () => ({ Component: (await import('@/screens/roots/RootsModeration')).RootsModerationPage }) },
               { path: 'module/family-tree', element: <Navigate to="/roots" replace /> },
-              { path: 'community', Component: CommunityFeed },
-              { path: 'community/posts/:postId', Component: CommunityFeed },
-              { path: 'groups', Component: GroupsPage },
-              { path: 'groups/new', Component: GroupCreate },
-              { path: 'groups/:id', Component: GroupDetail },
-              { path: 'groups/:id/manage', Component: GroupManage },
-              { path: 'connections', Component: MemberConnections },
-              { path: 'members/:id', Component: MemberProfile },
-              { path: 'community/moderation', Component: CommunityModeration },
-              { path: 'messages', Component: Messages },
-              { path: 'messages/community/:id', Component: CommunityThread },
-              { path: 'messages/:id', Component: Thread },
-              { path: 'profile', Component: Profile },
-              { path: 'profile/edit', Component: EditProfile },
-              { path: 'settings/privacy', Component: PrivacySettings },
-              { path: 'settings/account', Component: DeleteAccount },
-              { path: 'settings/preferences', Component: Preferences },
-              { path: 'settings/security', Component: AccountSecurity },
-              { path: 'account', Component: AccountHub },
-              { path: 'help', Component: Help },
-              { path:'admin',Component:AdminLayout,children:[
-                {index:true,Component:AdminDashboard},
-                {path:'members',Component:AdminMembers},
-                {path:'roles',element:<AdminMembers rolesOnly/>},
-                {path:'approvals',element:<AdminModeration approvalsOnly/>},
-                {path:'moderation',Component:AdminModeration},
-                {path:'announcements',Component:AdminAnnouncements},
-                {path:'modules',Component:AdminModules},
-                {path:'settings',Component:AdminSettings},
-                {path:'audit',Component:AdminAudit},
-                {path:'health',Component:AdminHealth},
-                {path:'services/:module',Component:AdminServicesModeration},
+              { path: 'community', lazy: async () => ({ Component: (await import('@/screens/community/Feed')).CommunityFeed }) },
+              { path: 'community/posts/:postId', lazy: async () => ({ Component: (await import('@/screens/community/Feed')).CommunityFeed }) },
+              { path: 'groups', lazy: async () => ({ Component: (await import('@/screens/community/Groups')).GroupsPage }) },
+              { path: 'groups/new', lazy: async () => ({ Component: (await import('@/screens/community/Groups')).GroupCreate }) },
+              { path: 'groups/:id', lazy: async () => ({ Component: (await import('@/screens/community/Groups')).GroupDetail }) },
+              { path: 'groups/:id/manage', lazy: async () => ({ Component: (await import('@/screens/community/Groups')).GroupManage }) },
+              { path: 'connections', lazy: async () => ({ Component: (await import('@/screens/community/Connections')).ConnectionsPage }) },
+              { path: 'members/:id', lazy: async () => ({ Component: (await import('@/screens/community/Connections')).MemberProfile }) },
+              { path: 'community/moderation', lazy: async () => ({ Component: (await import('@/screens/community/Moderation')).CommunityModeration }) },
+              { path: 'messages', lazy: async () => ({ Component: (await import('@/screens/messages/Messages')).Messages }) },
+              { path: 'messages/community/:id', lazy: async () => ({ Component: (await import('@/screens/community/CommunityMessages')).CommunityThread }) },
+              { path: 'messages/:id', lazy: async () => ({ Component: (await import('@/screens/messages/Messages')).Thread }) },
+              { path: 'profile', lazy: async () => ({ Component: (await import('@/screens/profile/Profile')).Profile }) },
+              { path: 'profile/edit', lazy: async () => ({ Component: (await import('@/screens/profile/Settings')).EditProfile }) },
+              { path: 'settings/privacy', lazy: async () => ({ Component: (await import('@/screens/profile/Settings')).PrivacySettings }) },
+              { path: 'settings/account', lazy: async () => ({ Component: (await import('@/screens/profile/Settings')).DeleteAccount }) },
+              { path: 'settings/preferences', lazy: async () => ({ Component: (await import('@/screens/profile/Settings')).Preferences }) },
+              { path: 'settings/security', lazy: async () => ({ Component: (await import('@/screens/profile/Account')).AccountSecurity }) },
+              { path: 'account', lazy: async () => ({ Component: (await import('@/screens/profile/Account')).AccountHub }) },
+              { path: 'help', lazy: async () => ({ Component: (await import('@/screens/profile/Account')).Help }) },
+              { path:'admin',lazy: async () => ({ Component: (await import('@/screens/admin/AdminLayout')).AdminLayout }),children:[
+                {index:true,lazy: async () => ({ Component: (await import('@/screens/admin/Dashboard')).AdminDashboard })},
+                {path:'members',lazy: async () => ({ Component: (await import('@/screens/admin/Members')).AdminMembers })},
+                {path:'roles',lazy: async () => { const { AdminMembers: Screen } = await import('@/screens/admin/Members'); return { Component: () => <Screen rolesOnly /> } }},
+                {path:'approvals',lazy: async () => { const { AdminModeration: Screen } = await import('@/screens/admin/Moderation'); return { Component: () => <Screen approvalsOnly /> } }},
+                {path:'moderation',lazy: async () => ({ Component: (await import('@/screens/admin/Moderation')).AdminModeration })},
+                {path:'announcements',lazy: async () => ({ Component: (await import('@/screens/admin/Announcements')).AdminAnnouncements })},
+                {path:'modules',lazy: async () => ({ Component: (await import('@/screens/admin/Modules')).AdminModules })},
+                {path:'settings',lazy: async () => ({ Component: (await import('@/screens/admin/Settings')).AdminSettings })},
+                {path:'audit',lazy: async () => ({ Component: (await import('@/screens/admin/Audit')).AdminAudit })},
+                {path:'health',lazy: async () => ({ Component: (await import('@/screens/admin/Health')).AdminHealth })},
+                {path:'services/:module',lazy: async () => ({ Component: (await import('@/screens/admin/ServicesModeration')).AdminServicesModeration })},
               ]},
-              { path: 'sahabat', Component: Sahabat },
-              { path: ':module/new', Component: ServiceForm },
-              { path: ':module/:id/edit', Component: ServiceForm },
-              { path: ':module/:id', Component: ServiceDetail },
-              { path: ':module', Component: ServiceDirectory },
-              { path: '*', Component: NotFound },
+              { path: 'sahabat', lazy: async () => ({ Component: (await import('@/screens/services/Services')).Sahabat }) },
+              { path: ':module/new', lazy: async () => ({ Component: (await import('@/screens/services/Services')).ServiceForm }) },
+              { path: ':module/:id/edit', lazy: async () => ({ Component: (await import('@/screens/services/Services')).ServiceForm }) },
+              { path: ':module/:id', lazy: async () => ({ Component: (await import('@/screens/services/Services')).ServiceDetail }) },
+              { path: ':module', lazy: async () => ({ Component: (await import('@/screens/services/Services')).ServiceDirectory }) },
+              { path: '*', lazy: async () => ({ Component: (await import('@/screens/NotFound')).NotFound }) },
                 ],
               },
             ],

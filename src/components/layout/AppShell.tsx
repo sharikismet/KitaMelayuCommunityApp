@@ -1,4 +1,4 @@
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigation } from 'react-router'
 import { CloudOff } from 'lucide-react'
 import { initialsOf, useApp } from '@/app/AppContext'
 import { Logo, Wordmark } from '@/components/brand/Logo'
@@ -14,6 +14,7 @@ import { useNotifications } from '@/app/Notifications'
 export function AppShell() {
   const { t, session, avatarUrl } = useApp()
   const location = useLocation()
+  const navigation = useNavigation()
   const online = useOnline()
   const { unreadMessages } = useNotifications()
   const badge = (to: string) => (to === '/messages' && unreadMessages > 0 ? (unreadMessages > 99 ? '99+' : String(unreadMessages)) : null)
@@ -85,6 +86,7 @@ export function AppShell() {
             <CloudOff className="size-3.5 text-gold" /> Offline — showing saved content
           </div>
         )}
+        {navigation.state !== 'idle' && <div role="status" className="sticky top-0 z-30 border-b border-gunmetal bg-carbon px-4 py-2 text-center text-xs text-gold">Loading page…</div>}
         <div key={location.pathname} className="animate-page">
           <Outlet />
         </div>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { History } from 'lucide-react'
 import { Sheet } from '@/components/ui/Sheet'
 import { Field, TextArea } from '@/components/ui/Field'
+import { ChoiceCards } from '@/components/ui/ChoiceCards'
 import { Check, Section, Segmented, Select } from '@/components/ui/FormBits'
 import { Button } from '@/components/ui/Button'
 import { fullName, SUBTYPE_LABEL } from '@/lib/genealogy'
@@ -99,15 +100,15 @@ export function PersonForm({ open, onClose, tree, role, person, onSaved }: { ope
           </div>
           <Field label="Maiden or birth surname" value={v.birth_surname ?? ''} onChange={(e) => set('birth_surname', e.target.value)} />
           <Field label="Alternative names and spellings" hint="Separate with commas, e.g. Mohamed, Muhammad" value={alt} onChange={(e) => setAlt(e.target.value)} />
-          <Segmented label="Gender (optional)" value={v.gender ?? ''} onChange={(x) => set('gender', x)} options={[['', 'Not recorded'], ['female', 'Female'], ['male', 'Male'], ['other', 'Other']]} />
+          <ChoiceCards label="Gender (optional)" value={v.gender ?? ''} onChange={(x) => set('gender', x)} options={[['', 'Not recorded'], ['female', 'Female'], ['male', 'Male'], ['other', 'Other']]} />
         </Section>
         <Section title="Life">
-          <Segmented label="Living status" value={status} onChange={(x) => set('living_status', x)} options={[['living', 'Living'], ['deceased', 'Deceased'], ['unknown', 'Unknown']]} />
+          <ChoiceCards label="Living status" value={status} onChange={(x) => set('living_status', x)} options={[['living', 'Living'], ['deceased', 'Deceased'], ['unknown', 'Unknown']]} />
           {status !== 'deceased' && (
             <div className="rounded-2xl border border-gunmetal p-4">
               <Note>People who are living — or whose status is unknown — are protected. Your consent as the tree owner does not replace theirs.</Note>
               <div className="mt-4">
-                <Segmented label="What may be recorded?" value={consent} onChange={(x) => set('living_consent', x)} options={consents} />
+                <ChoiceCards label="What may be recorded?" value={consent} onChange={(x) => set('living_consent', x)} options={consents} />
               </div>
               <Check checked={flags.is_minor} onChange={(x) => setFlags((f) => ({ ...f, is_minor: x }))}>
                 This person is under 18 (children are hidden from viewers unless a guardian authorised it)
@@ -203,8 +204,8 @@ export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelat
     setRelation(initialRelation)
     setMode(connectExisting ? 'existing' : 'new')
     setExisting('')
-    setP({ given_name: '', surname: relation === 'child' || relation === 'sibling' || relation === 'parent' ? anchor?.surname ?? '' : '', gender: '', living_status: 'unknown', birth_year: '' })
-    setSubtype(SUBTYPES[relation][0][0])
+    setP({ given_name: '', surname: initialRelation === 'child' || initialRelation === 'sibling' || initialRelation === 'parent' ? anchor?.surname ?? '' : '', gender: '', living_status: 'unknown', birth_year: '' })
+    setSubtype(SUBTYPES[initialRelation][0][0])
     setStatus('unconfirmed')
     setCoParent('')
     setShared([])
@@ -248,16 +249,16 @@ export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelat
     <Sheet open={open} onClose={onClose} title={`${RELATION_TITLE[relation]} · ${fullName(anchor)}`}>
       <div className="flex flex-col gap-5">
         {connectExisting && (
-          <Segmented label="Relationship" value={relation} onChange={(x) => setRelation(x as Relation)} options={[['parent', 'Parent'], ['child', 'Child'], ['spouse', 'Spouse'], ['sibling', 'Sibling'], ['other', 'Other']]} />
+          <ChoiceCards label="Relationship" value={relation} onChange={(x) => setRelation(x as Relation)} options={[['parent', 'Parent'], ['child', 'Child'], ['spouse', 'Spouse'], ['sibling', 'Sibling'], ['other', 'Other']]} />
         )}
-        <Segmented label="Who?" value={mode} onChange={(x) => setMode(x as 'new' | 'existing')} options={[['new', 'Someone new'], ['existing', 'Already in this tree']]} />
+        <ChoiceCards label="Who?" value={mode} onChange={(x) => setMode(x as 'new' | 'existing')} options={[['new', 'Someone new'], ['existing', 'Already in this tree']]} />
         {mode === 'new' ? (
           <>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Given name" value={p.given_name} onChange={(e) => setP({ ...p, given_name: e.target.value })} />
               <Field label="Surname" value={p.surname} onChange={(e) => setP({ ...p, surname: e.target.value })} />
             </div>
-            <Segmented label="Living status" value={p.living_status} onChange={(x) => setP({ ...p, living_status: x })} options={[['living', 'Living'], ['deceased', 'Deceased'], ['unknown', 'Unknown']]} />
+            <ChoiceCards label="Living status" value={p.living_status} onChange={(x) => setP({ ...p, living_status: x })} options={[['living', 'Living'], ['deceased', 'Deceased'], ['unknown', 'Unknown']]} />
             <div className="grid grid-cols-2 gap-3">
               <Select label="Gender" value={p.gender} onChange={(x) => setP({ ...p, gender: x })} placeholder="Not recorded" options={['female', 'male', 'other']} labels={{ female: 'Female', male: 'Male', other: 'Other' }} />
               <Field label="Birth year (approx.)" inputMode="numeric" value={p.birth_year} onChange={(e) => setP({ ...p, birth_year: e.target.value.replace(/\D/g, '').slice(0, 4) })} />
@@ -275,16 +276,16 @@ export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelat
                 {fullName(x)}
               </Check>
             ))}
-            {shared.length === 0 && <div className="mt-4"><Segmented label="Sibling relationship" value={subtype} onChange={setSubtype} options={SUBTYPES.sibling} /></div>}
+            {shared.length === 0 && <div className="mt-4"><ChoiceCards label="Sibling relationship" value={subtype} onChange={setSubtype} options={SUBTYPES.sibling} /></div>}
             {shared.length > 0 && <p className="mt-3 text-[0.7rem] text-silver">They will be recorded as a child of the chosen parent{shared.length > 1 ? 's' : ''}; the sibling relationship is then derived.</p>}
           </div>
         )}
-        {relation !== 'sibling' && relation !== 'other' && <Segmented label="Type" value={subtype} onChange={setSubtype} options={SUBTYPES[relation]} />}
+        {relation !== 'sibling' && relation !== 'other' && <ChoiceCards label="Type" value={subtype} onChange={setSubtype} options={SUBTYPES[relation]} />}
         {relation === 'child' && spouses.length > 0 && (
           <Select label="Other parent" value={coParent} onChange={setCoParent} placeholder="Not recorded / single parent" options={spouses.map((x) => x.id)} labels={Object.fromEntries(spouses.map((x) => [x.id, fullName(x)]))} />
         )}
         {relation === 'other' && <Field label="Relationship" placeholder="e.g. Guardian, Milk sibling" value={label} onChange={(e) => setLabel(e.target.value)} />}
-        <Segmented label="How sure is the family?" value={status} onChange={(x) => setStatus(x as 'unconfirmed' | 'family_confirmed')} options={[['unconfirmed', 'Unconfirmed'], ['family_confirmed', 'Family-confirmed']]} />
+        <ChoiceCards label="How sure is the family?" value={status} onChange={(x) => setStatus(x as 'unconfirmed' | 'family_confirmed')} options={[['unconfirmed', 'Unconfirmed'], ['family_confirmed', 'Family-confirmed']]} />
         <p className="text-[0.7rem] text-silver">Attach a source later to mark a relationship as document-supported.</p>
         {error && <p role="alert" className="text-sm text-red-300 light:text-red-700">{error}</p>}
         <Button block loading={busy} onClick={submit}>
@@ -377,7 +378,7 @@ export function RelationshipSheet({ open, onClose, rel, role, persons, tree, onC
         ) : (
           <>
             {lockedForEditor && <Note>Confirmed relationships can only be changed by the tree owner. You can dispute it with an explanation; the original is kept.</Note>}
-            {!lockedForEditor && rel.kind !== 'other' && <Segmented label="Type" value={subtype} onChange={setSubtype} options={subtypes} />}
+            {!lockedForEditor && rel.kind !== 'other' && <ChoiceCards label="Type" value={subtype} onChange={setSubtype} options={subtypes} />}
             <Select
               label="Status"
               value={status}

@@ -12,7 +12,8 @@ import { GuestGate } from '@/components/GuestGate'
 import { Page, PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
 import { Field, TextArea } from '@/components/ui/Field'
-import { Check, Section, Segmented, Select } from '@/components/ui/FormBits'
+import { ChoiceCards } from '@/components/ui/ChoiceCards'
+import { Check, Section, Select } from '@/components/ui/FormBits'
 import { EmptyState, ErrorState, Skeleton } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
 
@@ -98,6 +99,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
         setOrgs(allowed)
         if (mode === 'edit' && id) {
           const e = await eventService.get(id)
+          if (!alive) return
           if (!e || !allowed.some((a) => a.id === e.association_id) || !['pending', 'approved'].includes(e.status)) return setState('denied')
           setExisting(e)
           setF(fromEvent(e))
@@ -108,6 +110,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
         }
         setState('ready')
       } catch (e) {
+        if (!alive) return
         setLoadError((e as Error).message)
         setState('error')
       }
@@ -117,7 +120,11 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
     }
   }, [uid, id, mode])
 
-  const set = <K extends keyof F>(k: K) => (v: F[K]) => setF((s) => ({ ...s, [k]: v }))
+  useEffect(()=>()=>{if(coverPreview) URL.revokeObjectURL(coverPreview)},[coverPreview])
+  const set = <K extends keyof F>(k: K) => (v: F[K]) => {
+    if(k==='contact_name'||k==='contact_phone'||k==='contact_email')setContactOk(false)
+    setF(s=>({...s,[k]:v}))
+  }
   const field = (k: keyof F) => ({ value: f[k] as string, onChange: (e: { target: { value: string } }) => set(k)(e.target.value as never), error: errors[k] })
 
   const validate = () => {
@@ -132,9 +139,9 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
     const end = f.end_date && f.end_time ? new Date(toColomboIso(f.end_date, f.end_time)) : null
     if (start && end && end < start) e.end_date = 'The event cannot end before it starts.'
     const deadline = f.deadline_date ? new Date(toColomboIso(f.deadline_date, f.deadline_time || '23:59')) : null
-    if (deadline && start && deadline > (end ?? start)) e.deadline_date = 'Registration must close before the event ends.'
-    if (f.capacity && (!/^\d+$/.test(f.capacity) || Number(f.capacity) < 1)) e.capacity = 'Enter a whole number, or leave blank for unlimited.'
-    if (existing && f.capacity && Number(f.capacity) < existing.confirmed_count) e.capacity = `There are already ${existing.confirmed_count} confirmed registrations.`
+    if (f.registration_mode==='rsvp' && deadline && start && deadline > (end ?? start)) e.deadline_date = 'Registration must close before the event ends.'
+    if (f.registration_mode==='rsvp' && f.capacity && (!/^\d+$/.test(f.capacity) || Number(f.capacity) < 1)) e.capacity = 'Enter a whole number, or leave blank for unlimited.'
+    if (f.registration_mode==='rsvp' && existing && f.capacity && Number(f.capacity) < existing.confirmed_count) e.capacity = `There are already ${existing.confirmed_count} confirmed registrations.`
     if (f.registration_mode === 'external' && !/^https:\/\//i.test(f.external_url.trim())) e.external_url = 'Add a secure (https://) registration link.'
     if (f.maps_url && !/^https:\/\//i.test(f.maps_url.trim())) e.maps_url = 'Use a full https:// Google Maps link.'
     if (f.contact_phone && !/^\+?[0-9 ()-]{7,20}$/.test(f.contact_phone.trim())) e.contact_phone = 'Enter a valid phone number.'
@@ -262,7 +269,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
               </p>
             )}
             <Field label="Event title" maxLength={150} {...field('title')} />
-            <Select label="Category" value={f.category} onChange={set('category')} error={errors.category} options={CATEGORIES.map((c) => c.id)} labels={Object.fromEntries(CATEGORIES.map((c) => [c.id, c.label]))} placeholder="Choose a category" />
+            <ChoiceCards label="Category" value={f.category} onChange={set('category')} error={errors.category} options={CATEGORIES.map(c=>[c.id,c.label])} />
             <TextArea label="Description" value={f.description} onChange={set('description')} rows={5} />
             <div>
               <p className="mb-2 text-[0.72rem] font-medium uppercase tracking-[0.16em] text-silver">Cover photograph</p>
@@ -280,7 +287,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
           </Section>
 
           <Section title="When & where">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Start date" type="date" min={mode === 'new' ? todayColombo() : undefined} {...field('start_date')} />
               <Field label="Start time" type="time" {...field('start_time')} />
               <Field label="End date (optional)" type="date" {...field('end_date')} />
@@ -292,7 +299,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
           </Section>
 
           <Section title="Admission">
-            <Segmented
+            <ChoiceCards
               label="Registration"
               value={f.registration_mode}
               onChange={(v) => set('registration_mode')(v as F['registration_mode'])}
@@ -305,7 +312,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
             {f.registration_mode === 'rsvp' && (
               <>
                 <Field label="Maximum attendance (optional)" inputMode="numeric" placeholder="Unlimited" {...field('capacity')} onChange={(e) => set('capacity')(e.target.value.replace(/\D/g, ''))} hint="When full, members can join a waiting list." />
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <Field label="Registration closes (optional)" type="date" {...field('deadline_date')} />
                   <Field label="At" type="time" {...field('deadline_time')} />
                 </div>
@@ -314,7 +321,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
             {f.registration_mode === 'external' && (
               <Field label="External registration or payment link" type="url" placeholder="https://" {...field('external_url')} hint="Kita Melayu does not process payments; attendees are sent to this page." />
             )}
-            <Segmented
+            <ChoiceCards
               label="Who can see this event"
               value={f.visibility}
               onChange={(v) => set('visibility')(v as F['visibility'])}
