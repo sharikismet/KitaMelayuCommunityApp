@@ -118,6 +118,7 @@ export const router = createHashRouter([
                 {path:'settings',lazy: async () => ({ Component: (await import('@/screens/admin/Settings')).AdminSettings })},
                 {path:'audit',lazy: async () => ({ Component: (await import('@/screens/admin/Audit')).AdminAudit })},
                 {path:'health',lazy: async () => ({ Component: (await import('@/screens/admin/Health')).AdminHealth })},
+                {path:'storage',lazy: async () => ({ Component: (await import('@/screens/admin/Storage')).AdminStorage })},
                 {path:'services/:module',lazy: async () => ({ Component: (await import('@/screens/admin/ServicesModeration')).AdminServicesModeration })},
               ]},
               { path: 'sahabat', lazy: async () => ({ Component: (await import('@/screens/services/Services')).Sahabat }) },

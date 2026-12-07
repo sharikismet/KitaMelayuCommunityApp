@@ -1,5 +1,5 @@
 import { NavLink, Navigate, Outlet } from 'react-router'
-import { Activity, BellRing, Blocks, ClipboardCheck, FileClock, LayoutDashboard, Settings, ShieldCheck, UserCog, Users } from 'lucide-react'
+import { Activity, BellRing, Blocks, ClipboardCheck, FileClock, HardDrive, LayoutDashboard, Settings, ShieldCheck, UserCog, Users } from 'lucide-react'
 import { useApp } from '@/app/AppContext'
 import { Songket } from '@/components/brand/Songket'
 import { cn } from '@/lib/asset'
@@ -16,6 +16,7 @@ const items=[
   ['/admin/settings','Settings',Settings,true],
   ['/admin/audit','Audit history',FileClock,true],
   ['/admin/health','System health',Activity,true],
+  ['/admin/storage','Storage management',HardDrive,true],
 ] as const
 
 export function AdminLayout(){

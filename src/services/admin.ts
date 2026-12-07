@@ -21,7 +21,12 @@ export type AuditRow={id:number;actor_id:string|null;actor:string|null;action:st
 export type Health={database:string;realtime:string;scheduled_jobs:string;native_push:string;server_media_worker:string;matrimony_document_uploads:boolean;cleanup:Record<string,number>;announcements_due:number;restrictions_active:number}
 export type PlatformSetting={key:string;value:string;description:string;updated_at:string}
 
+export type StorageCategory={key:string;max_objects:number|null;objects:number;known_bytes:number;unknown_sizes:number;at_or_above_limit:number;above_limit:number}
+export type StorageOverview={measured_at:string;objects:number;known_bytes:number;unknown_sizes:number;categories:StorageCategory[];pending_cleanup:number;retry_limit_reached:number;retired_paths:number}
+
 export const adminService={
+  storage:()=>call<StorageOverview>('admin_storage_overview'),
+  setStorageQuota:(key:string,max:number,expected:number|null,reason:string)=>call<void>('admin_set_media_quota',{_key:key,_max_objects:max,_expected:expected,_reason:reason,_confirm:'UPDATE'}),
   overview:(from?:string,to?:string)=>call<Overview>('admin_overview',{_from:from??null,_to:to??null}),
   moderation:(from?:string,to?:string)=>call<ModerationQueue[]>('admin_moderation_summary',{_from:from??null,_to:to??null}),
   members:(query='',status='all',role='all',before?:string)=>call<AdminMember[]>('admin_members',{_query:query,_status:status,_role:role,_before:before??null,_limit:30}),
