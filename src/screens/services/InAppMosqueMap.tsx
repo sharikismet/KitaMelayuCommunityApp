@@ -1,106 +1,111 @@
-import { useEffect,useRef,useState } from 'react'
-import { Link } from 'react-router'
-import { Button } from '@/components/ui/Button'
-import { Card } from '@/components/ui/primitives'
-import { useAsync } from '@/hooks/useAsync'
-import { communityServices,type MosquePin } from '@/services/communityServices'
+import {useEffect,useRef,useState} from 'react'
+import {Link} from 'react-router'
+import {Button} from '@/components/ui/Button'
+import {Card} from '@/components/ui/primitives'
+import {useAsync} from '@/hooks/useAsync'
+import {communityServices,type MosquePin} from '@/services/communityServices'
+import {discoverOsmMosques,validPosition,type Position,type OsmMosque} from '@/lib/osmMosques'
 
-type Position={lat:number;lng:number}
-type MapHandle={getCenter:()=>Position|undefined;getZoom:()=>number|undefined;setCenter:(p:Position)=>void;setZoom:(z:number)=>void}
-type Marker={map:MapHandle|null;addEventListener:(name:string,fn:()=>void)=>void;append:(node:HTMLElement)=>void;remove:()=>void}
-type Place={displayName?:string;location?:Position;formattedAddress?:string}
-type SDK={importLibrary:(name:string)=>Promise<unknown>}
-type MarkerConstructor=new(options:Record<string,unknown>)=>Marker
-type PinConstructor=new(options:Record<string,unknown>)=>HTMLElement
-type MapSession={sdk:SDK;map:MapHandle;Marker:MarkerConstructor;Pin:PinConstructor}
-const key=String(import.meta.env.VITE_GOOGLE_MAPS_PUBLIC_KEY??'').trim()
-const mapId=String(import.meta.env.VITE_GOOGLE_MAPS_MAP_ID??'').trim()
-const configured=import.meta.env.VITE_GOOGLE_MAPS_ENABLED==='true'&&!!key&&!!mapId&&import.meta.env.VITE_KITA_ENV==='staging'
-let sdkPromise:Promise<SDK>|undefined
-function loadSDK(){
-  if(!configured)return Promise.reject(new Error('Google Maps is not configured for this staging build.'))
-  if(!sdkPromise)sdkPromise=new Promise<SDK>((resolve,reject)=>{
-    const w=window as unknown as {google?:{maps?:SDK};kitaMosqueMapsReady?:()=>void;gm_authFailure?:()=>void}
-    if(w.google?.maps?.importLibrary){resolve(w.google.maps);return}
-    const script=document.createElement('script')
-    const fail=()=>{delete w.kitaMosqueMapsReady;script.remove();sdkPromise=undefined;reject(new Error('Google Maps could not load. Check the restricted key and billing settings.'))}
+type LeafletMap={setView:(p:[number,number],z:number)=>LeafletMap;getBounds:()=>{getSouth:()=>number;getWest:()=>number;getNorth:()=>number;getEast:()=>number};on:(event:string,cb:(e:{latlng:Position})=>void)=>LeafletMap;remove:()=>void}
+type Layer={addTo:(map:LeafletMap)=>Layer;on:(event:string,cb:()=>void)=>Layer;remove:()=>void;bindTooltip:(node:HTMLElement)=>Layer}
+type Leaflet={map:(el:HTMLElement,options:Record<string,unknown>)=>LeafletMap;tileLayer:(url:string,opts:Record<string,unknown>)=>Layer;marker:(p:[number,number],opts:Record<string,unknown>)=>Layer;divIcon:(opts:Record<string,unknown>)=>unknown}
+let sdk:Promise<Leaflet>|undefined
+// Fixed, integrity-checked Leaflet distribution, loaded only when a map is opened.
+// No Google SDK, billing or secrets. The browser's normal tile cache is retained.
+function loadLeaflet(){
+  if(!sdk)sdk=new Promise<Leaflet>((resolve,reject)=>{
+    const w=window as unknown as {L?:Leaflet}
+    const css=document.createElement('link'),script=document.createElement('script')
+    css.rel='stylesheet';css.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css';css.integrity='sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=';css.crossOrigin='anonymous'
+    script.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';script.integrity='sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=';script.crossOrigin='anonymous';script.async=true
+    let cssReady=false,jsReady=false,done=false
+    const fail=()=>{if(done)return;done=true;clearTimeout(timer);css.remove();script.remove();sdk=undefined;reject(new Error('Map library unavailable. Please retry or use the mosque directory.'))}
+    const finish=()=>{if(done||!cssReady||!jsReady)return;if(!w.L){fail();return}done=true;clearTimeout(timer);resolve(w.L)}
     const timer=window.setTimeout(fail,20000)
-    w.kitaMosqueMapsReady=()=>{clearTimeout(timer);delete w.kitaMosqueMapsReady;if(w.google?.maps?.importLibrary)resolve(w.google.maps);else fail()}
-    script.onerror=()=>{clearTimeout(timer);fail()}
-    script.src='https://maps.googleapis.com/maps/api/js?key='+encodeURIComponent(key)+'&v=weekly&loading=async&callback=kitaMosqueMapsReady'
-    script.async=true
-    document.head.append(script)
+    css.onload=()=>{cssReady=true;finish()};script.onload=()=>{jsReady=true;finish()};css.onerror=fail;script.onerror=fail
+    document.head.append(css,script)
   })
-  return sdkPromise
+  return sdk
 }
-const clear=(arr:Marker[])=>{for(const m of arr){m.map=null;m.remove()}arr.length=0}
-type Selected={title:string;source:string;description?:string;id?:string}
-export function InAppMosqueMap({district}:{district:string}){
-  const pins=useAsync(()=>communityServices.mosquePins(district),[district])
-  const [opened,setOpened]=useState(false),[ready,setReady]=useState(false),[error,setError]=useState(''),[searching,setSearching]=useState(false),[count,setCount]=useState<number|null>(null),[selected,setSelected]=useState<Selected|null>(null)
-  const host=useRef<HTMLDivElement>(null),session=useRef<MapSession|null>(null),community=useRef<Marker[]>([]),google=useRef<Marker[]>([]),busy=useRef(false),lastSearch=useRef(0)
+const tileURL=String(import.meta.env.VITE_OSM_TILE_URL||'https://tile.openstreetmap.org/{z}/{x}/{y}.png')
+const clear=(layers:Layer[])=>{layers.forEach(x=>x.remove());layers.length=0}
+type Session={L:Leaflet;map:LeafletMap}
+type Selection={title:string;source:string;description?:string;id?:string;url?:string}
+function pin(s:Session,p:Position,title:string,kind:'K'|'O'|'P',onClick?:()=>void){
+  const color=kind==='K'?'#C9AA73':kind==='O'?'#3677c5':'#16a34a'
+  const icon=s.L.divIcon({className:'',html:'<span style="display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid white;background:'+color+';color:#111;font-weight:bold;box-shadow:0 2px 5px #0006">'+kind+'</span>',iconSize:[30,30],iconAnchor:[15,15]})
+  const label=document.createElement('span');label.textContent=title
+  const marker=s.L.marker([p.lat,p.lng],{icon,title,alt:title,keyboard:true}).addTo(s.map).bindTooltip(label)
+  if(onClick)marker.on('click',onClick)
+  return marker
+}
+export function InAppMosqueMap({district='',initial,chooseLocation,onPick}:{district?:string;initial?:Position|null;chooseLocation?:boolean;onPick?:(p:Position)=>void}){
+  const pins=useAsync(()=>chooseLocation?Promise.resolve([] as MosquePin[]):communityServices.mosquePins(district),[district,chooseLocation])
+  const [opened,setOpened]=useState(false),[attempt,setAttempt]=useState(0),[ready,setReady]=useState(false),[error,setError]=useState(''),[tileError,setTileError]=useState(false),[searching,setSearching]=useState(false),[osm,setOsm]=useState<OsmMosque[]|null>(null),[selected,setSelected]=useState<Selection|null>(null)
+  const host=useRef<HTMLDivElement>(null),session=useRef<Session|null>(null),community=useRef<Layer[]>([]),external=useRef<Layer[]>([]),picked=useRef<Layer[]>([]),request=useRef<AbortController|null>(null),pickRef=useRef(onPick),initialRef=useRef(initial)
+  pickRef.current=onPick;initialRef.current=initial
   useEffect(()=>{
     if(!opened||!host.current)return
-    let active=true;setReady(false);setError('')
-    const el=host.current
+    const el=host.current;let active=true;setReady(false);setError('');setTileError(false)
     void (async()=>{
       try{
-        const sdk=await loadSDK()
-        const [maps,marker]=await Promise.all([sdk.importLibrary('maps'),sdk.importLibrary('marker')])
-        if(!active)return
-        const {Map}=maps as {Map:new(el:HTMLElement,options:Record<string,unknown>)=>MapHandle}
-        const {AdvancedMarkerElement:Marker,PinElement:Pin}=marker as {AdvancedMarkerElement:MarkerConstructor;PinElement:PinConstructor}
-        const map=new Map(el,{center:{lat:7.8731,lng:80.7718},zoom:7,mapId,streetViewControl:false,mapTypeControl:false,fullscreenControl:false})
-        session.current={sdk,map,Marker,Pin};setReady(true)
+        const L=await loadLeaflet();if(!active)return
+        const p=initialRef.current??{lat:7.8731,lng:80.7718}
+        const map=L.map(el,{scrollWheelZoom:false,worldCopyJump:false,maxZoom:19}).setView([p.lat,p.lng],initialRef.current?16:7)
+        const s={L,map};session.current=s
+        L.tileLayer(tileURL,{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',referrerPolicy:'strict-origin-when-cross-origin'}).addTo(map).on('tileerror',()=>{if(active)setTileError(true)})
+        if(chooseLocation)map.on('click',e=>{const pos=validPosition(e.latlng.lat,e.latlng.lng);if(!pos)return;clear(picked.current);picked.current.push(pin(s,pos,'Selected mosque location','P'));pickRef.current?.(pos)})
+        if(initialRef.current)picked.current.push(pin(s,initialRef.current,'Selected mosque location','P'))
+        setReady(true)
       }catch(e){if(active)setError((e as Error).message)}
     })()
-    return()=>{active=false;clear(community.current);clear(google.current);session.current=null;el.replaceChildren()}
-  },[opened])
+    return()=>{active=false;request.current?.abort();request.current=null;clear(community.current);clear(external.current);clear(picked.current);session.current?.map.remove();session.current=null}
+  },[opened,attempt,chooseLocation])
   useEffect(()=>{
-    const s=session.current;if(!ready||!s)return
-    clear(community.current);setSelected(null)
+    const s=session.current;if(!ready||!s||chooseLocation)return
+    clear(community.current)
     if(pins.loading||pins.error)return
     for(const p of pins.data??[]){
-      const marker=new s.Marker({map:s.map,position:{lat:p.latitude,lng:p.longitude},title:p.title,gmpClickable:true})
-      marker.append(new s.Pin({background:'#C9AA73',borderColor:'#765e34',glyphColor:'#161616',glyphText:'K'}))
-      marker.addEventListener('gmp-click',()=>setSelected({title:p.title,source:'Kita Melayu',description:[p.location,p.district].filter(Boolean).join(', '),id:p.id}))
-      community.current.push(marker)
+      community.current.push(pin(s,{lat:p.latitude,lng:p.longitude},p.title,'K',()=>setSelected({title:p.title,source:'Kita Melayu',description:[p.location,p.district].filter(Boolean).join(', '),id:p.id})))
     }
-    if(district&&pins.data?.length){const p=pins.data[0];s.map.setCenter({lat:p.latitude,lng:p.longitude});s.map.setZoom(11)}
-  },[ready,pins.data,pins.loading,pins.error,district])
+    if(district&&pins.data?.length&&!initialRef.current){const p=pins.data[0];s.map.setView([p.latitude,p.longitude],11)}
+  },[ready,pins.data,pins.loading,pins.error,district,chooseLocation])
+  useEffect(()=>{
+    const s=session.current;if(!ready||!s)return
+    clear(external.current)
+    for(const p of osm??[])external.current.push(pin(s,p.position,p.name,'O',()=>setSelected({title:p.name,source:'OpenStreetMap · not Kita verified',url:p.url})))
+  },[ready,osm])
   const search=async()=>{
-    const s=session.current;if(!s||busy.current||Date.now()-lastSearch.current<3000)return
-    const center=s.map.getCenter();if(!center)return
-    busy.current=true;lastSearch.current=Date.now();setSearching(true);setError('')
+    const s=session.current;if(!s||request.current)return
+    const b=s.map.getBounds(),controller=new AbortController();request.current=controller
+    setSearching(true);setError('');setSelected(null)
+    const timer=window.setTimeout(()=>controller.abort(),22000)
     try{
-      const {Place}=await s.sdk.importLibrary('places') as {Place:{searchNearby:(request:Record<string,unknown>)=>Promise<{places:Place[]}>}}
-      const {places}=await Place.searchNearby({fields:['displayName','location','formattedAddress'],locationRestriction:{center,radius:Math.min(50000,Math.max(1000,50000/2**Math.max(0,(s.map.getZoom()??7)-9)))},includedTypes:['mosque'],maxResultCount:20})
-      if(session.current!==s)return
-      clear(google.current);setSelected(null)
-      for(const p of places){
-        if(!p.location)continue
-        const m=new s.Marker({map:s.map,position:p.location,title:p.displayName??'Mosque',gmpClickable:true})
-        m.append(new s.Pin({background:'#3677c5',borderColor:'#19487e',glyphColor:'#fff',glyphText:'G'}))
-        m.addEventListener('gmp-click',()=>setSelected({title:p.displayName??'Mosque',source:'Google Maps',description:p.formattedAddress}))
-        google.current.push(m)
-      }
-      setCount(google.current.length)
-    }catch(e){if(session.current===s)setError((e as Error).message)}finally{busy.current=false;if(session.current===s)setSearching(false)}
+      const results=await discoverOsmMosques({south:b.getSouth(),west:b.getWest(),north:b.getNorth(),east:b.getEast()},controller.signal)
+      if(session.current===s)setOsm(results)
+    }catch(e){if(session.current===s)setError(controller.signal.aborted?'Public search timed out. Try a smaller area later.':(e as Error).message)}
+    finally{clearTimeout(timer);if(request.current===controller)request.current=null;if(session.current===s)setSearching(false)}
   }
-  const focus=(p:MosquePin)=>{const s=session.current;if(!s)return;s.map.setCenter({lat:p.latitude,lng:p.longitude});s.map.setZoom(16);setSelected({title:p.title,source:'Kita Melayu',id:p.id,description:p.location??''})}
+  const focus=(p:MosquePin)=>{session.current?.map.setView([p.latitude,p.longitude],16);setSelected({title:p.title,source:'Kita Melayu',id:p.id,description:p.location??''})}
   return <Card gold className="mt-5 flex flex-col gap-3 p-4">
-    <h2 className="font-medium">Mosque map</h2>
-    <p className="text-xs text-silver">Community pins are independently submitted and approved. Google results are not verified by Kita Melayu.</p>
-    {!configured?<p role="status" className="text-xs text-silver">In-app Google Maps is not configured. No Google API requests are made. Community directory and optional external maps remain available.</p>:!opened?<Button onClick={()=>setOpened(true)}>Open map inside Kita Melayu</Button>:<>
-      <div ref={host} aria-label="Interactive mosque map" className="h-[420px] w-full rounded-xl bg-graphite sm:h-[520px]"/>
-      <div className="flex flex-wrap items-center gap-3 text-xs"><span className="text-gold">● Kita community pins</span><span className="text-blue-400">● Google Maps results</span></div>
-      <Button size="sm" disabled={!ready||searching} onClick={()=>void search()}>{searching?'Searching…':'Search Google mosques near map centre'}</Button>
-      {count!==null&&<p className="text-xs text-silver">{count} Google results, up to 20 per search. Pan or zoom and search again.</p>}
-      {selected&&<div className="rounded-xl border border-gunmetal p-3"><p className="text-sm font-medium">{selected.title}</p><p className="text-xs text-silver">{selected.source} · {selected.description}</p>{selected.id&&<Link className="text-sm text-gold" to={'/mosques/'+selected.id}>View Kita mosque record</Link>}</div>}
+    <h2 className="font-medium">{chooseLocation?'Mark mosque location':'Mosque map'}</h2>
+    <p className="text-xs text-silver">{chooseLocation?'Zoom in and tap the mosque’s actual location. Do not mark a private home.':'Explore approved community pins and public mosque records from OpenStreetMap. The public search is not exhaustive.'}</p>
+    {!opened?<Button onClick={()=>setOpened(true)}>Open map inside Kita Melayu</Button>:<>
+      <div ref={host} aria-label="Interactive OpenStreetMap mosque map" className="relative z-0 h-[420px] w-full rounded-xl bg-graphite sm:h-[520px]"/>
+      {!ready&&!error&&<p className="text-xs text-silver">Loading map…</p>}
+      {!ready&&error&&<Button size="sm" onClick={()=>setAttempt(n=>n+1)}>Retry map</Button>}
+      {tileError&&<p role="status" className="text-xs text-silver">Some map tiles could not load. Public tile availability is not guaranteed.</p>}
+      {!chooseLocation&&<>
+        <div className="flex flex-wrap items-center gap-3 text-xs"><span className="text-gold">● K — Kita community pins</span><span className="text-blue-400">● O — OpenStreetMap mosques</span></div>
+        <Button size="sm" disabled={!ready||searching} onClick={()=>void search()}>{searching?'Searching…':'Search mosques in this area'}</Button>
+        {osm!==null&&<p className="text-xs text-silver">{osm.length} public results from the last search (up to 300). Zoom in and search again to change area.</p>}
+        {selected&&<div className="rounded-xl border border-gunmetal p-3"><p className="text-sm font-medium">{selected.title}</p><p className="text-xs text-silver">{selected.source} · {selected.description}</p>{selected.id&&<Link className="text-sm text-gold" to={'/mosques/'+selected.id}>View Kita mosque record</Link>}{selected.url&&<a className="text-sm text-gold" href={selected.url} target="_blank" rel="noopener noreferrer">OpenStreetMap source record</a>}</div>}
+      </>}
+      <p className="text-xs text-silver"><a className="underline" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · <a className="underline" href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Report a map issue</a></p>
     </>}
     {error&&<p role="alert" className="text-xs text-red-300">{error}</p>}
-    {pins.error&&<p className="text-xs text-silver">Community pins unavailable. <button className="underline" onClick={pins.reload}>Retry</button></p>}
-    <p className="text-xs text-silver">{pins.loading?'Loading community pins…':(pins.error?'Community pins could not be loaded.':(pins.data?.length??0)+' approved community pins with coordinates (up to 1,000).')}</p>
-    {ready&&!pins.loading&&!pins.error&&<div className="max-h-40 overflow-auto">{pins.data?.map(p=><button key={p.id} className="block min-h-10 w-full text-left text-sm text-gold" onClick={()=>focus(p)}>{p.title}</button>)}</div>}
+    {!chooseLocation&&<>{pins.error&&<p className="text-xs text-silver">Community pins unavailable. <button className="underline" onClick={pins.reload}>Retry</button></p>}
+    <p className="text-xs text-silver">{pins.loading?'Loading community pins…':pins.error?'Community pins could not be loaded.':(pins.data?.length??0)+' approved community pins with coordinates (up to 1,000).'}</p>
+    {ready&&!pins.loading&&!pins.error&&<div className="max-h-40 overflow-auto">{pins.data?.map(p=><button key={p.id} className="block min-h-10 w-full text-left text-sm text-gold" onClick={()=>focus(p)}>{p.title}</button>)}</div>}</>}
   </Card>
 }

@@ -159,3 +159,6 @@ Owner reported staging migrations 0001–0026 applied, admin dashboard/member/he
 
 ## 2026-12-07 — Embedded mosque map foundation
 0027 run 47784853214 passed typechecks, DB regressions and build; one stale custom-answer exclusion frontend test failed (101/102). Updated assertion. 0028 adds approved mosque pins and optional staging-only Google SDK, manual search; no provider configured or enabled, no paid services or live changes. Actual SDK testing pending.
+
+## 2026-12-07 — Owner selects OpenStreetMap
+Replaced optional Google SDK with on-demand integrity-pinned Leaflet, OSM map tiles and explicit bounded Overpass discovery; map and location picker integrated into directory, detail and submission form. Separate gold Kita and blue OSM markers. No Google billing, no new migration beyond 0028, no live access. Added three helper and five DB tests. Actual provider, browser/mobile, capacity and privacy verification pending. See docs/MOSQUE_MAP_QA.md.
