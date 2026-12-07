@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "format": "oxfmt",
-    "test:db": "node supabase/tests/rls.test.mjs && node supabase/tests/janazah.test.mjs && node supabase/tests/events.test.mjs && node supabase/tests/governance.test.mjs && node supabase/tests/matrimony.test.mjs && node supabase/tests/matrimony_approval.test.mjs && node supabase/tests/genealogy.test.mjs && node supabase/tests/genealogy_migration.test.mjs && node supabase/tests/community.test.mjs && node supabase/tests/community_migration.test.mjs && node supabase/tests/admin.test.mjs && node supabase/tests/services.test.mjs && node supabase/tests/security_hardening.test.mjs && node supabase/tests/matrimony_security.test.mjs",
+    "test:db": "node supabase/tests/rls.test.mjs && node supabase/tests/janazah.test.mjs && node supabase/tests/events.test.mjs && node supabase/tests/governance.test.mjs && node supabase/tests/matrimony.test.mjs && node supabase/tests/matrimony_approval.test.mjs && node supabase/tests/genealogy.test.mjs && node supabase/tests/genealogy_migration.test.mjs && node supabase/tests/community.test.mjs && node supabase/tests/community_migration.test.mjs && node supabase/tests/admin.test.mjs && node supabase/tests/services.test.mjs && node supabase/tests/security_hardening.test.mjs && node supabase/tests/matrimony_security.test.mjs && node supabase/tests/media_cleanup.test.mjs",
     "typecheck": "tsc --noEmit -p .",
     "test:ui": "vitest run"
   },

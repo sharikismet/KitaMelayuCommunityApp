@@ -1,0 +1,9 @@
+# Media cleanup worker — QA only
+
+Migration 0019 adds a service-only leased queue processor and a durable Matrimony photo queue. The Edge Function defaults to dry run. It handles explicitly queued files only, not a general orphan sweep, and excludes currently referenced files and selected open-report evidence.
+
+Do not apply to production or enable automated deletion until real Supabase staging testing and a storage backup are completed. Test with synthetic uploads, real Storage API removal, overlapping worker runs, failures and consent changes. Existing references are checked just before deletion, but database checks and object deletion cannot be atomic across the Storage API: path reuse and new references during deletion must be addressed before production enablement. The current worker does not guarantee removal of every orphan, profile avatar, Janazah photograph or event/organisation upload. Keep identity uploads disabled.
+
+For staging, deploy media-cleanup as an Edge Function; keep the gateway JWT check enabled and provide an authorised invocation JWT plus the independent x-cleanup-secret header. Set MEDIA_CLEANUP_SECRET to a random secret, MEDIA_CLEANUP_EXPECTED_URL to the exact staging SUPABASE_URL, leave MEDIA_CLEANUP_ENABLED unset for dry runs. Service-role key remains server-only. Only after review and staging validation set MEDIA_CLEANUP_ENABLED=true. Configure scheduling separately in staging; no schedule is created by this migration. Worker claims at most 25 objects each invocation with ten-minute leases and exponential retry up to 20 attempts. Retry-limit entries need operator review. Logs and HTTP responses should contain counts, not paths or private data.
+
+The PGlite test simulates storage metadata absence and does not establish that real Storage bytes were deleted. The worker must use the Storage API, never DELETE storage.objects in production.
