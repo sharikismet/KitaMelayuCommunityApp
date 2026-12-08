@@ -58,7 +58,7 @@ export function JanazahFeed() {
       <Page className="pt-8 lg:pt-12">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <Eyebrow>Kita Janazah</Eyebrow>
+            <Eyebrow>Janazah</Eyebrow>
             <h1 className="mt-2 text-[1.85rem] font-semibold">Janazah announcements</h1>
           </div>
         </div>

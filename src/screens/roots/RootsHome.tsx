@@ -41,7 +41,7 @@ function Dashboard() {
     { to: '/roots/places', title: 'Ancestral locations', body: 'Villages, districts and migrations your family recorded.', icon: <MapPin className="size-4" /> },
     { to: '/roots/gedcom', title: 'Import & export', body: 'GEDCOM files from other genealogy software.', icon: <Download className="size-4" /> },
     { to: '/roots/privacy', title: 'Privacy & sharing', body: 'Discovery, comparisons, your account links and requests.', icon: <Shield className="size-4" /> },
-    ...(isStaff(session?.kind === 'user' ? session.user.roles : []) ? [{ to: '/roots/moderation', title: 'Kita Roots moderation', body: 'Reports about genealogy records.', icon: <ShieldCheck className="size-4" /> }] : []),
+    ...(isStaff(session?.kind === 'user' ? session.user.roles : []) ? [{ to: '/roots/moderation', title: 'Family Roots moderation', body: 'Reports about genealogy records.', icon: <ShieldCheck className="size-4" /> }] : []),
   ]
   return (
     <div className="pt-safe">
@@ -49,7 +49,7 @@ function Dashboard() {
         <Card gold className="px-6 py-8">
           <Songket opacity={0.06} />
           <div className="relative">
-            <Eyebrow>Kita Roots</Eyebrow>
+            <Eyebrow>Family Roots</Eyebrow>
             <h1 className="mt-2 font-brand text-[1.9rem] leading-tight tracking-wide">Our family, our heritage</h1>
             <p className="mt-2 max-w-md text-sm leading-relaxed text-silver">Build private family trees and, with consent, connect them so Sri Lankan Malay families worldwide can rediscover shared ancestors.</p>
             <div className="mt-6 flex flex-wrap gap-3">
@@ -107,7 +107,7 @@ function Dashboard() {
             )}
 
             <section className="mt-8">
-              <h2 className="mb-3 px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">Explore Kita Roots</h2>
+              <h2 className="mb-3 px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">Explore Family Roots</h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 {tools.map((t) => (
                   <Link key={t.to + t.title} to={t.to} className="group">

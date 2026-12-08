@@ -1,0 +1,29 @@
+export const EMPLOYMENT_OPTIONS=['Student','Employed','Self-employed','Business owner','Seeking employment','Homemaker','Retired','Other','Prefer not to say'] as const
+export type RegistrationDetails={phone:string;dateOfBirth:string;employment:string;occupation:string}
+export function ageFromBirthDate(value:string,today=new Date()):number|null{
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return null
+  const [y,m,d]=value.split('-').map(Number)
+  const birth=new Date(Date.UTC(y,m-1,d))
+  if(birth.getUTCFullYear()!==y||birth.getUTCMonth()!==m-1||birth.getUTCDate()!==d)return null
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Colombo',year:'numeric',month:'numeric',day:'numeric'}).formatToParts(today)
+  const part=(key:string)=>Number(parts.find(p=>p.type===key)?.value)
+  const age=part('year')-y-Number(part('month')<m||(part('month')===m&&part('day')<d))
+  return age>=0&&age<=120?age:null
+}
+export function registrationErrors(f:RegistrationDetails,today=new Date()):Record<string,string>{
+  const errors:Record<string,string>={}
+  const phone=f.phone.trim().replace(/[\s()-]/g,'')
+  if(!/^\+?[0-9]{7,15}$/.test(phone))errors.phone='Enter a valid mobile number, including your country code if applicable.'
+  const age=ageFromBirthDate(f.dateOfBirth,today)
+  if(age===null||age<18)errors.dateOfBirth='Enter a valid date of birth. Members must be 18 or older.'
+  if(!EMPLOYMENT_OPTIONS.some(o=>o===f.employment))errors.employment='Choose your current status.'
+  if(f.occupation.trim().length>100)errors.occupation='Use up to 100 characters.'
+  if(['Employed','Self-employed','Business owner','Other'].includes(f.employment)&&!f.occupation.trim())errors.occupation='Enter your occupation.'
+  return errors
+}
+/** Self-declared onboarding data, never an authorization or identity claim. */
+export function registrationMetadata(f:RegistrationDetails){
+  if(Object.keys(registrationErrors(f)).length)throw new Error('Check your registration details.')
+  return {registration_details:{phone:f.phone.trim().replace(/[\s()-]/g,''),date_of_birth:f.dateOfBirth,employment:f.employment,occupation:f.occupation.trim()||f.employment}}
+}
+export const validEmailCode=(code:string)=>/^(?:\d{6}|\d{8})$/.test(code)

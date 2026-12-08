@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { KeyRound, Lock, Mail, MailCheck, UserRound } from 'lucide-react'
+import { ageFromBirthDate, EMPLOYMENT_OPTIONS, registrationErrors, validEmailCode } from '@/lib/registration'
+import { Select } from '@/components/ui/FormBits'
 import { useApp } from '@/app/AppContext'
 import { authService, EmailNotConfirmedError } from '@/services/auth'
 import { Button } from '@/components/ui/Button'
@@ -110,24 +112,40 @@ export function Login() {
 export function Register() {
   const { refreshSession } = useApp()
   const nav = useNavigate()
-  const [form, setForm] = useState({ name: '', email: '', password: '', adult: false, terms: false })
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', phone: '', dateOfBirth: '', employment: '', occupation: '', adult: false, terms: false })
+  const [step,setStep]=useState(0)
+  const age=ageFromBirthDate(form.dateOfBirth)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(false)
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const next: Record<string, string> = {}
-    if (form.name.trim().length < 2) next.name = 'Please enter your full name.'
+    if (form.name.trim().length < 2 || form.name.trim().length > 120) next.name = 'Please enter your full name.'
     if (!emailOk(form.email)) next.email = 'Enter a valid email address.'
     if (!strongEnough(form.password)) next.password = 'Use at least 8 characters, including a letter and a number.'
+    if (form.confirm!==form.password) next.confirm='Passwords do not match.'
+    Object.assign(next,registrationErrors(form))
     if (!form.adult) next.adult = 'You must be 18 or older to join.'
     if (!form.terms) next.terms = 'Please accept the community guidelines.'
+    const keys=step===0?['name','email','phone','password','confirm']:step===1?['dateOfBirth','adult']:['employment','occupation','terms']
+    if(step<2){
+      const errors=Object.fromEntries(Object.entries(next).filter(([k])=>keys.includes(k)))
+      setErrors(errors)
+      if(!Object.keys(errors).length){setStep(n=>n+1);window.scrollTo(0,0)}
+      return
+    }
     setErrors(next)
-    if (Object.keys(next).length) return
+    if(Object.keys(next).length){
+      if(['name','email','phone','password','confirm'].some(k=>next[k]))setStep(0)
+      else if(next.dateOfBirth||next.adult)setStep(1)
+      window.scrollTo(0,0)
+      return
+    }
     setLoading(true)
     try {
       const email = form.email.trim()
-      const signedIn = await authService.signUp(form.name.trim(), email, form.password)
+      const signedIn = await authService.signUp(form.name.trim(), email, form.password, {phone:form.phone,dateOfBirth:form.dateOfBirth,employment:form.employment,occupation:form.occupation})
       if (signedIn) {
         await refreshSession()
         nav('/', { replace: true })
@@ -167,16 +185,30 @@ export function Register() {
     >
       <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
         <FormError message={errors.form} />
-        <Field label="Full name" autoComplete="name" icon={<UserRound className="size-4" />} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} />
+        <p className="text-sm font-medium text-gold">Step {step+1} of 3 · {['Account','Personal details','Education & work'][step]}</p>
+        <div className="grid grid-cols-3 gap-2" aria-label="Registration progress">{[0,1,2].map(i=><span key={i} className={`h-1.5 rounded-full ${i<=step?'bg-gold':'bg-gunmetal'}`}/>)}</div>
+        {step===0&&<>
+        <Field label="Full name" maxLength={120} autoComplete="name" icon={<UserRound className="size-4" />} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} />
         <Field label="Email address" type="email" autoComplete="email" icon={<Mail className="size-4" />} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} />
+        <Field label="Mobile number (private)" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder="+94 7X XXX XXXX" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} error={errors.phone}/>
         <Field label="Password" type="password" autoComplete="new-password" icon={<Lock className="size-4" />} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} error={errors.password} hint="At least 8 characters, with a letter and a number." />
-        <div className="flex flex-col gap-3 pt-1">
-          {check('adult', 'I confirm I am 18 years of age or older.')}
+        <Field label="Confirm password" type="password" autoComplete="new-password" value={form.confirm} onChange={e=>setForm({...form,confirm:e.target.value})} error={errors.confirm}/>
+        </>}
+        {step===1&&<>
+          <Field label="Date of birth (private)" type="date" autoComplete="bday" value={form.dateOfBirth} onChange={e=>setForm({...form,dateOfBirth:e.target.value})} error={errors.dateOfBirth} hint={age===null?'Used to calculate your age.':`Age: ${age}`}/>
+          {check('adult','I confirm I am 18 years of age or older.')}
+          <p className="text-xs text-silver">Your phone number and birth date are not displayed on your public community profile. Registration is not identity verification.</p>
+        </>}
+        {step===2&&<>
+          <Select label="Current status" value={form.employment} onChange={v=>setForm({...form,employment:v,occupation:''})} options={[...EMPLOYMENT_OPTIONS]} placeholder="Choose your status" error={errors.employment}/>
+          <Field label={form.employment==='Student'?'Course or field of study (optional)':'Occupation'} value={form.occupation} maxLength={100} onChange={e=>setForm({...form,occupation:e.target.value})} error={errors.occupation}/>
+          <p className="text-xs text-silver">These are private, self-declared account details. They are not automatically added to Matrimony.</p>
           {check('terms', 'I agree to the community guidelines and privacy policy.')}
+        </>}
+        <div className="flex gap-3">
+          {step>0&&<Button type="button" variant="outline" disabled={loading} onClick={()=>{setStep(n=>n-1);window.scrollTo(0,0)}}>Back</Button>}
+          <Button type="submit" size="lg" className="flex-1" loading={loading}>{step<2?'Continue':'Create account'}</Button>
         </div>
-        <Button type="submit" size="lg" block loading={loading} className="mt-2">
-          Create account
-        </Button>
       </form>
     </AuthLayout>
   )
@@ -235,7 +267,7 @@ export function VerifyEmail() {
     <AuthLayout
       back="/auth/login"
       title="Verify your email"
-      subtitle={knownEmail ? `We sent a confirmation email to ${email}. Open the link, or enter the 6-digit code if your email includes one.` : 'Enter your email and the 6-digit code we sent you, or open the link in the email.'}
+      subtitle={knownEmail ? `We sent a confirmation email to ${email}. Open the link, or enter the 6- or 8-digit code if your email includes one.` : 'Enter your email and the 6- or 8-digit code we sent you, or open the link in the email.'}
     >
       <div className="mb-8 grid size-14 place-items-center rounded-full border hairline-gold text-gold">
         <MailCheck className="size-5" strokeWidth={1.5} />
@@ -247,13 +279,13 @@ export function VerifyEmail() {
           label="Verification code"
           inputMode="numeric"
           autoComplete="one-time-code"
-          maxLength={6}
+          maxLength={8}
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
           error={error}
           className="[&_input]:tracking-[0.5em] [&_input]:font-display"
         />
-        <Button type="submit" size="lg" block loading={loading} disabled={code.length !== 6}>
+        <Button type="submit" size="lg" block loading={loading} disabled={!validEmailCode(code)}>
           Verify
         </Button>
         <button type="button" onClick={resend} disabled={resending || cooldown > 0} className="text-sm text-gold disabled:text-silver">

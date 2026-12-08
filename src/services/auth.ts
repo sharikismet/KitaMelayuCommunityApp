@@ -2,6 +2,7 @@
  * Authentication service — Supabase Auth.
  * Screens use this module only; authorization is enforced server-side by RLS.
  */
+import { registrationMetadata, validEmailCode, type RegistrationDetails } from '@/lib/registration'
 import type { User } from '@supabase/supabase-js'
 import { appUrl, friendlyError, supabase } from '@/lib/supabase'
 
@@ -69,11 +70,11 @@ export const authService = {
   },
 
   /** Returns true when a session was created immediately (confirmation disabled). */
-  async signUp(name: string, email: string, password: string): Promise<boolean> {
+  async signUp(name: string, email: string, password: string, details?: RegistrationDetails): Promise<boolean> {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { full_name: name }, emailRedirectTo: appUrl() },
+      options: { data: { full_name: name, ...(details ? registrationMetadata(details) : {}) }, emailRedirectTo: appUrl() },
     })
     if (error) throw friendlyError(error)
     // Supabase returns a user with no identities when the email is already registered.
@@ -83,7 +84,7 @@ export const authService = {
   },
 
   async verifyEmail(email: string, token: string) {
-    if (!/^\d{6}$/.test(token)) throw new Error('Enter the 6-digit code from your email.')
+    if (!validEmailCode(token)) throw new Error('Enter the 6- or 8-digit code from your email.')
     const { error } = await supabase.auth.verifyOtp({ email, token, type: 'email' })
     if (error) throw friendlyError(error)
   },
