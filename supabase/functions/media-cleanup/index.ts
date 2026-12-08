@@ -30,7 +30,9 @@ Deno.serve(async (req) => {
     if (ready.error || ready.data !== true) { deferred++; continue }
     // Storage API removes actual object bytes. No direct storage metadata deletion.
     try {
-      await db.storage.from(item.bucket).remove([item.path])
+      const removed = await db.storage.from(item.bucket).remove([item.path])
+      // A Storage API error is not deletion evidence. Leave the lease for retry.
+      if (removed.error) { deferred++; continue }
       // Finish independently verifies metadata absence and records retry backoff.
       const result = await db.rpc('media_cleanup_finish', args)
       if (!result.error && result.data === true) confirmed++
