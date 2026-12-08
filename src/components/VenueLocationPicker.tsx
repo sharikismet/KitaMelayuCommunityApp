@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
+import {nativePlugins} from '@/lib/nativeDevice'
 import {Button} from '@/components/ui/Button'
 import {InAppMosqueMap} from '@/screens/services/InAppMosqueMap'
 import {validPosition,type Position,type VenueDetails} from '@/lib/osmMosques'
@@ -11,19 +12,24 @@ export function VenueLocationPicker({value,onChange,label,selectMosque=false}:{v
   useEffect(()=>()=>{generation.current++},[])
   const choose=(p:Position,d?:VenueDetails)=>{generation.current++;setBusy(false);setCandidate(p);setDetails(d);setAccuracy(null);setError('')}
   const locate=()=>{
-    if(!navigator.geolocation){setError('Location is not available on this device. Choose a pin manually.');return}
+    const native=nativePlugins()?.Geolocation
+    if(!native&&!navigator.geolocation){setError('Location is not available on this device. Choose a pin manually.');return}
     const request=++generation.current
     setBusy(true);setError('')
-    navigator.geolocation.getCurrentPosition(p=>{
+    const success=(p:{coords:{latitude:number;longitude:number;accuracy:number}})=>{
       if(request!==generation.current)return
       setBusy(false)
       const next=validPosition(p.coords.latitude,p.coords.longitude)
       if(!next){setError('The device returned an invalid location. Choose a pin manually.');return}
       setCandidate(next);setDetails(undefined);setAccuracy(Number.isFinite(p.coords.accuracy)?Math.round(p.coords.accuracy):null);setVersion(n=>n+1)
-    },e=>{
+    }
+    const failure=(e:{code?:number|string})=>{
       if(request!==generation.current)return
-      setBusy(false);setError(e.code===1?'Location permission was denied. Choose a pin manually.':'Unable to obtain your location. Try again or choose a pin manually.')
-    },{enableHighAccuracy:true,maximumAge:0,timeout:20000})
+      setBusy(false);setError((e.code===1||e.code==='OS-PLUG-GLOC-0003')?'Location permission was denied. Choose a pin manually.':'Unable to obtain your location. Try again or choose a pin manually.')
+    }
+    const options={enableHighAccuracy:true,maximumAge:0,timeout:20000}
+    if(native)void native.getCurrentPosition(options).then(success).catch(failure)
+    else navigator.geolocation.getCurrentPosition(success,failure,options)
   }
   const confirm=()=>{
     if(!candidate)return

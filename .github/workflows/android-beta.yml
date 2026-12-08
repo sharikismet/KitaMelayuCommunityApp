@@ -5,6 +5,9 @@ on:
     branches: [production-qa]
     paths:
       - '.github/workflows/android-beta.yml'
+      - 'scripts/prepare-android-beta.mjs'
+      - 'config/android/**'
+      - 'src/**'
 permissions:
   contents: read
 jobs:
