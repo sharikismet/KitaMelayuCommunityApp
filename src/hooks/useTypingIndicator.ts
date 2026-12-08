@@ -5,7 +5,7 @@ import {supabase} from '@/lib/supabase'
  */
 export function useTypingIndicator(id:string,uid:string|undefined,enabled:boolean){
  const [otherTyping,setOtherTyping]=useState(false)
- const last=useRef(0),stopTimer=useRef<ReturnType<typeof setTimeout>>(),sent=useRef(false)
+ const last=useRef(0),stopTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined),sent=useRef(false)
  const pending=useRef(Promise.resolve()),allowed=useRef(enabled)
  allowed.current=enabled
  const signal=useCallback((active:boolean)=>{

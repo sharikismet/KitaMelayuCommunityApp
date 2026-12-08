@@ -72,20 +72,6 @@ r = await db.query(`select count(*)::int n from notifications where user_id='${M
 check('submitter notified of approval', r.rows[0].n === 1, r.rows)
 r = await as(D, `select review_janazah('${J}','approve')`); check('cannot review twice', isErr(r), r)
 
-// ---- default alerts and registration location (new signup flow)
-const NEW='55555555-5555-5555-5555-555555555555'
-await db.exec(`insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values('${NEW}','new@x.test',now(),'{"full_name":"New Member","registration_details":{"city":"Wattala","district":"Gampaha"}}')`)
-r=await db.query(`select p.district,exists(select 1 from janazah_alerts where user_id=p.id and district='ALL') enabled from profiles p where p.id='${NEW}'`)
-check('new signup saves district and defaults to all Janazah alerts',r.rows[0].district==='Gampaha'&&r.rows[0].enabled,r.rows)
-r=await insertAs(M)
-const J2=r[0].id
-r=await db.query(`select count(*)::int n from notifications where announcement_id='${J2}' and user_id='${NEW}'`)
-check('new member not notified before approval',r.rows[0].n===0,r.rows)
-r=await as(D,`select review_janazah('${J2}','approve')`)
-r=await db.query(`select count(*)::int n from notifications where announcement_id='${J2}' and user_id='${NEW}' and kind='janazah_published'`)
-check('new member receives approved Janazah without manual subscription',r.rows[0].n===1,r.rows)
-r=await as(NEW,`delete from janazah_alerts where user_id='${NEW}' and district='ALL'`)
-check('member can disable default alert',!isErr(r),r)
 // ---- public visibility after approval
 r = await as(null, `select deceased_name, photo_path from janazah_announcements where id='${J}'`); check('guest sees approved', r.length === 1, r)
 r = await as(null, `select * from janazah_contacts`); check('guest still cannot read contacts', isErr(r), r)
@@ -192,4 +178,19 @@ r=await as(M,`select request_janazah_correction('${pinNotice}','{"mosque_latitud
 check('incomplete venue correction rejected',isErr(r),r)
 r=await as(D,`select request_janazah_correction('${pinNotice}','{"mosque_latitude":null,"mosque_longitude":null}','Remove public pin')`)
 check('reviewer can clear venue coordinate pair',!isErr(r),r)
+// ---- default alerts and registration location (new signup flow)
+const NEW='55555555-5555-5555-5555-555555555555'
+await db.exec(`insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values('${NEW}','new@x.test',now(),'{"full_name":"New Member","registration_details":{"city":"Wattala","district":"Gampaha"}}')`)
+r=await db.query(`select p.district,exists(select 1 from janazah_alerts where user_id=p.id and district='ALL') enabled from profiles p where p.id='${NEW}'`)
+check('new signup saves district and defaults to all Janazah alerts',r.rows[0].district==='Gampaha'&&r.rows[0].enabled,r.rows)
+r=await insertAs(M)
+const JNEW=r[0].id
+r=await db.query(`select count(*)::int n from notifications where announcement_id='${JNEW}' and user_id='${NEW}'`)
+check('new member not notified before approval',r.rows[0].n===0,r.rows)
+r=await as(D,`select review_janazah('${JNEW}','approve')`)
+r=await db.query(`select count(*)::int n from notifications where announcement_id='${JNEW}' and user_id='${NEW}' and kind='janazah_published'`)
+check('new member receives approved Janazah without manual subscription',r.rows[0].n===1,r.rows)
+r=await as(NEW,`delete from janazah_alerts where user_id='${NEW}' and district='ALL'`)
+check('member can disable default alert',!isErr(r),r)
+
 finish()
