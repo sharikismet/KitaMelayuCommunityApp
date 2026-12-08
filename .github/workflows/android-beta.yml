@@ -49,6 +49,16 @@ jobs:
           KITA_STAGING_FIREBASE_CONFIG_B64: ${{ vars.KITA_STAGING_FIREBASE_CONFIG_B64 }}
           KITA_STAGING_FIREBASE_PROJECT_ID: ${{ vars.KITA_STAGING_FIREBASE_PROJECT_ID }}
         run: node scripts/prepare-android-beta.mjs --staging
+      - name: Verify optional Firebase native configuration
+        env:
+          FIREBASE_PROJECT: ${{ vars.KITA_STAGING_FIREBASE_PROJECT_ID }}
+        run: |
+          if [ -n "$FIREBASE_PROJECT" ]; then
+            test -s .tmp-android-beta/android/app/google-services.json
+            node -e "const fs=require('fs'); const c=JSON.parse(fs.readFileSync('.tmp-android-beta/android/app/google-services.json')); if(c.project_info.project_id!==process.env.FIREBASE_PROJECT || c.client[0].client_info.android_client_info.package_name!=='lk.kitamelayu.app.test') process.exit(1); console.log('Firebase beta client verified')"
+          else
+            echo 'Firebase client not configured'
+          fi
       - name: Compile debug APK
         working-directory: .tmp-android-beta/android
         run: |

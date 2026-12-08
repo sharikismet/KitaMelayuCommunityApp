@@ -14,3 +14,6 @@ Client plugin v8.1.3 is optional in the beta generator, only when the validated 
 https://capacitorjs.com/docs/v8/apis/push-notifications
 https://firebase.google.com/docs/cloud-messaging/android/get-started
 https://firebase.google.com/docs/cloud-messaging/send/v1-api
+
+## Registration database foundation (0039)
+Private token table with no direct API grants (including service role), RPC accepts only matching authenticated user with live Auth session, confirmed email and active account. Eight devices per account; 30-day registration expiry, explicit re-opt-in, token rotation only within same session, no cross-account overwrite. Session deletion and user deletion cascade. A locally failed logout may leave the server session intact; do not enable sending until native token invalidation, explicit revocation and sender-side session/activity checks are implemented. Session existence does not prove every configured Auth timeout remains valid. Test hosted migration separately; no sender or token collection is activated by this migration. Supabase session reference: https://supabase.com/docs/guides/auth/sessions.
