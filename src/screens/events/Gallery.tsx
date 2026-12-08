@@ -1,3 +1,4 @@
+import { CapturePhotoButton } from '@/components/ui/CapturePhotoButton'
 import { useRef, useState } from 'react'
 import { ImagePlus, Trash2 } from 'lucide-react'
 import { useApp } from '@/app/AppContext'
@@ -23,8 +24,8 @@ export function Gallery({ kind, ownerId, canEdit, title = 'Gallery' }: { kind: '
 
   if (!canEdit && !data?.length) return null
 
-  const upload = async (files: FileList | null) => {
-    if (!files?.length || !session?.user) return
+  const upload = async (files: FileList | File[] | null) => {
+    if (!files?.length || !session?.user || uploading || !canEdit) return
     setUploading(true)
     try {
       for (const f of Array.from(files).slice(0, 10)) {
@@ -52,14 +53,15 @@ export function Gallery({ kind, ownerId, canEdit, title = 'Gallery' }: { kind: '
 
   return (
     <section>
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">{title}</h2>
         {canEdit && (
           <>
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" multiple className="hidden" onChange={(e) => { void upload(e.target.files); e.target.value = '' }} />
             <Button size="sm" variant="ghost" loading={uploading} icon={<ImagePlus className="size-3.5" />} onClick={() => fileRef.current?.click()}>
-              Add photos
+              Gallery
             </Button>
+            <CapturePhotoButton disabled={uploading} onPhoto={f=>upload([f])}/>
           </>
         )}
       </div>

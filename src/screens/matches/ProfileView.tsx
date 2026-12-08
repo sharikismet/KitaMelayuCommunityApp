@@ -31,9 +31,9 @@ export function PreviewCard({ p, photos }: { p: ProfileSummary & { answers?: Ans
           <TrustBadges p={p} className="mt-2" />
         </div>
       </div>
-      <div className="flex flex-col gap-6 p-6">
+      <div className="flex flex-col gap-4 p-4 sm:gap-6 sm:p-6">
         {photos && photos.length > 0 ? (
-          <div className="no-scrollbar -mx-6 flex snap-x gap-3 overflow-x-auto px-6">
+          <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 sm:-mx-6 sm:px-6">
             {photos.map((path) => (
               <div key={path} className="aspect-[4/5] w-44 shrink-0 snap-start overflow-hidden rounded-2xl border border-gunmetal bg-graphite">
                 {urls[path] ? <img src={urls[path]} alt={`${p.first_name}’s shared photograph`} className="size-full object-cover" referrerPolicy="no-referrer" /> : <Skeleton className="size-full rounded-none" />}
@@ -45,7 +45,7 @@ export function PreviewCard({ p, photos }: { p: ProfileSummary & { answers?: Ans
             <EyeOff className="size-3.5 text-gold" /> {p.photo_count ? `${p.photo_count} private photograph${p.photo_count > 1 ? 's' : ''} — shared only after mutual acceptance and with permission` : 'No photographs'}
           </p>
         )}
-        <Facts p={p} />
+        <details className="rounded-2xl border border-gunmetal p-3"><summary className="cursor-pointer py-2 text-sm font-medium text-gold">Personal details</summary><div className="pt-3"><Facts p={p}/></div></details>
         {p.about && (
           <section>
             <h3 className="mb-2 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-gold">About me</h3>
@@ -53,12 +53,9 @@ export function PreviewCard({ p, photos }: { p: ProfileSummary & { answers?: Ans
           </section>
         )}
         {p.intentions && (
-          <section>
-            <h3 className="mb-2 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-gold">Marriage intentions</h3>
-            <p className="whitespace-pre-line text-[0.92rem] leading-relaxed text-pearl/90">{p.intentions}</p>
-          </section>
+          <details className="rounded-2xl border border-gunmetal p-3"><summary className="cursor-pointer py-2 text-sm font-medium text-gold">Marriage intentions</summary><p className="whitespace-pre-line pt-2 text-sm leading-relaxed text-pearl/90">{p.intentions}</p></details>
         )}
-        {p.answers && Object.keys(p.answers).length > 0 && <SharedAnswers answers={p.answers} />}
+        {p.answers && Object.keys(p.answers).length > 0 && <details className="rounded-2xl border border-gunmetal p-3"><summary className="cursor-pointer py-2 text-sm font-medium text-gold">Shared questionnaire answers</summary><div className="space-y-5 pt-3"><SharedAnswers answers={p.answers}/></div></details>}
         {p.family_involved && <p className="text-xs text-silver">A family representative supports this search.</p>}
       </div>
     </Card>
@@ -95,7 +92,7 @@ function SharedAnswers({ answers }: { answers: Answers }) {
 
 export function ProfileView() {
   return (
-    <GuestGate title="Kita Matrimony" body="Matrimonial profiles are visible only to eligible members who have opted in.">
+    <GuestGate title="Matrimony" body="Matrimonial profiles are visible only to eligible members who have opted in.">
       <Inner />
     </GuestGate>
   )
@@ -254,7 +251,7 @@ function Inner() {
             title={`Block ${card.first_name}`}
             tone="danger"
             confirm="Block"
-            body="You will no longer see each other in Kita Matrimony. Any introduction ends immediately, pending interests are cancelled and photograph access is revoked. You can unblock later from Safety & reporting."
+            body="You will no longer see each other in Matrimony. Any introduction ends immediately, pending interests are cancelled and photograph access is revoked. You can unblock later from Safety & reporting."
             onConfirm={async () => {
               await matrimonyService.block(pid)
               toast(`${card.first_name} has been blocked`)
@@ -270,7 +267,7 @@ function Inner() {
 
 export function SelfPreview() {
   return (
-    <GuestGate title="Kita Matrimony" body="Sign in to preview your matrimonial profile.">
+    <GuestGate title="Matrimony" body="Sign in to preview your matrimonial profile.">
       <SelfInner />
     </GuestGate>
   )

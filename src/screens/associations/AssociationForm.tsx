@@ -1,3 +1,4 @@
+import { CapturePhotoButton } from '@/components/ui/CapturePhotoButton'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Camera } from 'lucide-react'
@@ -175,6 +176,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
               </button>
               <p className="text-xs text-silver">Tap to add a logo and cover photograph.</p>
             </div>
+            <div className="flex flex-wrap gap-2 mt-3"><CapturePhotoButton label="Photograph logo" onPhoto={x=>{setLogo(x);setPreview(p=>({...p,logo:URL.createObjectURL(x)}))}}/><CapturePhotoButton label="Take cover photo" onPhoto={x=>{setCover(x);setPreview(p=>({...p,cover:URL.createObjectURL(x)}))}}/></div>
             <input ref={logoRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { const x = e.target.files?.[0]; if (x) { setLogo(x); setPreview((p) => ({ ...p, logo: URL.createObjectURL(x) })) } }} />
             <input ref={coverRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { const x = e.target.files?.[0]; if (x) { setCover(x); setPreview((p) => ({ ...p, cover: URL.createObjectURL(x) })) } }} />
           </div>

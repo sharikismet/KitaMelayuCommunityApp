@@ -1,3 +1,4 @@
+import { CapturePhotoButton } from '@/components/ui/CapturePhotoButton'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Bookmark, Flag, Heart, ImagePlus, MessageCircle, MoreHorizontal, Send, Share2, Users } from 'lucide-react'
@@ -38,8 +39,10 @@ export function Composer({group,onDone,manager=false}:{group?:string;onDone:()=>
     {!group&&<div className="mt-4"><Segmented label="Audience" value={audience} onChange={setAudience} options={[[ 'members','Members'],['connections','Connections']]}/></div>}
     <div className="mt-4 flex flex-wrap items-center gap-2">
       <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-pill border border-gunmetal px-4 text-xs text-silver hover:text-gold">
-        <ImagePlus className="size-4"/>{file?file.name:'Add photo'}<input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e=>setFile(e.target.files?.[0]??null)}/>
+        <ImagePlus className="size-4"/>{file?file.name:'Gallery'}<input type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e=>setFile(e.target.files?.[0]??null)}/>
       </label>
+      <CapturePhotoButton disabled={busy} onPhoto={setFile}/>
+      {file&&<Button type="button" size="sm" variant="ghost" disabled={busy} onClick={()=>setFile(null)}>Remove photo</Button>}
       {manager&&<button onClick={()=>setAnnouncement(v=>!v)} className={cn('h-9 rounded-pill border px-4 text-xs',announcement?'border-gold text-gold':'border-gunmetal text-silver')}>Announcement</button>}
       <Button className="ml-auto" size="sm" loading={busy} disabled={!body.trim()} icon={<Send className="size-3.5"/>} onClick={submit}>Post</Button>
     </div>
@@ -100,7 +103,7 @@ function CommunityFeedInner(){
   const [saved,setSaved]=useState(false),[version,setVersion]=useState(0)
   return <><PageHeader title="Community"/><Page className="grid gap-6 py-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
     <main className="flex min-w-0 flex-col gap-4"><Composer onDone={()=>setVersion(v=>v+1)}/><div className="flex gap-2"><button onClick={()=>setSaved(false)} className={cn('rounded-pill border px-4 py-2 text-xs',!saved?'border-gold text-gold':'border-gunmetal text-silver')}>Latest</button><button onClick={()=>setSaved(true)} className={cn('rounded-pill border px-4 py-2 text-xs',saved?'border-gold text-gold':'border-gunmetal text-silver')}>Saved</button></div><div key={version} className="flex flex-col gap-4"><FeedList saved={saved}/></div></main>
-    <aside><Card gold className="p-5"><p className="text-sm font-semibold">A respectful shared space</p><p className="mt-2 text-xs leading-relaxed text-silver">Posts are visible only to their chosen audience. Matrimony and Kita Roots details never appear here.</p><Link to="/groups" className="mt-4 inline-flex text-xs font-medium text-gold">Explore community groups</Link></Card></aside>
+    <aside><Card gold className="p-5"><p className="text-sm font-semibold">A respectful shared space</p><p className="mt-2 text-xs leading-relaxed text-silver">Posts are visible only to their chosen audience. Matrimony and Family Roots details never appear here.</p><Link to="/groups" className="mt-4 inline-flex text-xs font-medium text-gold">Explore community groups</Link></Card></aside>
   </Page></>
 }
 

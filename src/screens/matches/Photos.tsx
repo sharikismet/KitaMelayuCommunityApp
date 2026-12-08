@@ -1,4 +1,4 @@
-import { nativePlugins, takeNativePhoto } from '@/lib/nativeDevice'
+import { CapturePhotoButton } from '@/components/ui/CapturePhotoButton'
 import { useRef, useState } from 'react'
 import { myMediaAllowances } from '@/services/storageAllowances'
 import { ImagePlus, Trash2 } from 'lucide-react'
@@ -77,7 +77,7 @@ export function PhotoManager({ publicId, suspended }: { publicId: string; suspen
           )}
         </div>
       )}
-      {slots>0&&!suspended&&nativePlugins()?.Camera&&<Button type="button" variant="outline" disabled={busy} onClick={async()=>{try{const f=await takeNativePhoto();if(f)await add([f])}catch{toast('Camera unavailable or cancelled. Choose a photo instead.')}}}>Take photo</Button>}
+      {slots>0&&!suspended&&<CapturePhotoButton disabled={busy} onPhoto={f=>add([f])}/>}
       <p className="text-[0.7rem] text-silver">JPEG, PNG or WebP, up to 5 MB each, at most six. Photographs are optional.</p>
       {available!==undefined&&available!==null&&<p role="status" className="text-xs text-silver">{slots} upload slots remaining. Stored files awaiting removal also count toward your allowance.</p>}
       {allowance.error&&<p className="text-xs text-silver">Storage allowance unavailable. The server still checks all upload limits.</p>}

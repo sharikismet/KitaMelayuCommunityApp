@@ -1,3 +1,4 @@
+import { CapturePhotoButton } from '@/components/ui/CapturePhotoButton'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Camera, Info, Trash2 } from 'lucide-react'
@@ -303,8 +304,9 @@ function JanazahFormInner({ mode }: { mode: Mode }) {
                 <div className="flex flex-wrap gap-2">
                   <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
                   <Button type="button" size="sm" variant="outline" onClick={() => fileRef.current?.click()}>
-                    {photoPreview && !removePhoto ? 'Replace' : 'Add photograph'}
+                    {photoPreview && !removePhoto ? 'Replace from gallery' : 'Choose from gallery'}
                   </Button>
+                  <CapturePhotoButton disabled={saving} onPhoto={pickPhoto}/>
                   {photoPreview && !removePhoto && (
                     <Button type="button" size="sm" variant="ghost" icon={<Trash2 className="size-3.5" />} onClick={() => { setPhoto(null); setRemovePhoto(true) }}>
                       Remove

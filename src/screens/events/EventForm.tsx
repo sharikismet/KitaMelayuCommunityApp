@@ -1,3 +1,4 @@
+import { CapturePhotoButton } from '@/components/ui/CapturePhotoButton'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Camera } from 'lucide-react'
@@ -285,6 +286,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
                 )}
               </button>
               <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { const file = e.target.files?.[0]; if (file) { setCover(file); setCoverPreview(URL.createObjectURL(file)) } }} />
+              <div className="mt-2"><CapturePhotoButton onPhoto={file=>{setCover(file);setCoverPreview(URL.createObjectURL(file))}} label="Take cover photo"/></div>
             </div>
           </Section>
 

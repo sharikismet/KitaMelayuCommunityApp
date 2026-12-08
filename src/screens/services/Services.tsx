@@ -1,3 +1,4 @@
+import { CapturePhotoButton } from '@/components/ui/CapturePhotoButton'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Bookmark, ExternalLink, Flag, MapPin, Plus, Search, ShieldCheck, Upload } from 'lucide-react'
@@ -68,7 +69,9 @@ export function ServiceForm(){
     {module==='mosques'&&<><TextArea label="Facilities" value={f.facilities} onChange={x=>set('facilities',x)} rows={3}/><p className="text-xs text-silver">Only approved pins appear on the community map.</p><Field label="Optional existing map source link" type="url" value={f.map_url} onChange={e=>set('map_url',e.target.value)}/><p className="text-xs text-silver">Prayer schedules are intentionally omitted from this form unless a reliable sourced schedule workflow is available.</p></>}
     {module==='assistance'&&<><Field label="Verified external information link" type="url" value={f.external_url} onChange={e=>set('external_url',e.target.value)}/><TextArea label="External contribution or volunteer instructions" value={f.external_instructions} onChange={x=>set('external_instructions',x)} rows={4}/><p className="text-xs leading-relaxed text-silver">Do not include beneficiary names, diagnoses, identity documents, bank credentials or unnecessary private details.</p></>}
     {module!=='jobs'&&module!=='sports'&&<label className="rounded-2xl border border-dashed border-gold/30 p-4 text-xs text-silver"><Upload className="mr-2 inline size-4 text-gold"/>Optional {module==='language'?'native-speaker audio or image':module==='heritage'?'photograph, oral-history audio or PDF source':'photograph'}<input className="mt-3 block w-full" type="file" accept={module==='language'?'audio/mpeg,audio/mp4,image/*':module==='heritage'?'image/*,audio/mpeg,audio/mp4,application/pdf':'image/*'} onChange={e=>setFile(e.target.files?.[0]??null)}/></label>}
-    <Button loading={busy} disabled={f.title.trim().length<3||f.summary.trim().length<10||!f.kind} onClick={submit}>Submit for review</Button></Card></Page></>
+    {module!=='jobs'&&module!=='sports'&&module!=='heritage'&&module!=='language'&&<CapturePhotoButton disabled={busy} onPhoto={setFile}/>}
+     {file&&<p className="break-all text-xs text-silver">Selected: {file.name}</p>}
+     <Button loading={busy} disabled={f.title.trim().length<3||f.summary.trim().length<10||!f.kind} onClick={submit}>Submit for review</Button></Card></Page></>
 }
 
 export function ServiceDetail(){

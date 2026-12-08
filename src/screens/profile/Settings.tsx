@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/Button'
 import { Field, TextArea } from '@/components/ui/Field'
 import { Avatar, Card, ErrorState, Skeleton, Toggle } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
-import { nativePlugins, takeNativePhoto } from '@/lib/nativeDevice'
+import { CapturePhotoButton } from '@/components/ui/CapturePhotoButton'
 import { cn } from '@/lib/asset'
 
 export function EditProfile() {
@@ -117,7 +117,7 @@ export function EditProfile() {
               <Button type="button" variant="outline" size="sm" loading={uploading} icon={<Camera className="size-3.5" />} onClick={() => fileRef.current?.click()}>
                 Choose from gallery
               </Button>
-              {nativePlugins()?.Camera && <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={async()=>{try{const f=await takeNativePhoto();if(f)await upload(f)}catch{toast('Camera unavailable or cancelled. You can choose a photo instead.')}}}>Take photo</Button>}
+              <CapturePhotoButton disabled={uploading} onPhoto={upload}/>
               {profile.avatar_path && (
                 <Button type="button" variant="ghost" size="sm" disabled={uploading} icon={<Trash2 className="size-3.5" />} onClick={removePhoto}>
                   Remove
