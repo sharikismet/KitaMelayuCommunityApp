@@ -1,3 +1,4 @@
+import {DISTRICTS} from '@/data/districts'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { KeyRound, Lock, Mail, MailCheck, UserRound } from 'lucide-react'
@@ -112,7 +113,7 @@ export function Login() {
 export function Register() {
   const { refreshSession } = useApp()
   const nav = useNavigate()
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', phone: '', dateOfBirth: '', employment: '', occupation: '', adult: false, terms: false })
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', phone: '', city: '', district: '', dateOfBirth: '', employment: '', occupation: '', adult: false, terms: false })
   const [step,setStep]=useState(0)
   const age=ageFromBirthDate(form.dateOfBirth)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -128,7 +129,7 @@ export function Register() {
     Object.assign(next,registrationErrors(form))
     if (!form.adult) next.adult = 'You must be 18 or older to join.'
     if (!form.terms) next.terms = 'Please accept the community guidelines.'
-    const keys=step===0?['name','email','phone','password','confirm']:step===1?['dateOfBirth','adult']:['employment','occupation','terms']
+    const keys=step===0?['name','email','phone','password','confirm']:step===1?['dateOfBirth','city','district','adult']:['employment','occupation','terms']
     if(step<2){
       const errors=Object.fromEntries(Object.entries(next).filter(([k])=>keys.includes(k)))
       setErrors(errors)
@@ -138,14 +139,14 @@ export function Register() {
     setErrors(next)
     if(Object.keys(next).length){
       if(['name','email','phone','password','confirm'].some(k=>next[k]))setStep(0)
-      else if(next.dateOfBirth||next.adult)setStep(1)
+      else if(next.dateOfBirth||next.city||next.district||next.adult)setStep(1)
       window.scrollTo(0,0)
       return
     }
     setLoading(true)
     try {
       const email = form.email.trim()
-      const signedIn = await authService.signUp(form.name.trim(), email, form.password, {phone:form.phone,dateOfBirth:form.dateOfBirth,employment:form.employment,occupation:form.occupation})
+      const signedIn = await authService.signUp(form.name.trim(), email, form.password, {phone:form.phone,dateOfBirth:form.dateOfBirth,employment:form.employment,occupation:form.occupation,city:form.city,district:form.district})
       if (signedIn) {
         await refreshSession()
         nav('/', { replace: true })
@@ -196,8 +197,10 @@ export function Register() {
         </>}
         {step===1&&<>
           <Field label="Date of birth (private)" type="date" autoComplete="bday" value={form.dateOfBirth} onChange={e=>setForm({...form,dateOfBirth:e.target.value})} error={errors.dateOfBirth} hint={age===null?'Used to calculate your age.':`Age: ${age}`}/>
+          <Field label="City / town (private)" autoComplete="address-level2" maxLength={100} value={form.city} onChange={e=>setForm({...form,city:e.target.value})} error={errors.city}/>
+          <Select label="District" value={form.district} onChange={district=>setForm({...form,district})} options={[...DISTRICTS,'Outside Sri Lanka']} placeholder="Choose district" error={errors.district}/>
           {check('adult','I confirm I am 18 years of age or older.')}
-          <p className="text-xs text-silver">Your phone number and birth date are not displayed on your public community profile. Registration is not identity verification.</p>
+          <p className="text-xs text-silver">Your phone number, birth date and city stay private. District visibility can be managed in profile settings. Janazah alerts are on by default; change them in Notifications.</p>
         </>}
         {step===2&&<>
           <Select label="Current status" value={form.employment} onChange={v=>setForm({...form,employment:v,occupation:''})} options={[...EMPLOYMENT_OPTIONS]} placeholder="Choose your status" error={errors.employment}/>

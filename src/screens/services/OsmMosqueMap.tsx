@@ -1,3 +1,4 @@
+import {nativePlugins} from '@/lib/nativeDevice'
 import {useEffect,useRef,useState} from 'react'
 import {Link} from 'react-router'
 import {Button} from '@/components/ui/Button'
@@ -49,16 +50,21 @@ export function OsmMosqueMap({district='',initial,chooseLocation,venueOnly,selec
   pickRef.current=onPick;initialRef.current=initial
   const selectVenue=(s:Session,p:Position,details?:VenueDetails)=>{interacted.current=true;clear(picked.current);picked.current.push(pin(s,p,details?.name||'Selected venue location','P'));pickRef.current?.(p,details)}
   const locate=(s:Session,automatic=false)=>{
-    if(!navigator.geolocation){setLocationStatus('Device location unavailable. Move the map manually.');return}
+    const native=nativePlugins()?.Geolocation
+    if(!native&&!navigator.geolocation){setLocationStatus('Device location unavailable. Move the map manually.');return}
     const generation=++locationGeneration.current;setLocating(true);setLocationStatus('')
-    navigator.geolocation.getCurrentPosition(g=>{
+    const success=(g:{coords:{latitude:number;longitude:number;accuracy:number}})=>{
       if(session.current!==s||generation!==locationGeneration.current)return
       setLocating(false);const p=validPosition(g.coords.latitude,g.coords.longitude)
       if(!p){setLocationStatus('Invalid device location. Move the map manually.');return}
       clear(location.current);location.current.push(pin(s,p,'Your current location','U'))
       if(!automatic||!interacted.current)s.map.setView([p.lat,p.lng],15)
       setLocationStatus('Your current location is marked U. It is not saved as a venue.')
-    },()=>{if(session.current!==s||generation!==locationGeneration.current)return;setLocating(false);setLocationStatus('Location unavailable or permission denied. Move the map manually.')},{enableHighAccuracy:true,maximumAge:0,timeout:15000})
+    }
+    const failure=()=>{if(session.current!==s||generation!==locationGeneration.current)return;setLocating(false);setLocationStatus('Location unavailable or permission denied. Move the map manually.')}
+    const options={enableHighAccuracy:true,maximumAge:0,timeout:15000}
+    if(native)void native.getCurrentPosition(options).then(success).catch(failure)
+    else navigator.geolocation.getCurrentPosition(success,failure,options)
   }
   useEffect(()=>{
     if(!opened||!host.current)return
@@ -74,7 +80,7 @@ export function OsmMosqueMap({district='',initial,chooseLocation,venueOnly,selec
         if(chooseLocation)map.on('click',e=>{const pos=validPosition(e.latlng.lat,e.latlng.lng);if(pos)selectVenue(s,pos)})
         if(initialRef.current)picked.current.push(pin(s,initialRef.current,'Selected venue location','P'))
         setReady(true)
-        if(!initialRef.current&&!venueOnly&&!compact&&!chooseLocation)locate(s,true)
+        if(!initialRef.current&&!venueOnly)locate(s,true)
       }catch(e){if(active)setError((e as Error).message)}
     })()
     return()=>{active=false;locationGeneration.current++;clear(location.current);request.current?.abort();request.current=null;clear(community.current);clear(external.current);clear(picked.current);session.current?.map.remove();session.current=null}
@@ -114,6 +120,8 @@ export function OsmMosqueMap({district='',initial,chooseLocation,venueOnly,selec
       {!ready&&!error&&<p className="text-xs text-silver">Loading map…</p>}
       {!ready&&error&&<Button type="button" size="sm" onClick={()=>setAttempt(n=>n+1)}>Retry map</Button>}
       {tileError&&<p role="status" className="text-xs text-silver">Some map tiles could not load. Public tile availability is not guaranteed.</p>}
+      {compact&&locating&&<p role="status" className="text-xs text-silver">Finding your location…</p>}
+      {compact&&!locating&&locationStatus&&<p role="status" className="text-xs text-silver">{locationStatus}</p>}
       {!venueOnly&&!compact&&<><Button type="button" size="sm" variant="outline" disabled={!ready||locating} onClick={()=>{if(session.current)locate(session.current)}}>{locating?'Locating…':'Centre on my location'}</Button>{locationStatus&&<p role="status" className="text-xs text-silver">{locationStatus}</p>}</>}
       {(!chooseLocation||selectMosque)&&!venueOnly&&<>
         <div className="flex flex-wrap items-center gap-3 text-xs"><span className="text-gold">● K — Kita community pins</span><span className="text-blue-400">● O — OpenStreetMap mosques</span></div>

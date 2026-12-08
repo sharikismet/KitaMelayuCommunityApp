@@ -204,7 +204,7 @@ function Hub({ profile, reload }: { profile: MyMatrimonyProfile; reload: () => v
 
         {!draft && (
           <>
-            <div className="no-scrollbar -mx-5 mt-6 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:px-0" role="tablist">
+            <div className="no-scrollbar mt-6 flex w-full min-w-0 max-w-full gap-2 overflow-x-auto overscroll-x-contain" role="tablist">
               {TABS.map(([t, l]) => (
                 <Chip key={t} active={t === tab} onClick={() => setParams(t === 'discover' ? {} : { tab: t }, { replace: true })}>
                   {l}
@@ -322,7 +322,7 @@ function Discover({ profile }: { profile: MyMatrimonyProfile }) {
           setFilters((f) => ({ ...f, q: draft.q?.trim() || undefined }))
         }}
       >
-        <div className="flex h-12 flex-1 items-center gap-2 rounded-pill border border-gunmetal bg-graphite px-4 focus-within:border-gold/50">
+        <div className="flex h-12 min-w-0 flex-1 items-center gap-2 rounded-pill border border-gunmetal bg-graphite px-4 focus-within:border-gold/50">
           <Search className="size-4 text-silver" />
           <input value={draft.q ?? ''} onChange={(e) => setDraft((d) => ({ ...d, q: e.target.value }))} placeholder="Search occupation or interests" aria-label="Search" className="h-full flex-1 bg-transparent text-sm outline-none placeholder:text-silver/70" />
         </div>

@@ -1,5 +1,6 @@
+import {DISTRICTS} from '@/data/districts'
 export const EMPLOYMENT_OPTIONS=['Student','Employed','Self-employed','Business owner','Seeking employment','Homemaker','Retired','Other','Prefer not to say'] as const
-export type RegistrationDetails={phone:string;dateOfBirth:string;employment:string;occupation:string}
+export type RegistrationDetails={phone:string;dateOfBirth:string;employment:string;occupation:string;city:string;district:string}
 export function ageFromBirthDate(value:string,today=new Date()):number|null{
   if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return null
   const [y,m,d]=value.split('-').map(Number)
@@ -14,6 +15,8 @@ export function registrationErrors(f:RegistrationDetails,today=new Date()):Recor
   const errors:Record<string,string>={}
   const phone=f.phone.trim().replace(/[\s()-]/g,'')
   if(!/^\+?[0-9]{7,15}$/.test(phone))errors.phone='Enter a valid mobile number, including your country code if applicable.'
+  if(f.city.trim().length<2||f.city.trim().length>100)errors.city='Enter your city or town (2–100 characters).'
+  if(f.district!=='Outside Sri Lanka'&&!DISTRICTS.some(d=>d===f.district))errors.district='Choose your district.'
   const age=ageFromBirthDate(f.dateOfBirth,today)
   if(age===null||age<18)errors.dateOfBirth='Enter a valid date of birth. Members must be 18 or older.'
   if(!EMPLOYMENT_OPTIONS.some(o=>o===f.employment))errors.employment='Choose your current status.'
@@ -24,6 +27,6 @@ export function registrationErrors(f:RegistrationDetails,today=new Date()):Recor
 /** Self-declared onboarding data, never an authorization or identity claim. */
 export function registrationMetadata(f:RegistrationDetails){
   if(Object.keys(registrationErrors(f)).length)throw new Error('Check your registration details.')
-  return {registration_details:{phone:f.phone.trim().replace(/[\s()-]/g,''),date_of_birth:f.dateOfBirth,employment:f.employment,occupation:f.occupation.trim()||f.employment}}
+  return {registration_details:{phone:f.phone.trim().replace(/[\s()-]/g,''),date_of_birth:f.dateOfBirth,employment:f.employment,occupation:f.occupation.trim()||f.employment,city:f.city.trim(),district:f.district}}
 }
 export const validEmailCode=(code:string)=>/^(?:\d{6}|\d{8})$/.test(code)

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const realtime: { handler?: (p: { new: { conversation_id: string } }) => void; removed: number; subscribed: number } = { removed: 0, subscribed: 0 }
 vi.mock('@/lib/supabase', () => ({
   supabase: {
+    rpc: vi.fn(async()=>({data:false,error:null})),
     channel: () => {
       const ch = {
         on: (_t: string, _f: unknown, h: (p: { new: { conversation_id: string } }) => void) => {

@@ -138,6 +138,11 @@ await as(B, `select matrimony_activate()`); await as(B, `select matrimony_set_vi
 
 // ===================================================== messaging resumes
 r = await rpc1(A, `matrimony_conversation('${CID}')`); check('existing conversation resumes once both are eligible', r.can_send === true && r.blocked_reason === null, r)
+r=await as(A,`select set_conversation_typing('${CID}','${A}',true)`);check('verified introduction can signal typing',!isErr(r),r)
+r=await as(B,`select get_conversation_typing('${CID}','${B}') typing`);check('introduction partner sees typing',r[0]?.typing===true,r)
+r=await as(OUT,`select get_conversation_typing('${CID}','${OUT}')`);check('outsider cannot read Matrimony typing',isErr(r),r)
+await as(A,`select set_conversation_typing('${CID}','${A}',false)`)
+r=await as(B,`select get_conversation_typing('${CID}','${B}') typing`);check('typing stops on clear',r[0]?.typing===false,r)
 for (const t of ['One', 'Two', 'Three']) await as(A, `select matrimony_send_message('${CID}', '${t}')`)
 r = await rpc1(B, `matrimony_unread_total()`); check('unread count accurate', r === 3, r)
 r = await as(B, `select * from matrimony_messages('${CID}', null, 50)`); check('approved eligible participants exchange messages; history persists', r.length === 5 && r[4].body === 'Three', r.length)

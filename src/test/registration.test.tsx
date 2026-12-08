@@ -1,12 +1,13 @@
 import { describe,it,expect } from 'vitest'
 import { ageFromBirthDate,registrationErrors,registrationMetadata,validEmailCode } from '@/lib/registration'
 const today=new Date('2026-12-08T00:00:00Z')
-const student={phone:'+94 77 123 4567',dateOfBirth:'2000-12-08',employment:'Student',occupation:''}
+const student={phone:'+94 77 123 4567',dateOfBirth:'2000-12-08',employment:'Student',occupation:'',city:'Wattala',district:'Gampaha'}
 describe('private signup details',()=>{
  it('computes age using Sri Lanka birthday boundaries',()=>{expect(ageFromBirthDate('2008-12-08',today)).toBe(18);expect(ageFromBirthDate('2008-12-09',today)).toBe(17)})
  it('rejects impossible dates and future birthdays',()=>{expect(ageFromBirthDate('2000-02-30',today)).toBeNull();expect(ageFromBirthDate('2027-01-01',today)).toBeNull()})
  it('accepts students without employment',()=>{expect(registrationErrors(student,today)).toEqual({});expect(registrationMetadata(student).registration_details.occupation).toBe('Student')})
  it('rejects malformed phone and invalid or underage dates',()=>{expect(registrationErrors({...student,phone:'hello',dateOfBirth:'2010-01-01'},today)).toMatchObject({phone:expect.any(String),dateOfBirth:expect.any(String)})})
+ it('validates city and district and stores private registration details',()=>{expect(registrationErrors({...student,city:'',district:'wrong'},today)).toMatchObject({city:expect.any(String),district:expect.any(String)});expect(registrationMetadata(student).registration_details).toMatchObject({city:'Wattala',district:'Gampaha'});expect(registrationErrors({...student,city:'Seoul',district:'Outside Sri Lanka'},today)).toEqual({})})
  it('requires an occupation when employed',()=>{expect(registrationErrors({...student,employment:'Employed'},today).occupation).toBeTruthy()})
  it('accepts only complete six or eight digit codes',()=>{for(const code of ['123456','12345678'])expect(validEmailCode(code)).toBe(true);for(const code of ['1234567','12345','abcdef'])expect(validEmailCode(code)).toBe(false)})
 })

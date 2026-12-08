@@ -1,3 +1,5 @@
+import {useTypingIndicator} from '@/hooks/useTypingIndicator'
+import {TypingBubble} from '@/components/ui/TypingBubble'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { Ban, ChevronLeft, CloudOff, Flag, Heart, Lock, MessageCircle, MoreHorizontal, SendHorizontal, ShieldCheck, UserRound, XCircle } from 'lucide-react'
@@ -152,6 +154,8 @@ function ThreadInner() {
   const [removeMsg,setRemoveMsg]=useState<ChatMessage|null>(null)
   const [reportMsg, setReportMsg] = useState<ChatMessage | null>(null)
   const end = useRef<HTMLDivElement>(null)
+  const uid=useApp().session?.user?.id
+  const typing=useTypingIndicator(id,uid,online&&!!info.data?.can_send)
 
   const alive = useRef(true)
   useEffect(() => {
@@ -194,7 +198,7 @@ function ThreadInner() {
   // nothing or a cleanup function (returning the Promise crashed React with "n is not a function").
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [msgs.length])
+  }, [msgs.length,typing.otherTyping])
 
   const loadOlder = async () => {
     if (!msgs.length) return
@@ -215,6 +219,7 @@ function ThreadInner() {
     if (!body || sending) return
     const temp: ChatMessage = { id: `tmp-${Date.now()}`, mine: true, body, created_at: new Date().toISOString() }
     setMsgs((m) => [...m, temp])
+    typing.stop()
     setText('')
     setSending(true)
     try {
@@ -297,6 +302,7 @@ function ThreadInner() {
             </div>
           ))}
           {seen && <p className="-mt-1 text-right text-[0.62rem] text-silver">Seen</p>}
+          {typing.otherTyping&&<TypingBubble/>}
           <div ref={end} />
         </div>
       </div>
@@ -311,7 +317,7 @@ function ThreadInner() {
       ) : (
         <form onSubmit={send} className="border-t border-gunmetal/60 bg-glass pb-safe backdrop-blur-2xl">
           <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3 lg:px-8">
-            <input value={text} onChange={(e) => setText(e.target.value.slice(0, 2000))} placeholder={online ? 'Write a message' : 'Offline'} disabled={!online || !c} aria-label="Message" className="h-12 flex-1 rounded-pill border border-gunmetal bg-graphite px-5 text-[0.92rem] outline-none placeholder:text-silver/70 focus:border-gold/50 disabled:opacity-60" />
+            <input value={text} onChange={(e) => {const next=e.target.value.slice(0,2000);setText(next);typing.onInput(next)}} onBlur={typing.stop} placeholder={online ? 'Write a message' : 'Offline'} disabled={!online || !c} aria-label="Message" className="h-12 min-w-0 flex-1 rounded-pill border border-gunmetal bg-graphite px-5 text-[0.92rem] outline-none placeholder:text-silver/70 focus:border-gold/50 disabled:opacity-60" />
             <button type="submit" aria-label="Send" disabled={!text.trim() || !online || sending || !c} className="grid size-12 place-items-center rounded-full bg-gold text-on-gold transition-all active:scale-95 disabled:opacity-40">
               <SendHorizontal className="size-4" />
             </button>

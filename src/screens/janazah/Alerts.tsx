@@ -53,7 +53,7 @@ function Inner() {
         <Card className="flex items-start gap-3 p-4">
           <BellRing className="mt-0.5 size-4 shrink-0 text-gold" strokeWidth={1.6} />
           <p className="text-xs leading-relaxed text-silver">
-            You will receive an in-app notification when a verified announcement is published for the districts you choose. Phone push notifications will follow in the Android app.
+            Receive published Janazah announcements for your selected districts. Phone alerts follow your device notification settings.
           </p>
         </Card>
         {error && <ErrorState message={error} onRetry={() => setAttempt((a) => a + 1)} />}
@@ -70,7 +70,7 @@ function Inner() {
               </div>
             </Card>
             {on.has('ALL') ? (
-              <p className="mt-4 px-1 text-xs text-silver">Turn off “All districts” to choose specific districts.</p>
+              <p className="mt-4 px-1 text-xs text-silver">Turn off “All districts” to choose specific districts or stop alerts.</p>
             ) : (
               <Card className="mt-4 divide-y divide-gunmetal">
                 {DISTRICTS.map((d) => (
