@@ -295,7 +295,7 @@ function Discover({ profile }: { profile: MyMatrimonyProfile }) {
   useEffect(() => {
     if (!blocked) void load(0)
     return ()=>{request.current++}
-  }, [load, blocked, profile.updated_at])
+  }, [load, blocked, profile.public_id, profile.preferences])
 
   if (blocked)
     return (
