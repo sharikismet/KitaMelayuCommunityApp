@@ -71,7 +71,7 @@ function AccountNotifications({userId,children}:{userId:string|undefined;childre
       .channel(`notifications:${userId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, (payload) => {
         if (!active.current) return
-        if(payload?.eventType==='INSERT'&&payload.new?.user_id===userId)void showDeviceNotification(payload.new.kind).catch(()=>{})
+        if(payload?.eventType==='INSERT'&&payload.new?.user_id===userId&&document.visibilityState==='visible')void showDeviceNotification(payload.new.kind).catch(()=>{})
         setVersion((v) => v + 1)
         void refresh()
       })
