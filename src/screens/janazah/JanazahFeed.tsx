@@ -127,7 +127,7 @@ export function JanazahFeed() {
           </select>
         </div>
         <p className="mt-3 text-[0.7rem] text-silver">
-          {scope === 'recent' ? `Passed away within the last ${RECENT_DAYS} days.` : `Memorial archive — older than ${RECENT_DAYS} days.`} Times shown in Sri Lanka time.
+          {scope === 'recent' ? `Published within the last ${RECENT_DAYS} days.` : `Memorial archive — published more than ${RECENT_DAYS} days ago.`} Times shown in Sri Lanka time.
         </p>
 
         <div className="mt-5 flex flex-col gap-3 pb-12">
