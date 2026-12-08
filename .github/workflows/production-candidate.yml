@@ -1,0 +1,74 @@
+name: Production candidate packages (not deployed)
+on:
+  workflow_dispatch:
+  push:
+    branches: [production-qa]
+    paths:
+      - '.github/workflows/production-candidate.yml'
+      - 'scripts/**'
+      - 'src/**'
+      - 'supabase/functions/**'
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.ref == 'refs/heads/production-qa' && vars.KITA_PRODUCTION_PACKAGE_APPROVAL == 'approved'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VITE_KITA_ENV: production
+      VITE_SUPABASE_URL: https://ogowsnshdffnzccimqsp.supabase.co
+      VITE_SUPABASE_PUBLIC_KEY: ${{ vars.KITA_PRODUCTION_PUBLIC_KEY }}
+      VITE_KITA_RELEASE_APPROVAL: approved
+      KITA_PRODUCTION_FIREBASE_PROJECT_ID: ${{ vars.KITA_PRODUCTION_FIREBASE_PROJECT_ID }}
+      KITA_PRODUCTION_FIREBASE_CONFIG_B64: ${{ vars.KITA_PRODUCTION_FIREBASE_CONFIG_B64 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install pinned web dependencies
+        run: |
+          npm install --global pnpm@10.34.3
+          pnpm install --frozen-lockfile
+      - name: Build production web candidate
+        run: node scripts/prepare-production-web.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kita-Melayu-Production-Web-Candidate
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Configure Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+          log-accepted-android-sdk-licenses: false
+      - name: Generate production native project
+        run: node scripts/prepare-android-beta.mjs --production
+      - name: Compile unsigned Android release
+        working-directory: .tmp-android-release/android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease bundleRelease
+      - name: Verify package and prepare unsigned candidate
+        run: |
+          apk=.tmp-android-release/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          test -f "$apk"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" | grep -F "package: name='lk.kitamelayu.app'"
+          mkdir -p release-output
+          cp "$apk" release-output/Kita-Melayu-UNSIGNED.apk
+          cp .tmp-android-release/android/app/build/outputs/bundle/release/app-release.aab release-output/Kita-Melayu-UNSIGNED.aab
+          (cd release-output && sha256sum Kita-Melayu-UNSIGNED.* > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kita-Melayu-Production-Android-UNSIGNED
+          path: release-output/
+          if-no-files-found: error
+          retention-days: 7
