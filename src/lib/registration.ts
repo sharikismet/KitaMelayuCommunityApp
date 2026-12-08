@@ -11,10 +11,22 @@ export function ageFromBirthDate(value:string,today=new Date()):number|null{
   const age=part('year')-y-Number(part('month')<m||(part('month')===m&&part('day')<d))
   return age>=0&&age<=120?age:null
 }
+/** Normalize local Sri Lankan numbers while allowing an explicit overseas country code. */
+export function normalizePhone(value:string):string{
+  const phone=value.trim().replace(/[\s()-]/g,'')
+  if(/^\+940\d+$/.test(phone))return '+94'+phone.slice(4)
+  if(/^0\d{9}$/.test(phone))return '+94'+phone.slice(1)
+  if(/^[1-9]\d{8}$/.test(phone))return '+94'+phone
+  if(/^0094\d+$/.test(phone))return normalizePhone('+'+phone.slice(2))
+  return phone
+}
+export function validPhone(value:string):boolean{
+  const phone=normalizePhone(value)
+  return phone.startsWith('+94')?/^\+94[1-9]\d{8}$/.test(phone):/^\+[1-9]\d{6,14}$/.test(phone)
+}
 export function registrationErrors(f:RegistrationDetails,today=new Date()):Record<string,string>{
   const errors:Record<string,string>={}
-  const phone=f.phone.trim().replace(/[\s()-]/g,'')
-  if(!/^\+?[0-9]{7,15}$/.test(phone))errors.phone='Enter a valid mobile number, including your country code if applicable.'
+  if(!validPhone(f.phone))errors.phone='Enter a valid mobile number, including your country code if applicable.'
   if(f.city.trim().length<2||f.city.trim().length>100)errors.city='Enter your city or town (2–100 characters).'
   if(f.district!=='Outside Sri Lanka'&&!DISTRICTS.some(d=>d===f.district))errors.district='Choose your district.'
   const age=ageFromBirthDate(f.dateOfBirth,today)
@@ -27,6 +39,6 @@ export function registrationErrors(f:RegistrationDetails,today=new Date()):Recor
 /** Self-declared onboarding data, never an authorization or identity claim. */
 export function registrationMetadata(f:RegistrationDetails){
   if(Object.keys(registrationErrors(f)).length)throw new Error('Check your registration details.')
-  return {registration_details:{phone:f.phone.trim().replace(/[\s()-]/g,''),date_of_birth:f.dateOfBirth,employment:f.employment,occupation:f.occupation.trim()||f.employment,city:f.city.trim(),district:f.district}}
+  return {registration_details:{phone:normalizePhone(f.phone),date_of_birth:f.dateOfBirth,employment:f.employment,occupation:f.occupation.trim()||f.employment,city:f.city.trim(),district:f.district}}
 }
 export const validEmailCode=(code:string)=>/^(?:\d{6}|\d{8})$/.test(code)
