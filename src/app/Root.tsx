@@ -13,12 +13,14 @@ export function Root() {
   const currentPath = useRef(location.pathname)
   currentPath.current = location.pathname
   useLayoutEffect(() => { window.scrollTo(0, 0) }, [location.pathname, ready])
-  useEffect(() => subscribeNativeBack(({ canGoBack }) => {
+  useEffect(() => {
+    return subscribeNativeBack(({ canGoBack }) => {
     const path = currentPath.current
     if (canGoBack && Number(window.history.state?.idx ?? 0) > 0) navigate(-1)
     else if (path !== '/' && !path.startsWith('/auth/') && path !== '/welcome') navigate('/', { replace: true })
     else if (path.startsWith('/auth/') && path !== '/auth/login') navigate('/auth/login', { replace: true })
-  }), [navigate])
+    })
+  }, [navigate])
   const done = useCallback(() => {
     sessionStorage.setItem('km.splashed', '1')
     setSplash(false)
