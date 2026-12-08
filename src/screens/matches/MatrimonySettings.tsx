@@ -15,7 +15,7 @@ import { ConfirmSheet, OptionPill, PrivacyNote, Suspended } from './shared'
 
 export function MatrimonySettings() {
   return (
-    <GuestGate title="Kita Matrimony" body="Sign in to manage your matrimonial privacy.">
+    <GuestGate title="Matrimony" body="Sign in to manage your matrimonial privacy.">
       <Inner />
     </GuestGate>
   )
@@ -89,7 +89,7 @@ function SettingsBody({ profile, reload }: { profile: MyMatrimonyProfile; reload
 
       <section>
         <h2 className="mb-1 px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">Questionnaire sections on my profile</h2>
-        <p className="mb-3 px-1 text-xs text-silver">Members always see compatibility explanations. Choose which of your actual answers they can also read. Faith answers are shared only if you select them.</p>
+        <p className="mb-3 px-1 text-xs text-silver">Members always see compatibility explanations. Choose which of your actual answers they can also read. Faith answers are shared only if you select them. Custom text also requires you to select “Show this custom answer” in the questionnaire.</p>
         <div className="flex flex-wrap gap-2">
           {SHAREABLE_SECTIONS.map(([k, l]) => (
             <OptionPill key={k} active={sections.includes(k)} onClick={() => setSections((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]))}>

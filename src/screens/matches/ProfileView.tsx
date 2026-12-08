@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { Ban, Bookmark, Check, EyeOff, Flag, Heart, MessageCircle, Pencil, Undo2, X } from 'lucide-react'
-import { OPTION_LABEL, QUESTIONS, SCALE_LABELS, SECTIONS, type Answers } from '@/lib/compatibility'
+import { SECTIONS, type Answers } from '@/lib/compatibility'
+import { sharedAnswerGroups } from '@/lib/sharedAnswerDisplay'
 import { initials } from '@/data/matrimony'
 import { matrimonyService, type MatchCard, type Preview, type ProfileSummary } from '@/services/matrimony'
 import { useAsync } from '@/hooks/useAsync'
@@ -63,31 +64,14 @@ export function PreviewCard({ p, photos }: { p: ProfileSummary & { answers?: Ans
 }
 
 function SharedAnswers({ answers }: { answers: Answers }) {
-  return (
-    <>
-      {SECTIONS.map((s) => {
-        const qs = QUESTIONS.filter((q) => q.section === s.key && answers[q.key] !== undefined)
-        if (!qs.length) return null
-        return (
-          <section key={s.key}>
-            <h3 className="mb-3 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-gold">{s.title}</h3>
-            <dl className="grid gap-3 sm:grid-cols-2">
-              {qs.map((q) => {
-                const v = answers[q.key]
-                const text = q.kind === 'scale' ? SCALE_LABELS[Number(v) - 1] : Array.isArray(v) ? v.map((x) => OPTION_LABEL[x] ?? x).join(', ') : OPTION_LABEL[String(v)] ?? String(v)
-                return (
-                  <div key={q.key}>
-                    <dt className="text-[0.7rem] text-silver">{q.prompt}</dt>
-                    <dd className="mt-0.5 text-sm text-pearl">{text}</dd>
-                  </div>
-                )
-              })}
-            </dl>
-          </section>
-        )
-      })}
-    </>
-  )
+  return <>{sharedAnswerGroups(answers).map(({section,rows})=>(
+    <section key={section}>
+      <h3 className="mb-3 text-[0.62rem] font-semibold uppercase tracking-[0.2em] text-gold">{SECTIONS.find(s=>s.key===section)?.title}</h3>
+      <dl className="grid gap-3 sm:grid-cols-2">
+        {rows.map(row=><div key={row.key}><dt className="text-[0.7rem] text-silver">{row.prompt}</dt><dd className="mt-0.5 break-words whitespace-pre-line text-sm text-pearl">{row.text}</dd></div>)}
+      </dl>
+    </section>
+  ))}</>
 }
 
 export function ProfileView() {

@@ -29,6 +29,8 @@ export function QuestionnaireForm({ initial, onDone, doneLabel = 'Done' }: { ini
   const q=QUESTIONS[index]
   const section=SECTIONS.find(s=>s.key===q.section)!
   const customKey='custom_'+q.key
+  const shareKey='share_custom_'+q.key
+  const shareCustom=answers[shareKey]==='yes'
   const note=typeof answers[customKey]==='string'?String(answers[customKey]):''
   const value=answers[q.key]
 
@@ -47,7 +49,7 @@ export function QuestionnaireForm({ initial, onDone, doneLabel = 'Done' }: { ini
           const saved=await matrimonyService.saveAnswers(batch)
           // Detect an older server which silently discards custom answers.
           for(const [key,val] of Object.entries(batch)){
-            if(key.startsWith('custom_')&&typeof val==='string'&&val.trim()&&saved?.[key]!==val.trim())throw new Error('Custom answers require the updated database migration.')
+            if((key.startsWith('custom_')||key.startsWith('share_custom_'))&&typeof val==='string'&&val.trim()&&saved?.[key]!==val.trim())throw new Error('Custom answers require the updated database migration.')
           }
         }catch(e){
           if(active.current){
@@ -151,7 +153,7 @@ export function QuestionnaireForm({ initial, onDone, doneLabel = 'Done' }: { ini
       </div>
       {q.kind!=='scale'&&<div className="mt-4">
         <button type="button" className="min-h-11 text-sm font-medium text-gold" onClick={()=>setCustomOpen(x=>!x)} aria-expanded={customOpen||!!note}>+ Other / add your own answer</button>
-        {(customOpen||!!note)&&<><label className="block text-xs text-silver" htmlFor={'custom-'+q.key}>Your own answer (private; included in compatibility)</label><textarea id={'custom-'+q.key} value={note} maxLength={240} rows={3} onChange={e=>update(customKey,e.target.value)} placeholder={q.kind==='multi'?'e.g. cycling, pottery, other interests':'Describe your answer'} className="mt-2 w-full rounded-xl border border-gunmetal bg-obsidian p-3 text-sm text-pearl"/><p className="text-right text-xs text-silver">{note.length}/240</p><p className="text-xs text-silver">{q.kind==='multi'?'Separate each additional interest with a comma.':'Your custom answer takes precedence over the selected option for matching.'} Matching compares text, not inferred meaning.</p></>}
+        {(customOpen||!!note)&&<><label className="block text-xs text-silver" htmlFor={'custom-'+q.key}>Your own answer (private unless you choose to share; included in compatibility)</label><textarea id={'custom-'+q.key} value={note} maxLength={240} rows={3} onChange={e=>{update(customKey,e.target.value);if(!e.target.value.trim()&&shareCustom)update(shareKey,null)}} placeholder={q.kind==='multi'?'e.g. cycling, pottery, other interests':'Describe your answer'} className="mt-2 w-full rounded-xl border border-gunmetal bg-obsidian p-3 text-sm text-pearl"/><p className="text-right text-xs text-silver">{note.length}/240</p><p className="text-xs text-silver">{q.kind==='multi'?'Separate each additional interest with a comma.':'Your custom answer takes precedence over the selected option for matching.'} Matching compares text, not inferred meaning.</p>{!!note.trim()&&<label className="mt-3 flex min-h-11 items-start gap-2 text-sm text-silver"><input className="mt-1 size-4 shrink-0 accent-[var(--km-gold)]" type="checkbox" checked={shareCustom} onChange={e=>update(shareKey,e.target.checked?'yes':null)}/><span>Show this custom answer on my Matrimony profile when this questionnaire section is shared. Do not include phone numbers or email addresses.</span></label>}</>}
       </div>}
       {value!==undefined&&<button type="button" className="mt-3 min-h-11 text-xs text-silver underline" onClick={()=>update(q.key,null)}>Clear selected answer</button>}
     </fieldset>
@@ -178,7 +180,7 @@ function Inner() {
       <PageHeader title="Compatibility questionnaire" />
       <Page className="py-8 pb-16">
         <div className="mb-6">
-          <PrivacyNote>Your answers stay private. They are compared on the server with answers other members chose to give; members only see explanations such as “similar views on family involvement”.</PrivacyNote>
+          <PrivacyNote>Your answers are compared on the server. Members see compatibility explanations and only the answers you choose to share. Custom answers need their own sharing permission.</PrivacyNote>
         </div>
         {loading && <Skeleton className="h-96 rounded-card" />}
         {error && <ErrorState message={error.message} onRetry={reload} />}
