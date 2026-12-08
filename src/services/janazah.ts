@@ -6,7 +6,7 @@ import { queueAbandonedUpload } from '@/lib/abandonedUpload'
  * see supabase/migrations/0003_janazah.sql.
  */
 import { friendlyError, supabase } from '@/lib/supabase'
-import { todayColombo } from '@/lib/colombo'
+import { todayColombo, toColomboIso } from '@/lib/colombo'
 
 export type ArrangementStatus = 'confirmed' | 'tentative' | 'tba'
 export type JanazahStatus = 'pending' | 'approved' | 'rejected' | 'cancelled'
@@ -96,14 +96,14 @@ async function uploadPhoto(userId: string, file: File) {
 
 export const janazahService = {
   async list(opts: { scope: 'recent' | 'archive'; district?: string; q?: string; page?: number }) {
-    const cutoff = todayColombo(-RECENT_DAYS)
+    const cutoff = toColomboIso(todayColombo(-RECENT_DAYS), '00:00')
     let query = supabase.from('janazah_announcements').select('*').eq('status', 'approved')
-    query = opts.scope === 'recent' ? query.gte('date_of_death', cutoff) : query.lt('date_of_death', cutoff)
+    query = opts.scope === 'recent' ? query.gte('published_at', cutoff) : query.or(`published_at.lt.${cutoff},published_at.is.null`)
     if (opts.district) query = query.eq('district', opts.district)
     const q = clean(opts.q ?? '')
     if (q) query = query.ilike('deceased_name', `%${q}%`)
     const from = (opts.page ?? 0) * PAGE
-    const { data, error } = await query.order('date_of_death', { ascending: false }).order('published_at', { ascending: false }).range(from, from + PAGE - 1)
+    const { data, error } = await query.order('published_at', { ascending: false, nullsFirst: false }).order('date_of_death', { ascending: false }).order('id', { ascending: false }).range(from, from + PAGE - 1)
     if (error) throw friendlyError(error)
     return { items: (data ?? []) as Janazah[], more: (data?.length ?? 0) === PAGE }
   },
@@ -113,8 +113,8 @@ export const janazahService = {
       .from('janazah_announcements')
       .select('*')
       .eq('status', 'approved')
+      .order('published_at', { ascending: false, nullsFirst: false })
       .order('date_of_death', { ascending: false })
-      .order('published_at', { ascending: false })
       .limit(limit)
     if (error) throw friendlyError(error)
     return (data ?? []) as Janazah[]
