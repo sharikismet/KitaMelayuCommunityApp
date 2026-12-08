@@ -1,0 +1,35 @@
+# Kita Melayu — Privacy notice
+**Review draft 0.1 | 8 December 2026 | Not approved for publication**
+
+Operator/data controller: [legal name, address, privacy contact to be supplied].
+Effective date: [owner approval and release date].
+
+## Scope and information collected
+Kita Melayu provides a community website and mobile application for Sri Lankan Malays. Guest browsing is limited to approved public content. Community accounts are intended for adults aged 18 or older. We collect account name, email, authentication records, self-declared phone, birth date, employment and occupation or study details; profile details and photos; member connections and activity; posts, messages, group membership, event registrations, directory submissions and preferences. Account registration details are not automatically displayed on the public profile or copied to Matrimony. Self-declared information is not identity verification.
+
+Optional Matrimony collects adult identity and age evidence, personal preferences, faith and values, family and marriage information, questionnaire answers, introductions and photographs. These can be particularly sensitive. The service uses deterministic weighted comparisons to rank mutually eligible profiles, not a guarantee of suitability. Separate consent, identity/age verification and mandatory profile approval are required. Members choose shared questionnaire sections and separately opt in to sharing custom text. Aggregate compatibility scores can reflect private answers; other members do not receive the private raw answers. Authorised reviewers receive limited review information, not unrestricted access to member messages or questionnaire answers.
+
+Family Roots stores family relationships, records, invitations and archives submitted by contributors. Obtain appropriate permission for living relatives and protect children; do not upload private documents or sensitive information about others without authority. Relationship calculations depend on contributed records and may be incomplete. Optional shared-ancestor checks use consent and permitted information.
+
+Janazah notices, event registrations, community assistance, business listings and mosque information may include location, contacts and contributions. Use family or organisation contacts with permission. Do not publish information about other people without appropriate authority.
+
+## Purposes, disclosure and permissions
+We use data to authenticate accounts, deliver requested services, enforce privacy settings, match eligible profiles, facilitate community communication, moderate abuse, handle reports, keep audit records, investigate security issues and respond to support requests. The operator must document an appropriate legal basis for each purpose, including special-category information, before launch. Optional disclosures and permissions must not be bundled into unnecessary consent.
+
+Content visibility depends on the selected audience, the service and server-side access rules. Approved public content may be visible to guests. Members, organisations and family representatives have only their permitted access. Reported content or message excerpts may be disclosed to assigned reviewers for safety investigations. Staff do not have unrestricted access to private conversations. Recipients can retain information they legitimately receive; avoid sharing sensitive details.
+
+Device location is requested when a user chooses to locate a venue or drop a map pin. Submitted locations may be visible to the selected audience; approximate location is sufficient in many cases. Camera and photo selection are used when users choose to submit media. Notifications are optional at device level; connected-app local alerts use generic text. Background push is not yet configured. Maps can use OpenStreetMap-related services; final map tile, geocoding and external link providers, data flows and terms must be verified before release. We do not promise third-party links have our privacy practices.
+
+## Hosting and international processing
+Supabase provides authentication, database, storage and related services. The actual production hosting provider, region, subprocessors, email provider and transfer arrangements must be confirmed and documented by the operator before publication. Staging is for fictional data only; production is separate. No advertising or sale of member data is planned; verify all SDKs, analytics and hosting practices before making a definitive public statement.
+
+## Identity documents and retention
+Online verification uses private storage; where required, front and back images are combined on-device. Only authorised reviewers may access pending verification documents, and self-review is prohibited. A decision or withdrawal queues the document for removal; the application attempts removal and a configured server worker retries eligible queued items. Deletion is not instantaneous or guaranteed within a fixed period. Verification result, method, reviewer and time may be retained for accountability. Documents must not be sent in ordinary messages. Disable uploads if cleanup is unhealthy. Define a maximum pending-review duration, expiry procedure, retention of review notes and deletion retry escalation before launch. Avoid retaining ID numbers in notes; do not take copies outside the review workflow. Object removal does not guarantee deletion of recipient copies, caches or separate backups.
+
+Account and media retention must be documented by category and purpose, including active content, detached uploads, security/audit records, reports, legal holds and backups. Retain only as necessary and establish a documented disposal schedule. Deleting a Matrimony profile does not delete the community account. Whole-account deletion is available under Settings; ownership transfers or remaining storage may require additional action first. Shared records and legitimate safety records may need separate treatment. Explain any justified retention and how to request assistance. Do not claim immediate or universal erasure.
+
+## Your choices and requests
+Members can edit profiles, set audiences, withdraw optional sharing, manage device permissions, report or block users, request Matrimony deletion and request account deletion. Contact [privacy contact] for access, correction, deletion, objections, withdrawal of consent or complaints, subject to applicable law and justified limitations. Verify the requester proportionately. Publish a response process and contact for escalation. The Sri Lankan Data Protection Authority provides information at https://www.dpa.gov.lk/.
+
+## Security and changes
+Access controls, private storage, role restrictions and audit records reduce risk but cannot guarantee absolute security. The operator must maintain incident response, access review, backups, recovery tests and appropriate notification procedures. Material changes to processing or terms must be communicated and renewed consent obtained where required. [Version/date/contact and approval pending.]
