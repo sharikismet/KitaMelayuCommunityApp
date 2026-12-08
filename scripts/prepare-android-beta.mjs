@@ -77,7 +77,7 @@ if(firebase)writeFileSync(join(target,'android','app','google-services.json'),JS
 const manifest=join(target,'android','app','src','main','AndroidManifest.xml')
 let xml=readFileSync(manifest,'utf8')
 if(!xml.includes('</manifest>'))throw new Error('Unexpected Android manifest')
-xml=xml.replace('</manifest>', '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>')
+xml=xml.replace('</manifest>', '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />\n</manifest>')
 xml=xml.replace(/android:icon="[^"]+"/,'android:icon="@drawable/km_launcher"').replace(/android:roundIcon="[^"]+"/,'android:roundIcon="@drawable/km_launcher"')
 if(!xml.includes('android:icon="@drawable/km_launcher"'))throw new Error('Launcher icon configuration missing')
 writeFileSync(manifest,xml)
@@ -101,6 +101,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
   @Override public void onCreate(Bundle savedInstanceState) {
+    registerPlugin(KitaGalleryPlugin.class);
     super.onCreate(savedInstanceState);
     applyKitaBars();
   }
@@ -128,6 +129,99 @@ public class MainActivity extends BridgeActivity {
     WindowInsetsControllerCompat controller=WindowCompat.getInsetsController(window,window.getDecorView());
     controller.setAppearanceLightStatusBars(false);
     controller.setAppearanceLightNavigationBars(false);
+  }
+}
+`)
+// Save only user-requested PNG cards to shared media, not app-private storage.
+writeFileSync(join(javaDir,'KitaGalleryPlugin.java'),`package ${config.appId};
+import android.Manifest;
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.util.Base64;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
+
+@CapacitorPlugin(name = "KitaGallery", permissions = {
+  @Permission(alias = "legacyStorage", strings = {Manifest.permission.WRITE_EXTERNAL_STORAGE})
+})
+public class KitaGalleryPlugin extends Plugin {
+  @PluginMethod
+  public void savePng(PluginCall call) {
+    if (Build.VERSION.SDK_INT < 29 && getPermissionState("legacyStorage") != PermissionState.GRANTED) {
+      requestPermissionForAlias("legacyStorage", call, "storageResult");
+      return;
+    }
+    save(call);
+  }
+
+  @PermissionCallback
+  private void storageResult(PluginCall call) {
+    if (getPermissionState("legacyStorage") != PermissionState.GRANTED) {
+      call.reject("Storage permission denied. Allow it to save the card.");
+      return;
+    }
+    save(call);
+  }
+
+  private void save(PluginCall call) {
+    String data = call.getString("base64");
+    String name = call.getString("filename");
+    if (data == null || data.length() > 28000000 || name == null || !name.matches("janazah-[a-z0-9-]{1,100}[.]png")) {
+      call.reject("Invalid announcement image.");
+      return;
+    }
+    ContentResolver resolver = getContext().getContentResolver();
+    Uri uri = null;
+    File legacyFile = null;
+    try {
+      byte[] bytes = Base64.decode(data, Base64.DEFAULT);
+      if (bytes.length < 8 || bytes.length > 20000000 || bytes[0] != (byte)137 || bytes[1] != 80 || bytes[2] != 78 || bytes[3] != 71 ||
+          bytes[4] != 13 || bytes[5] != 10 || bytes[6] != 26 || bytes[7] != 10) throw new IOException("Invalid PNG");
+      String filename = name.substring(0, name.length()-4) + "-" + System.currentTimeMillis() + ".png";
+      ContentValues values = new ContentValues();
+      values.put(MediaStore.Images.Media.DISPLAY_NAME, filename);
+      values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+      if (Build.VERSION.SDK_INT >= 29) {
+        values.put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Kita Melayu");
+        values.put(MediaStore.Images.Media.IS_PENDING, 1);
+      } else {
+        File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Kita Melayu");
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create gallery folder");
+        legacyFile = new File(dir, filename);
+        values.put(MediaStore.Images.Media.DATA, legacyFile.getAbsolutePath());
+      }
+      uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+      if (uri == null) throw new IOException("Cannot create gallery image");
+      try (OutputStream out = resolver.openOutputStream(uri, "w")) {
+        if (out == null) throw new IOException("Cannot open gallery image");
+        out.write(bytes);
+      }
+      if (Build.VERSION.SDK_INT >= 29) {
+        ContentValues ready = new ContentValues();
+        ready.put(MediaStore.Images.Media.IS_PENDING, 0);
+        if (resolver.update(uri, ready, null, null) != 1) throw new IOException("Cannot publish gallery image");
+      }
+      JSObject result = new JSObject();
+      result.put("uri", uri.toString());
+      call.resolve(result);
+    } catch (Exception error) {
+      if (uri != null) { try { resolver.delete(uri, null, null); } catch (Exception ignored) {} }
+      if (legacyFile != null) { try { legacyFile.delete(); } catch (Exception ignored) {} }
+      call.reject("Could not save the card to Gallery. Please try again.");
+    }
   }
 }
 `)
