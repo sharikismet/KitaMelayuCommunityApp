@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Eye } from 'lucide-react'
 import { DISTRICTS } from '@/data/districts'
@@ -36,13 +36,14 @@ export function ProfileForm({ profile, onSaved, submitLabel = 'Save profile' }: 
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [formError, setFormError] = useState<string>()
   const [saving, setSaving] = useState(false)
+  const inFlight=useRef(false)
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }))
   const dobLocked = profile.identity_status === 'pending'
   const verified = profile.identity_status === 'verified' || !!profile.adult_verified_at
 
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    if(step<2){setStep(n=>n+1);window.scrollTo(0,0);return}
+  const submit = async () => {
+    // Never submit implicitly on Enter or when a step's Continue button is replaced.
+    if(step!==2||inFlight.current)return
     const errs: Record<string, string> = {}
     if (f.first_name.trim().length < 2) errs.first_name = 'Please enter your preferred first name.'
     if (!f.gender) errs.gender = 'Please choose one.'
@@ -51,6 +52,7 @@ export function ProfileForm({ profile, onSaved, submitLabel = 'Save profile' }: 
     if (f.height_cm && (Number(f.height_cm) < 120 || Number(f.height_cm) > 230)) errs.height_cm = 'Between 120 and 230 cm.'
     setErrors(errs)
     if (Object.keys(errs).length) { setStep(0); window.scrollTo(0,0); return setFormError('Please review the highlighted fields.') }
+    inFlight.current=true
     setSaving(true)
     setFormError(undefined)
     try {
@@ -73,12 +75,13 @@ export function ProfileForm({ profile, onSaved, submitLabel = 'Save profile' }: 
     } catch (err) {
       setFormError((err as Error).message)
     } finally {
+      inFlight.current=false
       setSaving(false)
     }
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-8">
+    <form onSubmit={e=>e.preventDefault()} noValidate className="flex flex-col gap-8">
       {profile.review_status === 'approved' && (
         <p className="rounded-2xl border border-gunmetal px-4 py-3 text-xs leading-relaxed text-silver">
           Your profile is approved. Changing your name, gender, marital status, location, education, occupation, “About me” or intentions sends it back for moderator review; suggestions pause meanwhile, but existing introductions continue. Questionnaire and preference changes never need re-approval.
@@ -132,7 +135,7 @@ export function ProfileForm({ profile, onSaved, submitLabel = 'Save profile' }: 
       )}
       <div className="flex gap-3">
         {step > 0 && <Button type="button" variant="outline" disabled={saving} onClick={() => { setStep(n=>n-1); window.scrollTo(0,0) }}>Back</Button>}
-        {step < 2 ? <Button type="button" className="flex-1" onClick={() => { setStep(n=>n+1); window.scrollTo(0,0) }}>Continue</Button> : <Button type="submit" className="flex-1" loading={saving}>{submitLabel}</Button>}
+        {step < 2 ? <Button key="next-profile-step" type="button" className="flex-1" onClick={() => { setStep(step+1); window.scrollTo(0,0) }}>Continue</Button> : <Button key="save-profile" type="button" className="flex-1" loading={saving} onClick={()=>void submit()}>{submitLabel}</Button>}
       </div>
     </form>
   )
