@@ -5,6 +5,7 @@
 import { registrationMetadata, validEmailCode, type RegistrationDetails } from '@/lib/registration'
 import type { User } from '@supabase/supabase-js'
 import { appUrl, friendlyError, supabase } from '@/lib/supabase'
+import {stopNativePushForLogout} from '@/lib/pushRegistration'
 
 export type Role = 'member' | 'verified_rep' | 'moderator' | 'admin'
 
@@ -110,7 +111,10 @@ export const authService = {
    * Throws if Supabase could not complete the request (the session is kept).
    */
   async signOut(scope: 'local' | 'others' = 'local') {
-    if (scope === 'local') authService.clearGuest()
+    if (scope === 'local') {
+      await stopNativePushForLogout().catch(()=>{})
+      authService.clearGuest()
+    }
     const { error } = await supabase.auth.signOut({ scope })
     if (error) throw friendlyError(error, 'We could not sign you out. Check your connection and try again.')
   },

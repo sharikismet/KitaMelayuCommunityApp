@@ -2,7 +2,16 @@
 type Position={coords:{latitude:number;longitude:number;accuracy:number}}
 type ListenerHandle={remove():void|Promise<void>}
 type BackEvent={canGoBack:boolean}
+type PushEvent={value?:string;error?:string}
 type NativePlugins={
+  PushNotifications?:{
+    checkPermissions():Promise<{receive:string}>
+    requestPermissions():Promise<{receive:string}>
+    addListener(event:'registration'|'registrationError',callback:(event:PushEvent)=>void):ListenerHandle|Promise<ListenerHandle>
+    register():Promise<void>
+    unregister():Promise<void>
+    removeAllDeliveredNotifications():Promise<void>
+  }
   LocalNotifications?:{checkPermissions():Promise<{display:string}>;requestPermissions():Promise<{display:string}>;schedule(options:{notifications:{id:number;title:string;body:string}[]}):Promise<unknown>}
 
   App?:{addListener(event:'backButton',callback:(e:BackEvent)=>void):ListenerHandle|Promise<ListenerHandle>}
