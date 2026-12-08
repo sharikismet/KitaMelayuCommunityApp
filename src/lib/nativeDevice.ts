@@ -1,7 +1,9 @@
 /** Native-only bridge; regular web builds use browser features. */
 type Position={coords:{latitude:number;longitude:number;accuracy:number}}
+type ListenerHandle={remove():void|Promise<void>}
+type BackEvent={canGoBack:boolean}
 type NativePlugins={
-  App?:{addListener(event:'backButton',callback:(e:{canGoBack:boolean})=>void):Promise<{remove():Promise<void>}>}
+  App?:{addListener(event:'backButton',callback:(e:BackEvent)=>void):ListenerHandle|Promise<ListenerHandle>}
   Geolocation?:{getCurrentPosition(options:{enableHighAccuracy:boolean;maximumAge:number;timeout:number}):Promise<Position>}
   Camera?:{getPhoto(options:{source:'CAMERA';resultType:'uri';quality:number;width:number;height:number;saveToGallery:boolean}):Promise<{webPath?:string;format:string}>}
 }
@@ -21,4 +23,27 @@ export async function takeNativePhoto():Promise<File|null>{
   const blob=await res.blob()
   const type=photo.format==='png'?'image/png':photo.format==='webp'?'image/webp':'image/jpeg'
   return new File([blob],'camera.'+(type==='image/jpeg'?'jpg':type.split('/')[1]),{type})
+}
+
+// The injected Android bridge may return a listener handle synchronously,
+// whereas the registered JS plugin returns a promise. Neither failure may
+// bring down the root router or leave an active stale listener.
+export function subscribeNativeBack(onBack:(e:BackEvent)=>void):()=>void{
+  let disposed=false
+  let handle:Promise<ListenerHandle>|undefined
+  try{
+    const app=nativePlugins()?.App
+    if(typeof app?.addListener!=='function')return ()=>{}
+    handle=Promise.resolve(app.addListener('backButton',(event)=>{
+      if(!disposed&&event)onBack(event)
+    }))
+    void handle.catch(()=>{})
+  }catch{
+    // Native integration unavailable: keep normal web navigation usable.
+  }
+  return ()=>{
+    if(disposed)return
+    disposed=true
+    void handle?.then(h=>h?.remove?.()).catch(()=>{})
+  }
 }
