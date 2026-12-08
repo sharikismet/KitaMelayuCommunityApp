@@ -113,7 +113,7 @@ export function Login() {
 export function Register() {
   const { refreshSession } = useApp()
   const nav = useNavigate()
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', phone: '', city: '', district: '', dateOfBirth: '', employment: '', occupation: '', adult: false, terms: false })
+  const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', phone: '+94 ', city: '', district: '', dateOfBirth: '', employment: '', occupation: '', adult: false, terms: false })
   const [step,setStep]=useState(0)
   const age=ageFromBirthDate(form.dateOfBirth)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -191,7 +191,7 @@ export function Register() {
         {step===0&&<>
         <Field label="Full name" maxLength={120} autoComplete="name" icon={<UserRound className="size-4" />} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} />
         <Field label="Email address" type="email" autoComplete="email" icon={<Mail className="size-4" />} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} />
-        <Field label="Mobile number (private)" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder="+94 7X XXX XXXX" value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} error={errors.phone}/>
+        <Field label="Mobile number (private)" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder="+94 7X XXX XXXX" hint="Enter your number after +94, or replace the code for an overseas number." value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} error={errors.phone}/>
         <Field label="Password" type="password" autoComplete="new-password" icon={<Lock className="size-4" />} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} error={errors.password} hint="At least 8 characters, with a letter and a number." />
         <Field label="Confirm password" type="password" autoComplete="new-password" value={form.confirm} onChange={e=>setForm({...form,confirm:e.target.value})} error={errors.confirm}/>
         </>}
