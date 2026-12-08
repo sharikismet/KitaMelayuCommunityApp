@@ -31,6 +31,7 @@ export function QuestionnaireForm({ initial, onDone, doneLabel = 'Done' }: { ini
   const customKey='custom_'+q.key
   const shareKey='share_custom_'+q.key
   const shareCustom=answers[shareKey]==='yes'
+  const autoShare=q.key==='hobbies'||q.key==='sports'
   const note=typeof answers[customKey]==='string'?String(answers[customKey]):''
   const value=answers[q.key]
 
@@ -153,7 +154,7 @@ export function QuestionnaireForm({ initial, onDone, doneLabel = 'Done' }: { ini
       </div>
       {q.kind!=='scale'&&<div className="mt-4">
         <button type="button" className="min-h-11 text-sm font-medium text-gold" onClick={()=>setCustomOpen(x=>!x)} aria-expanded={customOpen||!!note}>+ Other / add your own answer</button>
-        {(customOpen||!!note)&&<><label className="block text-xs text-silver" htmlFor={'custom-'+q.key}>Your own answer (private unless you choose to share; included in compatibility)</label><textarea id={'custom-'+q.key} value={note} maxLength={240} rows={3} onChange={e=>{update(customKey,e.target.value);if(!e.target.value.trim()&&shareCustom)update(shareKey,null)}} placeholder={q.kind==='multi'?'e.g. cycling, pottery, other interests':'Describe your answer'} className="mt-2 w-full rounded-xl border border-gunmetal bg-obsidian p-3 text-sm text-pearl"/><p className="text-right text-xs text-silver">{note.length}/240</p><p className="text-xs text-silver">{q.kind==='multi'?'Separate each additional interest with a comma.':'Your custom answer takes precedence over the selected option for matching.'} Matching compares text, not inferred meaning.</p>{!!note.trim()&&<label className="mt-3 flex min-h-11 items-start gap-2 text-sm text-silver"><input className="mt-1 size-4 shrink-0 accent-[var(--km-gold)]" type="checkbox" checked={shareCustom} onChange={e=>update(shareKey,e.target.checked?'yes':null)}/><span>Show this custom answer on my Matrimony profile when this questionnaire section is shared. Do not include phone numbers or email addresses.</span></label>}</>}
+        {(customOpen||!!note)&&<><label className="block text-xs text-silver" htmlFor={'custom-'+q.key}>{autoShare?'Other '+q.prompt.toLowerCase():'Your own answer (private unless you choose to share; included in compatibility)'}</label><textarea id={'custom-'+q.key} value={note} maxLength={240} rows={3} onChange={e=>{update(customKey,e.target.value);if(autoShare)update(shareKey,e.target.value.trim()?'yes':null);else if(!e.target.value.trim()&&shareCustom)update(shareKey,null)}} placeholder={q.kind==='multi'?'e.g. cycling, pottery, other interests':'Describe your answer'} className="mt-2 w-full rounded-xl border border-gunmetal bg-obsidian p-3 text-sm text-pearl"/><p className="text-right text-xs text-silver">{note.length}/240</p><p className="text-xs text-silver">{q.kind==='multi'?'Separate each additional interest with a comma.':'Your custom answer takes precedence over the selected option for matching.'} Matching compares text, not inferred meaning.</p>{autoShare&&<p className="mt-2 text-xs text-silver">Included in compatibility and your Matrimony profile’s shared Interests section. Do not include phone numbers or email addresses.</p>}{!autoShare&&!!note.trim()&&<label className="mt-3 flex min-h-11 items-start gap-2 text-sm text-silver"><input className="mt-1 size-4 shrink-0 accent-[var(--km-gold)]" type="checkbox" checked={shareCustom} onChange={e=>update(shareKey,e.target.checked?'yes':null)}/><span>Show this custom answer on my Matrimony profile when this questionnaire section is shared. Do not include phone numbers or email addresses.</span></label>}</>}
       </div>}
       {value!==undefined&&<button type="button" className="mt-3 min-h-11 text-xs text-silver underline" onClick={()=>update(q.key,null)}>Clear selected answer</button>}
     </fieldset>
@@ -180,7 +181,7 @@ function Inner() {
       <PageHeader title="Compatibility questionnaire" />
       <Page className="py-8 pb-16">
         <div className="mb-6">
-          <PrivacyNote>Your answers are compared on the server. Members see compatibility explanations and only the answers you choose to share. Custom answers need their own sharing permission.</PrivacyNote>
+          <PrivacyNote>Your answers are compared on the server. Members see compatibility explanations and only the answers you choose to share. Custom hobbies and sports are included automatically in your shared Interests section; other custom answers need their own sharing permission.</PrivacyNote>
         </div>
         {loading && <Skeleton className="h-96 rounded-card" />}
         {error && <ErrorState message={error.message} onRetry={reload} />}
