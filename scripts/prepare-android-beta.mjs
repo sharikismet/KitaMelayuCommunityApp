@@ -85,6 +85,52 @@ const draw=join(target,'android','app','src','main','res','drawable')
 mkdirSync(draw,{recursive:true})
 cpSync(join(root,'config','android','km_launcher.xml'),join(draw,'km_launcher.xml'))
 runNode(cap,['sync','android'],target)
+// Match the native system bars to the app's dark canvas. Keep Android system
+// controls visible and leave Capacitor's inset/keyboard management intact.
+const javaDir=join(target,'android','app','src','main','java',...config.appId.split('.'))
+const activity=join(javaDir,'MainActivity.java')
+if(!existsSync(activity))throw new Error('Generated MainActivity not found')
+writeFileSync(activity,`package ${config.appId};
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.Window;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import com.getcapacitor.BridgeActivity;
+public class MainActivity extends BridgeActivity {
+  @Override public void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    applyKitaBars();
+  }
+  @Override public void onResume() {
+    super.onResume();
+    applyKitaBars();
+  }
+  private void applyKitaBars() {
+    Window window=getWindow();
+    int dark=Color.rgb(8,8,8);
+    window.setBackgroundDrawable(new ColorDrawable(dark));
+    window.getDecorView().setBackgroundColor(dark);
+    if(getBridge()!=null && getBridge().getWebView()!=null) {
+      getBridge().getWebView().setBackgroundColor(dark);
+      if(getBridge().getWebView().getParent() instanceof android.view.View) {
+        ((android.view.View)getBridge().getWebView().getParent()).setBackgroundColor(dark);
+      }
+    }
+    if(Build.VERSION.SDK_INT>=29) {
+      window.setNavigationBarContrastEnforced(false);
+      window.setStatusBarContrastEnforced(false);
+    }
+    window.setStatusBarColor(dark);
+    window.setNavigationBarColor(dark);
+    WindowInsetsControllerCompat controller=WindowCompat.getInsetsController(window,window.getDecorView());
+    controller.setAppearanceLightStatusBars(false);
+    controller.setAppearanceLightNavigationBars(false);
+  }
+}
+`)
 cpSync(join(root,'config','capacitor.beta.json'),join(target,'beta-config-reference.json'))
 console.log('Firebase native client: '+(firebase?'configured (registration and sender not enabled)':'not configured'))
 console.log('Native project prepared at '+join(target,'android'))

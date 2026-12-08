@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { Sheet } from '@/components/ui/Sheet'
+import { Sheet, dismissTopSheet } from '@/components/ui/Sheet'
 afterEach(cleanup)
 function Example(){
   const [open,setOpen]=useState(false)
@@ -16,6 +16,8 @@ function Example(){
   </>
 }
 describe('accessible bottom sheets',()=>{
+  it('portals the panel outside animated or clipped page containers',()=>{const view=render(<div style={{transform:'translate3d(0,0,0)',overflow:'hidden'}}><Sheet open title="Confirm" onClose={vi.fn()}><button>Accept introduction</button></Sheet></div>);const panel=screen.getByRole('dialog',{name:'Confirm'});expect(view.container.contains(panel)).toBe(false);expect(panel.parentElement?.parentElement).toBe(document.body);expect(within(panel).getByRole('button',{name:'Accept introduction'})).toBeTruthy()})
+  it('native back closes top sheet via its close action',()=>{render(<Example/>);fireEvent.click(screen.getByRole('button',{name:'Open form'}));expect(dismissTopSheet()).toBe(true);expect(screen.queryByRole('dialog')).toBeNull();expect(dismissTopSheet()).toBe(false)})
   it('moves focus into the dialog, wraps tab focus and restores trigger on Escape',()=>{
     render(<Example/>)
     const trigger=screen.getByRole('button',{name:'Open form'})

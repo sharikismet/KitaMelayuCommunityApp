@@ -1,8 +1,15 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
+import { createPortal } from 'react-dom'
 
 const opened: HTMLElement[] = []
 let previousOverflow = ''
+export function dismissTopSheet():boolean{
+ const panel=opened[opened.length-1]
+ if(!panel)return false
+ panel.querySelector<HTMLButtonElement>('[data-sheet-close]')?.click()
+ return true
+}
 const focusableSelector = 'a[href],button,input,select,textarea,[tabindex],[contenteditable="true"]'
 function tabStops(panel: HTMLElement) {
   return Array.from(panel.querySelectorAll<HTMLElement>(focusableSelector)).filter(el =>
@@ -67,11 +74,11 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     }
   }, [open])
   if (!open) return null
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center lg:items-center" >
-      <button aria-hidden="true" tabIndex={-1} type="button" onClick={onClose} className="absolute inset-0 animate-fade bg-black/70 backdrop-blur-sm" />
-      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title || 'Dialog'} className="relative max-h-[88dvh] w-full max-w-lg animate-sheet overflow-y-auto overscroll-contain rounded-t-sheet border-t hairline-gold bg-graphite pb-safe lg:animate-fade-up lg:rounded-sheet lg:border">
-        <div className="sticky top-0 z-10 flex items-center justify-between bg-graphite/95 px-6 pb-3 pt-4 backdrop-blur">
+  return createPortal(
+    <div className="fixed inset-0 z-[90] flex items-end justify-center lg:items-center" >
+      <button aria-hidden="true" tabIndex={-1} type="button" onClick={onClose} className="absolute inset-0 bg-black/65" />
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title || 'Dialog'} className="relative max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-sheet border-t hairline-gold bg-graphite text-pearl pb-safe lg:rounded-sheet lg:border">
+        <div className="sticky top-0 z-10 flex items-center justify-between bg-graphite px-6 pb-3 pt-4">
           <span className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-gunmetal lg:hidden" />
           <h3 className="mt-2 text-base font-semibold">{title}</h3>
           <button data-sheet-close type="button" onClick={onClose} aria-label="Close dialog" className="mt-2 grid size-11 place-items-center rounded-full text-silver hover:bg-pearl/5 hover:text-pearl">
@@ -80,6 +87,6 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
         </div>
         <div className="px-6 pb-8">{children}</div>
       </div>
-    </div>
+    </div>,document.body
   )
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { useApp } from './AppContext'
 import { subscribeNativeBack, nativeBackAction, exitNativeApp, requestFirstLaunchPermissions } from '@/lib/nativeDevice'
+import { dismissTopSheet } from '@/components/ui/Sheet'
 import { Splash } from '@/screens/Splash'
 
 /** Top-level route: plays the splash once per launch and routes recovery links. */
@@ -17,6 +18,7 @@ export function Root() {
     return subscribeNativeBack(({ canGoBack }) => {
     const dialogs=document.querySelectorAll<HTMLDialogElement>('dialog[open]')
     const dialog=dialogs[dialogs.length-1]
+    if(!dialog&&dismissTopSheet())return
     const action=nativeBackAction(currentPath.current,canGoBack,Number(window.history.state?.idx??0),!!dialog)
     if(action==='close'){dialog?.close();return}
     if(action==='exit'){void exitNativeApp().catch(()=>{});return}
