@@ -262,7 +262,7 @@ function InPersonSheet({ pid, name, onClose, onDone, request }: { pid: string | 
       <div className="flex flex-col gap-4">
         <p className="text-sm leading-relaxed text-silver">
           {request?.method === 'document'
-            ? 'Confirm only what the document genuinely shows. The document is deleted once you record the decision.'
+            ? 'Confirm only what the document genuinely shows. The document is queued for deletion when you record the decision.'
             : 'Record an in-person check of an original government ID. Do not record identity numbers or keep copies.'}
         </p>
         <Check checked={identity} onChange={setIdentity}>
@@ -409,7 +409,7 @@ function Documents({ isAdmin, enabled, onChanged }: { isAdmin: boolean; enabled:
           <div className="flex-1">
             <p className="text-sm font-medium">Identity document uploads</p>
             <p className="mt-1 text-xs leading-relaxed text-silver">
-              {enabled ? 'Members can upload an ID image for review.' : 'Off. Members are verified in person by an authorised reviewer; no documents are collected.'} Keep this off until automatic server-side deletion of documents is configured — deletion currently relies on a reviewer’s app and is confirmed by the database below.
+              {enabled ? 'Members can upload identity documents privately for review.' : 'Online ID uploads are disabled. No new documents are collected.'} After review or withdrawal, removal is queued and attempted immediately. The configured server cleanup worker retries eligible files; keep uploads off if automatic cleanup is not healthy. A queued file is not yet deleted.
             </p>
           </div>
           {isAdmin && (
@@ -430,7 +430,7 @@ function Documents({ isAdmin, enabled, onChanged }: { isAdmin: boolean; enabled:
         </div>
       </Card>
       <section>
-        <h2 className="mb-3 px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">Awaiting confirmed deletion</h2>
+        <div className="mb-3 flex items-center justify-between gap-2"><h2 className="px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">Awaiting confirmed deletion</h2><Button size="sm" variant="outline" onClick={()=>{reload();onChanged()}}>Refresh</Button></div>
         {loading && <Skeleton className="h-20 rounded-card" />}
         {error && <ErrorState message={error.message} onRetry={reload} />}
         {data && !data.length && <p className="px-1 text-sm text-silver">No documents are waiting to be deleted.</p>}
