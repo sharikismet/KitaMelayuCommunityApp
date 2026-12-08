@@ -1,3 +1,4 @@
+import {notificationCopy} from '../../supabase/functions/_shared/notificationCopy'
 /** Native-only bridge; regular web builds use browser features. */
 type Position={coords:{latitude:number;longitude:number;accuracy:number}}
 type ListenerHandle={remove():void|Promise<void>}
@@ -66,9 +67,11 @@ export async function enableDeviceNotifications():Promise<boolean>{
  if(permission.display==='granted')return true
  return (await plugin.requestPermissions()).display==='granted'
 }
-/** Generic lock-screen content only; never expose a private notification payload. */
-export async function showDeviceNotification():Promise<void>{
+/** Category-only lock-screen content; never use inbox title/body or names. */
+let nextAlertId=100000
+export async function showDeviceNotification(kind?:unknown):Promise<void>{
  const plugin=nativePlugins()?.LocalNotifications
  if(!plugin||(await plugin.checkPermissions()).display!=='granted')return
- await plugin.schedule({notifications:[{id:20261208,title:'Kita Melayu',body:'You have a new update. Open Kita Melayu to view it.'}]})
+ nextAlertId=nextAlertId>=2147483646?100000:nextAlertId+1
+ await plugin.schedule({notifications:[{id:nextAlertId,...notificationCopy(kind)}]})
 }
