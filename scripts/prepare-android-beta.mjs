@@ -50,7 +50,7 @@ import { readdirSync } from 'node:fs'
 function readdir(dir){return readdirSync(dir,{withFileTypes:true})}
 scan(out)
 writeFileSync(join(target,'capacitor.config.json'),JSON.stringify(config,null,2))
-writeFileSync(join(target,'package.json'),JSON.stringify({name:'kita-melayu-beta',private:true,version:'0.1.0',dependencies:{'@capacitor/core':version,'@capacitor/android':version,'@capacitor/app':'8.0.0','@capacitor/geolocation':'8.0.0','@capacitor/camera':'8.0.0'},devDependencies:{'@capacitor/cli':version}},null,2))
+writeFileSync(join(target,'package.json'),JSON.stringify({name:'kita-melayu-beta',private:true,version:'0.1.0',dependencies:{'@capacitor/core':version,'@capacitor/android':version,'@capacitor/app':'8.0.0','@capacitor/geolocation':'8.0.0','@capacitor/camera':'8.0.0','@capacitor/local-notifications':'8.0.0'},devDependencies:{'@capacitor/cli':version}},null,2))
 // Use npm executable in its normal platform-specific shell; arguments are fixed,
 // no credentials, project URLs or user input are interpolated into the command.
 const npm=spawnSync(process.platform==='win32'?'npm.cmd':'npm',['install','--no-audit','--no-fund'],{cwd:target,stdio:'inherit',shell:process.platform==='win32'})
@@ -60,7 +60,7 @@ runNode(cap,['add','android'],target)
 const manifest=join(target,'android','app','src','main','AndroidManifest.xml')
 let xml=readFileSync(manifest,'utf8')
 if(!xml.includes('</manifest>'))throw new Error('Unexpected Android manifest')
-xml=xml.replace('</manifest>', '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n</manifest>')
+xml=xml.replace('</manifest>', '    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n</manifest>')
 xml=xml.replace(/android:icon="[^"]+"/,'android:icon="@drawable/km_launcher"').replace(/android:roundIcon="[^"]+"/,'android:roundIcon="@drawable/km_launcher"')
 if(!xml.includes('android:icon="@drawable/km_launcher"'))throw new Error('Launcher icon configuration missing')
 writeFileSync(manifest,xml)

@@ -1,17 +1,16 @@
 import { useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { GitFork, PauseCircle, PlayCircle, Trash2 } from 'lucide-react'
+import { Link } from 'react-router'
+import { GitFork, PauseCircle, PlayCircle } from 'lucide-react'
 import { SHAREABLE_SECTIONS } from '@/data/matrimony'
 import { matrimonyService, type MyMatrimonyProfile } from '@/services/matrimony'
 import { useMyMatrimony } from '@/hooks/useMyMatrimony'
 import { GuestGate } from '@/components/GuestGate'
 import { Page, PageHeader } from '@/components/layout/PageHeader'
 import { Button } from '@/components/ui/Button'
-import { Field } from '@/components/ui/Field'
 import { Card, ErrorState, Skeleton, Toggle } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
 import { NeedsProfile } from './Gate'
-import { ConfirmSheet, OptionPill, PrivacyNote, Suspended } from './shared'
+import { OptionPill, PrivacyNote, Suspended } from './shared'
 
 export function MatrimonySettings() {
   return (
@@ -50,10 +49,7 @@ function Row({ title, body, children }: { title: string; body: string; children:
 
 function SettingsBody({ profile, reload }: { profile: MyMatrimonyProfile; reload: () => void }) {
   const toast = useToast()
-  const nav = useNavigate()
   const [sections, setSections] = useState(profile.shared_sections)
-  const [del, setDel] = useState(false)
-  const [confirmText, setConfirmText] = useState('')
   const run = async (fn: () => Promise<void>, msg: string) => {
     try {
       await fn()
@@ -115,7 +111,7 @@ function SettingsBody({ profile, reload }: { profile: MyMatrimonyProfile; reload
       </section>
 
       <section>
-        <h2 className="mb-3 px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">Take a break or leave</h2>
+        <h2 className="mb-3 px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">Take a break</h2>
         <Card className="flex flex-col gap-4 p-5">
           {profile.status === 'paused' ? (
             <div className="flex flex-wrap items-center gap-4">
@@ -132,32 +128,12 @@ function SettingsBody({ profile, reload }: { profile: MyMatrimonyProfile; reload
               </Button>
             </div>
           ) : null}
-          <div className="flex flex-wrap items-center gap-4 border-t border-gunmetal pt-4">
-            <p className="flex-1 text-sm text-silver">Permanently delete your matrimonial profile, answers, photographs, interests and introductions. Your community account is kept.</p>
-            <Button size="sm" variant="danger" icon={<Trash2 className="size-4" />} onClick={() => setDel(true)}>
-              Delete
-            </Button>
-          </div>
+
         </Card>
       </section>
       <PrivacyNote>Your community profile, organisation memberships and event registrations are separate and are never affected by these settings.</PrivacyNote>
 
-      <ConfirmSheet
-        open={del}
-        onClose={() => setDel(false)}
-        title="Delete matrimonial profile"
-        tone="danger"
-        confirm="Delete permanently"
-        body="This removes your matrimonial profile, questionnaire answers, preferences, photographs, saved profiles, interests, introductions and private matrimonial conversations. Stored photographs and verification documents are queued for secure removal. Removal may not be immediate. People you were introduced to will be told an introduction has ended. This cannot be undone."
-        onConfirm={async () => {
-          if (confirmText.trim().toUpperCase() !== 'DELETE') throw new Error('Type DELETE to confirm.')
-          await matrimonyService.deleteProfile(profile.public_id)
-          toast('Your matrimonial profile has been deleted')
-          nav('/matches', { replace: true })
-        }}
-      >
-        <Field label="Type DELETE to confirm" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoCapitalize="characters" />
-      </ConfirmSheet>
+
     </>
   )
 }

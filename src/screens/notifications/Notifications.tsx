@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/Button'
 import { Card, EmptyState, ErrorState, Skeleton } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
 import { cn } from '@/lib/asset'
+import {enableDeviceNotifications,nativePlugins} from '@/lib/nativeDevice'
 
 export function Notifications() {
   return (
@@ -72,6 +73,7 @@ function Inner() {
         }
       />
       <Page className="py-6 pb-14">
+        {nativePlugins()?.LocalNotifications&&<Card className="mb-4 p-4"><p className="text-sm font-medium">Device notifications</p><p className="mt-1 text-xs text-silver">Allow private, generic device alerts for updates received while the app is connected. Background push is not configured yet.</p><Button className="mt-3" size="sm" variant="outline" onClick={async()=>{try{toast(await enableDeviceNotifications()?'Device notifications allowed':'Notifications not allowed. Check Android app settings.')}catch{toast('Could not request notification permission.')}}}>Enable device notifications</Button></Card>}
         {unread > 0 && (
           <div className="mb-4 flex justify-end">
             <Button size="sm" variant="ghost" icon={<CheckCheck className="size-3.5" />} onClick={markAll}>

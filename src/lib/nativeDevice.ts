@@ -3,6 +3,8 @@ type Position={coords:{latitude:number;longitude:number;accuracy:number}}
 type ListenerHandle={remove():void|Promise<void>}
 type BackEvent={canGoBack:boolean}
 type NativePlugins={
+  LocalNotifications?:{checkPermissions():Promise<{display:string}>;requestPermissions():Promise<{display:string}>;schedule(options:{notifications:{id:number;title:string;body:string}[]}):Promise<unknown>}
+
   App?:{addListener(event:'backButton',callback:(e:BackEvent)=>void):ListenerHandle|Promise<ListenerHandle>}
   Geolocation?:{getCurrentPosition(options:{enableHighAccuracy:boolean;maximumAge:number;timeout:number}):Promise<Position>}
   Camera?:{getPhoto(options:{source:'CAMERA';resultType:'uri';quality:number;width:number;height:number;saveToGallery:boolean}):Promise<{webPath?:string;format:string}>}
@@ -46,4 +48,18 @@ export function subscribeNativeBack(onBack:(e:BackEvent)=>void):()=>void{
     disposed=true
     void handle?.then(h=>h?.remove?.()).catch(()=>{})
   }
+}
+
+export async function enableDeviceNotifications():Promise<boolean>{
+ const plugin=nativePlugins()?.LocalNotifications
+ if(!plugin)return false
+ const permission=await plugin.checkPermissions()
+ if(permission.display==='granted')return true
+ return (await plugin.requestPermissions()).display==='granted'
+}
+/** Generic lock-screen content only; never expose a private notification payload. */
+export async function showDeviceNotification():Promise<void>{
+ const plugin=nativePlugins()?.LocalNotifications
+ if(!plugin||(await plugin.checkPermissions()).display!=='granted')return
+ await plugin.schedule({notifications:[{id:20261208,title:'Kita Melayu',body:'You have a new update. Open Kita Melayu to view it.'}]})
 }

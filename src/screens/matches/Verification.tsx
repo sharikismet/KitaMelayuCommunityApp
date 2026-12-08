@@ -18,7 +18,7 @@ import { VerificationRecords } from './Review'
 
 /**
  * Identity and adult-age verification by an authorised Kita reviewer. Never simulated: only a
- * reviewer's recorded decision sets "verified". In-person checks are preferred and collect nothing.
+ * reviewer's recorded decision sets "verified". Online documents are the preferred workflow; legacy in-person requests remain reviewable.
  */
 export function VerificationPanel({ profile, onChanged }: { profile: MyMatrimonyProfile; onChanged: () => void }) {
   const toast = useToast()
@@ -78,18 +78,6 @@ export function VerificationPanel({ profile, onChanged }: { profile: MyMatrimony
       <VerificationRecords p={profile} />
       {!verified && !pending && (
         <>
-          {!docs.data&&<Card className="p-5">
-            <p className="text-sm font-medium">Verify in person</p>
-            <PrivacyNote>
-              An authorised Kita reviewer checks an original government ID (NIC, passport or driving licence) with you in person. Nothing is uploaded, no copies are kept and no identity numbers are recorded — only that your identity and adult age were confirmed, by whom and when.
-            </PrivacyNote>
-            <Check checked={consent} onChange={setConsent}>
-              I consent to an authorised Kita reviewer checking my government ID in person to confirm my identity and that I am 18 or over.
-            </Check>
-            <Button className="mt-4" disabled={!consent} loading={busy} onClick={() => run(matrimonyService.requestInPerson, 'In-person verification requested')}>
-              Request in-person verification
-            </Button>
-          </Card>}
           {docs.data ? (
             <Card className="flex flex-col gap-4 p-5">
               <p className="text-sm font-medium">Upload your government ID</p>
@@ -107,7 +95,7 @@ export function VerificationPanel({ profile, onChanged }: { profile: MyMatrimony
               </Button>
             </Card>
           ) : (
-            <p className="px-1 text-[0.7rem] leading-relaxed text-silver">Remote ID upload (front and back for NIC or driving licence) is not available until secure automatic deletion is verified. For now, request an in-person check. Do not send ID photos through messages.</p>
+            <Card className="p-5"><p className="text-sm font-medium">Online ID verification</p><p className="mt-2 text-xs text-silver">{docs.loading?'Checking secure upload availability…':'Online ID uploads are temporarily unavailable. You can complete and submit the rest of your application, then return here once document handling is enabled. Do not send ID photos through messages.'}</p><Button type="button" variant="outline" size="sm" className="mt-3" onClick={docs.reload}>Check availability again</Button></Card>
           )}
         </>
       )}

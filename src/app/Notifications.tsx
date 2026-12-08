@@ -5,6 +5,7 @@ import { notificationService } from '@/services/notifications'
 import { eventService } from '@/services/events'
 import { matrimonyService } from '@/services/matrimony'
 import { communityService } from '@/services/community'
+import {showDeviceNotification} from '@/lib/nativeDevice'
 
 type Ctx = { unread: number; unreadMessages: number; refresh: () => Promise<void>; version: number }
 const NotificationsCtx = createContext<Ctx>({ unread: 0, unreadMessages: 0, refresh: async () => {}, version: 0 })
@@ -56,8 +57,9 @@ function AccountNotifications({userId,children}:{userId:string|undefined;childre
     }
     const channel = supabase
       .channel(`notifications:${userId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, () => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, (payload) => {
         if (!active.current) return
+        if(payload?.eventType==='INSERT')void showDeviceNotification().catch(()=>{})
         setVersion((v) => v + 1)
         void refresh()
       })

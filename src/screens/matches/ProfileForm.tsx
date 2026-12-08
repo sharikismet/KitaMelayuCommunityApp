@@ -14,6 +14,7 @@ import { ErrorState, Skeleton } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
 import { NeedsProfile } from './Gate'
 import { OptionPill } from './shared'
+import { DeleteMatrimony } from './DeleteMatrimony'
 
 /** Matrimonial profile basics. Separate from the community profile and private by default. */
 export function ProfileForm({ profile, onSaved, submitLabel = 'Save profile' }: { profile: MyMatrimonyProfile; onSaved: () => void; submitLabel?: string }) {
@@ -166,7 +167,7 @@ function Inner() {
         {loading && <Skeleton className="h-96 rounded-card" />}
         {error && <ErrorState message={error.message} onRetry={reload} />}
         {!loading && !error && !profile && <NeedsProfile />}
-        {profile && <ProfileForm profile={profile} onSaved={reload} />}
+        {profile && <><ProfileForm profile={profile} onSaved={reload} /><DeleteMatrimony key={profile.public_id} profile={profile}/></>}
       </Page>
     </>
   )
