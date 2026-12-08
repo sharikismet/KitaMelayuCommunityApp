@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
-import { Bell, BellRing, Bookmark, Building2, ChevronRight, ClipboardCheck, Flag, Heart, HeartHandshake, HelpCircle, KeyRound, LayoutDashboard, LogIn, LogOut, MessageCircle, Moon, Pencil, Plus, Settings, Shield, ShieldCheck, Ticket, UserPlus, UserRound, Users, GitFork, Inbox, HardDrive } from 'lucide-react'
+import { Bell, BellRing, Bookmark, Building2, ChevronRight, ClipboardCheck, Heart, HeartHandshake, HelpCircle, KeyRound, LayoutDashboard, LogIn, LogOut, MessageCircle, Moon, Pencil, Plus, Settings, Shield, Ticket, UserPlus, UserRound, Users, GitFork, Inbox, HardDrive, Trash2 } from 'lucide-react'
 import { initialsOf, useApp } from '@/app/AppContext'
 import { useNotifications } from '@/app/Notifications'
 import { useMyOrganisations } from '@/hooks/useMyOrganisations'
 import { useMyMatrimony } from '@/hooks/useMyMatrimony'
 import { useSignOut } from '@/hooks/useSignOut'
-import { canReviewJanazah, isAdmin, isStaff, platformRoleLabel } from '@/lib/roles'
+import { platformRoleLabel } from '@/lib/roles'
 import { LOCALES } from '@/i18n/locales'
 import { Avatar } from '@/components/ui/primitives'
 import { cn } from '@/lib/asset'
@@ -23,7 +23,6 @@ function useAccountGroups(): { groups: Group[]; signOutItem: Item | null } {
   const orgs = useMyOrganisations()
   const matrimony = useMyMatrimony()
   const { signOut, busy } = useSignOut()
-  const roles = session?.user?.roles
 
   if (session?.kind !== 'user') {
     return {
@@ -49,15 +48,6 @@ function useAccountGroups(): { groups: Group[]; signOutItem: Item | null } {
   }))
   if (orgs.dashboards.length) dashboards.push({ label: 'Event drafts', to: '/events/drafts', icon: <ClipboardCheck className={ico} /> })
   const m = matrimony.profile
-  const moderation: Item[] = [
-    ...(isStaff(roles) || roles?.includes('verified_rep') ? [{ label: 'Administration Centre', to: '/admin', icon: <LayoutDashboard className={ico} /> }] : []),
-    ...(canReviewJanazah(roles) ? [{ label: 'Janazah moderation', to: '/janazah/moderation', icon: <ShieldCheck className={ico} /> }] : []),
-    ...(isAdmin(roles) ? [{ label: 'Organisation verification', to: '/associations/moderation', icon: <Building2 className={ico} /> }] : []),
-    // Platform roles only: organisation officers never receive matrimonial moderation access.
-    ...(isStaff(roles) ? [{ label: 'Matrimony moderation', to: '/matches/moderation', icon: <HeartHandshake className={ico} /> }] : []),
-    ...(isStaff(roles) ? [{ label: 'Kita Roots reports', to: '/roots/moderation', icon: <GitFork className={ico} /> }] : []),
-    ...(isStaff(roles) ? [{ label: 'Community reports', to: '/community/moderation', icon: <Flag className={ico} /> }] : []),
-  ]
 
   return {
     signOutItem: { label: 'Sign out', icon: <LogOut className={ico} />, onClick: () => void signOut(), busy },
@@ -89,7 +79,7 @@ function useAccountGroups(): { groups: Group[]; signOutItem: Item | null } {
         ],
       },
       {
-        title: 'Kita Matrimony',
+        title: 'Matrimony',
         items: m
           ? [
               { label: 'Matrimonial profile', to: '/matches', icon: <Heart className={ico} />, value: m.suspended_at ? 'Suspended' : m.review_status === 'pending' ? 'In review' : m.review_status === 'changes_requested' ? 'Changes requested' : m.review_status === 'rejected' ? 'Not approved' : m.status === 'draft' ? (m.review_status === 'approved' ? 'Approved' : 'Draft') : m.status === 'paused' ? 'Paused' : m.is_visible ? 'Visible' : 'Hidden' },
@@ -100,17 +90,17 @@ function useAccountGroups(): { groups: Group[]; signOutItem: Item | null } {
               { label: 'Family involvement', to: '/matches/family', icon: <Users className={ico} /> },
             ]
           : [
-              { label: 'Kita Matrimony', to: '/matches', icon: <Heart className={ico} />, value: 'Not started' },
+              { label: 'Matrimony', to: '/matches', icon: <Heart className={ico} />, value: 'Not started' },
               { label: 'Family invitations', to: '/matches/family', icon: <Users className={ico} /> },
             ],
       },
       {
-        title: 'Kita Roots',
+        title: 'Family Roots',
         items: [
           { label: 'My family trees', to: '/roots', icon: <GitFork className={ico} /> },
           { label: 'Family invitations', to: '/roots/invitations', icon: <Inbox className={ico} /> },
           { label: 'How are we related?', to: '/roots/related', icon: <Users className={ico} /> },
-          { label: 'Kita Roots privacy', to: '/roots/privacy', icon: <Shield className={ico} /> },
+          { label: 'Family Roots privacy', to: '/roots/privacy', icon: <Shield className={ico} /> },
         ],
       },
       {
@@ -126,10 +116,12 @@ function useAccountGroups(): { groups: Group[]; signOutItem: Item | null } {
           { label: 'Privacy & visibility', to: '/settings/privacy', icon: <Shield className={ico} /> },
           { label: 'My storage', to: '/settings/storage', icon: <HardDrive className={ico} /> },
           { label: 'Account & security', to: '/settings/security', icon: <KeyRound className={ico} /> },
+          { label: 'Notifications', to: '/notifications', icon: <Bell className={ico} /> },
+          { label: 'Delete account', to: '/settings/account', icon: <Trash2 className={ico} /> },
           { label: 'Appearance & language', to: '/settings/preferences', icon: <Moon className={ico} />, value: `${theme === 'dark' ? 'Obsidian' : 'Ivory'} · ${LOCALES.find((l) => l.code === locale)?.label}` },
         ],
       },
-      ...(moderation.length ? [{ title: 'Moderation', items: moderation }] : []),
+
       { title: 'Support', items: [{ label: 'Help & support', to: '/help', icon: <HelpCircle className={ico} /> }] },
     ],
   }
@@ -160,7 +152,7 @@ export function AccountMenuList({ onNavigate, variant = 'popover' }: { onNavigat
   return (
     <div className="flex flex-col gap-4">
       <AccountHeader onNavigate={onNavigate} />
-      {groups.map((g) => (
+      {groups.filter(g => !page || ['Account', 'Settings', 'Support'].includes(g.title)).map((g) => (
         <div key={g.title} role="group" aria-label={g.title}>
           <p className="mb-1 px-3 text-[0.6rem] font-semibold uppercase tracking-[0.22em] text-silver">{g.title}</p>
           <div className={cn(page && 'rounded-card border border-gunmetal bg-carbon p-1')}>

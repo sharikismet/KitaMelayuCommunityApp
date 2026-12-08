@@ -66,7 +66,7 @@ export function Explore() {
               <GitFork className="size-5 text-gold" strokeWidth={1.4} />
             </div>
             <div className="relative min-w-0 flex-1">
-              <p className="text-[0.95rem] font-medium">Kita Roots</p>
+              <p className="text-[0.95rem] font-medium">Family Roots</p>
               <p className="mt-0.5 text-xs leading-relaxed text-silver">Build private family trees and, with consent, discover how Sri Lankan Malay families are connected.</p>
             </div>
             <ChevronRight className="relative size-4 text-gold" />

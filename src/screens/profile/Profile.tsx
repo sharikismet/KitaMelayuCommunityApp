@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Bell, Bookmark, Building2, ChevronRight, GitFork, Globe, Heart, HelpCircle, KeyRound, LayoutDashboard, LogIn, LogOut, MapPin, Moon, Pencil, Plus, Settings, Shield, Ticket, Trash2, UserPlus, UserRound } from 'lucide-react'
+import { Bell, Bookmark, Building2, ChevronRight, GitFork, Globe, Heart, HelpCircle, KeyRound, LayoutDashboard, LogIn, LogOut, MapPin, Moon, Pencil, Plus, Settings, Shield, Ticket, UserPlus, UserRound } from 'lucide-react'
 import { initialsOf, useApp } from '@/app/AppContext'
 import { profileService, type ProfileStats } from '@/services/profile'
 import { LOCALES } from '@/i18n/locales'
@@ -11,7 +11,7 @@ import { Avatar, Card, Skeleton, Verified } from '@/components/ui/primitives'
 import { useMyOrganisations } from '@/hooks/useMyOrganisations'
 import { useMyMatrimony } from '@/hooks/useMyMatrimony'
 import { useSignOut } from '@/hooks/useSignOut'
-import { platformRoleLabel } from '@/lib/roles'
+import { canReviewJanazah, isAdmin, isStaff, platformRoleLabel } from '@/lib/roles'
 import { membershipLabel, OrgStatusBadge } from '@/screens/associations/shared'
 
 function Row({ icon, label, to, value, onClick, danger, disabled }: { icon: ReactNode; label: string; to?: string; value?: string; onClick?: () => void; danger?: boolean; disabled?: boolean }) {
@@ -47,6 +47,7 @@ export function Profile() {
   const matrimony = useMyMatrimony().profile
   const user = session?.user
   const guest = session?.kind === 'guest'
+  const roles = user?.roles
   const initials = initialsOf(user?.name)
   const ico = 'size-[1.1rem]'
   const [stats, setStats] = useState<ProfileStats | null>(null)
@@ -138,7 +139,7 @@ export function Profile() {
               value={!matrimony ? 'Not started' : matrimony.suspended_at ? 'Suspended' : matrimony.review_status === 'pending' ? 'Awaiting review' : matrimony.review_status === 'changes_requested' ? 'Changes requested' : matrimony.review_status === 'rejected' ? 'Not approved' : matrimony.status === 'draft' ? (matrimony.review_status === 'approved' ? 'Approved · not active' : 'Draft · private') : matrimony.status === 'paused' ? 'Paused' : matrimony.is_visible ? 'Visible to eligible members' : 'Hidden'}
             />
             {matrimony && <Row icon={<Bookmark className={ico} />} label="Saved matrimonial profiles" to="/matches?tab=saved" />}
-            <Row icon={<GitFork className={ico} />} label="Kita Roots family trees" to="/roots" value={stats ? (stats.family ? `${stats.family} · private` : 'None yet') : 'Private'} />
+            <Row icon={<GitFork className={ico} />} label="Family Roots" to="/roots" value={stats ? (stats.family ? `${stats.family} · private` : 'None yet') : 'Private'} />
             <Row icon={<UserPlus className={ico} />} label="Member connections" to="/connections" value={stats ? `${stats.connections}` : undefined} />
           </Group>
         )}
@@ -169,7 +170,26 @@ export function Profile() {
             <p className="mt-2 px-1 text-[0.68rem] text-silver">Organisation roles apply only within that organisation and are separate from your platform role.</p>
           </section>
         )}
+        {!guest && <Group title="Community tools">
+          <Row icon={<UserRound className={ico} />} label="Community feed" to="/community" />
+          <Row icon={<UserPlus className={ico} />} label="My groups" to="/groups" />
+          <Row icon={<Bell className={ico} />} label="Janazah district alerts" to="/janazah/alerts" />
+          {matrimony && <Row icon={<Heart className={ico} />} label="Introductions" to="/matches?tab=introductions" />}
+          {matrimony && <Row icon={<Shield className={ico} />} label="Matrimony privacy" to="/matches/settings" />}
+          <Row icon={<Heart className={ico} />} label="Matrimony family involvement" to="/matches/family" />
+          <Row icon={<GitFork className={ico} />} label="Family invitations" to="/roots/invitations" />
+          <Row icon={<GitFork className={ico} />} label="How are we related?" to="/roots/related" />
+          <Row icon={<Shield className={ico} />} label="Family Roots privacy" to="/roots/privacy" />
+          {orgs.dashboards.length>0&&<Row icon={<Ticket className={ico} />} label="Event drafts" to="/events/drafts" />}
+        </Group>}
+        {(isStaff(roles) || roles?.includes('verified_rep') || canReviewJanazah(roles)) && <Group title="Moderation & administration">
+          {(isStaff(roles) || roles?.includes('verified_rep')) && <Row icon={<LayoutDashboard className={ico} />} label="Administration Centre" to="/admin" />}
+          {canReviewJanazah(roles) && <Row icon={<Shield className={ico} />} label="Janazah moderation" to="/janazah/moderation" />}
+          {isAdmin(roles) && <Row icon={<Building2 className={ico} />} label="Organisation verification" to="/associations/moderation" />}
+          {isStaff(roles) && <><Row icon={<Heart className={ico} />} label="Matrimony moderation" to="/matches/moderation" /><Row icon={<GitFork className={ico} />} label="Family Roots reports" to="/roots/moderation" /><Row icon={<Shield className={ico} />} label="Community reports" to="/community/moderation" /></>}
+        </Group>}
         <Group title="Preferences">
+          <Row icon={<Settings className={ico} />} label="Settings" to="/account" />
           <Row icon={<Moon className={ico} />} label="Appearance" to="/settings/preferences" value={theme === 'dark' ? 'Obsidian' : 'Ivory'} />
           <Row icon={<Globe className={ico} />} label="Language" to="/settings/preferences" value={LOCALES.find((l) => l.code === locale)?.label} />
           {!guest && <Row icon={<Shield className={ico} />} label="Privacy & visibility" to="/settings/privacy" />}
@@ -183,13 +203,6 @@ export function Profile() {
             <Row icon={<KeyRound className={ico} />} label="Account & security" to="/settings/security" />
             <Row icon={<LogOut className={ico} />} label={signingOut ? 'Signing out…' : 'Sign out'} onClick={logout} disabled={signingOut} />
           </Group>
-        )}
-        {!guest && (
-          <section aria-label="Danger zone">
-            <Card className="border-red-400/20">
-              <Row icon={<Trash2 className={ico} />} label="Delete account" to="/settings/account" danger />
-            </Card>
-          </section>
         )}
         <div className="pt-4 text-center">
           <GoldRule className="mx-auto max-w-[10rem]" />

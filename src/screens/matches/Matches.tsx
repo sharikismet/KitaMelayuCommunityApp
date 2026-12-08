@@ -33,7 +33,7 @@ const TABS: [Tab, string][] = [
 
 export function Matches() {
   return (
-    <GuestGate title="Kita Matrimony" body="Respectful, marriage-oriented introductions for consenting Sri Lankan Malay adults. Sign in to learn more.">
+    <GuestGate title="Matrimony" body="Respectful, marriage-oriented introductions for consenting Sri Lankan Malay adults. Sign in to learn more.">
       <MatchesInner />
     </GuestGate>
   )
@@ -65,7 +65,7 @@ function Intro() {
         <Songket opacity={0.06} className="[mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]" />
         <div className="absolute -right-24 -top-24 size-80 rounded-full bg-gold/10 blur-3xl" />
         <Page className="relative py-14 lg:py-20">
-          <Eyebrow>Kita Matrimony</Eyebrow>
+          <Eyebrow>Matrimony</Eyebrow>
           <h1 className="mt-4 max-w-xl font-brand text-[2.1rem] leading-tight tracking-wide lg:text-[2.6rem]">Marriage-minded introductions, with dignity.</h1>
           <p className="mt-5 max-w-lg text-[0.95rem] leading-relaxed text-silver">
             A private, respectful space for consenting Sri Lankan Malay adults — in Sri Lanka and overseas — who are seeking marriage. Optional, separate from your community profile, and guided by your values and your family.
@@ -164,7 +164,7 @@ function Hub({ profile, reload }: { profile: MyMatrimonyProfile; reload: () => v
       <Page className="pt-8 lg:pt-12">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <Eyebrow>Kita Matrimony</Eyebrow>
+            <Eyebrow>Matrimony</Eyebrow>
             <h1 className="mt-2 font-brand text-[1.85rem] tracking-wide">Introductions</h1>
           </div>
           <Link to="/matches/settings" aria-label="Matrimony privacy & settings" className="mt-1 grid size-10 place-items-center rounded-full border border-gunmetal text-silver hover:text-gold">
@@ -338,7 +338,7 @@ function Discover({ profile }: { profile: MyMatrimonyProfile }) {
             <EmptyState
               icon={<Heart className="size-5" strokeWidth={1.5} />}
               title={active ? 'No members match these filters' : 'No compatible members yet'}
-              body={active ? 'Try widening your filters.' : 'Kita Matrimony only suggests real members who are mutually eligible with you. As more members join and complete their profiles, suggestions will appear here. You could also review your essential requirements.'}
+              body={active ? 'Try widening your filters.' : 'Matrimony only suggests real members who are mutually eligible with you. As more members join and complete their profiles, suggestions will appear here. You could also review your essential requirements.'}
               action={
                 <Link to={active ? '#' : '/matches/preferences'} onClick={(e) => { if (active) { e.preventDefault(); setFilters({}); setDraft({}) } }}>
                   <Button variant="outline" size="sm">

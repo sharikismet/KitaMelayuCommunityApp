@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/Button'
 import { Field, TextArea } from '@/components/ui/Field'
 import { Avatar, Card, ErrorState, Skeleton, Toggle } from '@/components/ui/primitives'
 import { useToast } from '@/components/ui/Toast'
+import { nativePlugins, takeNativePhoto } from '@/lib/nativeDevice'
 import { cn } from '@/lib/asset'
 
 export function EditProfile() {
@@ -56,7 +57,10 @@ export function EditProfile() {
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     e.target.value = ''
-    if (!file || !userId) return
+    if (file) await upload(file)
+  }
+  const upload = async (file: File) => {
+    if (!userId || uploading) return
     setUploading(true)
     setError({})
     try {
@@ -111,8 +115,9 @@ export function EditProfile() {
             <div className="flex flex-wrap gap-2">
               <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={onFile} />
               <Button type="button" variant="outline" size="sm" loading={uploading} icon={<Camera className="size-3.5" />} onClick={() => fileRef.current?.click()}>
-                {profile.avatar_path ? 'Change photo' : 'Add photo'}
+                Choose from gallery
               </Button>
+              {nativePlugins()?.Camera && <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={async()=>{try{const f=await takeNativePhoto();if(f)await upload(f)}catch{toast('Camera unavailable or cancelled. You can choose a photo instead.')}}}>Take photo</Button>}
               {profile.avatar_path && (
                 <Button type="button" variant="ghost" size="sm" disabled={uploading} icon={<Trash2 className="size-3.5" />} onClick={removePhoto}>
                   Remove
@@ -174,8 +179,8 @@ const PRIVACY_GROUPS: { title: string; rows: [PrivacyKey, string, string][] }[] 
       ['show_district', 'Show district', 'Display your district on posts and your profile.'],
     ],
   },
-  { title: 'Kita Roots', rows: [['tree_searchable', 'Let other families discover my ancestors', 'Only deceased ancestors you mark as discoverable. Living relatives and children are never shown.']] },
-  { title: 'Messaging', rows: [['read_receipts', 'Read receipts', 'In Kita Matrimony conversations, shown only when both members enable them.']] },
+  { title: 'Family Roots', rows: [['tree_searchable', 'Let other families discover my ancestors', 'Only deceased ancestors you mark as discoverable. Living relatives and children are never shown.']] },
+  { title: 'Messaging', rows: [['read_receipts', 'Read receipts', 'In Matrimony conversations, shown only when both members enable them.']] },
 ]
 
 export function PrivacySettings() {
@@ -202,7 +207,7 @@ export function PrivacySettings() {
     setS({ ...s, [k]: v })
     try {
       if (k === 'is_public' || k === 'connection_discoverable' || k === 'show_district') setProfile(await profileService.update(userId, { [k]: v }))
-      // Discovery goes through Kita Roots so suggestions are added or withdrawn immediately.
+      // Discovery goes through Family Roots so suggestions are added or withdrawn immediately.
       else if (k === 'tree_searchable') await rootsService.setDiscovery(v)
       else await profileService.updateSettings(userId, { [k]: v })
       toast('Preference saved')
@@ -233,14 +238,14 @@ export function PrivacySettings() {
           ))}
         {s && (
           <section>
-            <h2 className="mb-3 px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">Kita Matrimony</h2>
+            <h2 className="mb-3 px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">Matrimony</h2>
             <Link to="/matches/settings" className="block">
               <Card className="flex items-center gap-4 px-5 py-4 transition-colors hover:border-gold/30">
                 <div className="flex-1">
                   <p className="text-[0.9rem] text-pearl">Matrimonial privacy</p>
                   <p className="mt-0.5 text-xs leading-relaxed text-silver">
                     {s.matrimony_visible ? 'Visible to mutually eligible members.' : 'Hidden from introductions.'} Photographs are always private and shared only within an accepted introduction.
-                    {s.family_access ? ' A family representative supports your search.' : ''} Managed separately in Kita Matrimony.
+                    {s.family_access ? ' A family representative supports your search.' : ''} Managed separately in Matrimony.
                   </p>
                 </div>
                 <ChevronRight className="size-4 text-silver" />
@@ -363,7 +368,7 @@ export function DeleteAccount() {
           <h2 className="mt-4 text-lg font-semibold">This cannot be undone</h2>
           <ul className="mt-4 flex flex-col gap-2 text-sm leading-relaxed text-silver">
             <li>· Your sign-in and community and matrimonial profiles will be removed. Files owned by your account must be safely removed or transferred first; retained shared or public records may require separate review.</li>
-            <li>· Kita Roots trees you own are deleted (with their archive files). If a tree is shared with collaborators, transfer its ownership or delete it first. Records you added to other members’ trees stay with those trees, without your name.</li>
+            <li>· Family Roots trees you own are deleted (with their archive files). If a tree is shared with collaborators, transfer its ownership or delete it first. Records you added to other members’ trees stay with those trees, without your name.</li>
             <li>· Community posts, comments, connections and messages are removed. Transfer or delete groups that still have other members first.</li>
             <li>· Approved public notices you submitted (such as Janazah announcements) remain, without your name attached.</li>
           </ul>

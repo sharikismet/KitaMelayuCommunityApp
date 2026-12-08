@@ -1,3 +1,4 @@
+import { nativePlugins, takeNativePhoto } from '@/lib/nativeDevice'
 import { useRef, useState } from 'react'
 import { myMediaAllowances } from '@/services/storageAllowances'
 import { ImagePlus, Trash2 } from 'lucide-react'
@@ -23,7 +24,7 @@ export function PhotoManager({ publicId, suspended }: { publicId: string; suspen
   const slots=Math.max(0,Math.min(6-(data?.length??0),available??6))
   const urls = usePhotoUrls((data ?? []).map((p) => p.path))
 
-  const add = async (files: FileList | null) => {
+  const add = async (files: FileList | File[] | null) => {
     if (!files?.length || busy) return
     if(!slots){toast('Your photo storage limit has been reached. Remove an unused photograph or contact support.');if(input.current)input.current.value='';return}
     setBusy(true)
@@ -71,11 +72,12 @@ export function PhotoManager({ publicId, suspended }: { publicId: string; suspen
           {slots > 0 && !suspended && (
             <button onClick={() => input.current?.click()} disabled={busy} className="flex aspect-[4/5] flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-gunmetal text-silver transition-colors hover:border-gold/40 hover:text-gold">
               <ImagePlus className="size-6" strokeWidth={1.4} />
-              <span className="text-xs">{busy ? 'Uploading…' : 'Add photograph'}</span>
+              <span className="text-xs">{busy ? 'Uploading…' : 'Choose from gallery'}</span>
             </button>
           )}
         </div>
       )}
+      {slots>0&&!suspended&&nativePlugins()?.Camera&&<Button type="button" variant="outline" disabled={busy} onClick={async()=>{try{const f=await takeNativePhoto();if(f)await add([f])}catch{toast('Camera unavailable or cancelled. Choose a photo instead.')}}}>Take photo</Button>}
       <p className="text-[0.7rem] text-silver">JPEG, PNG or WebP, up to 5 MB each, at most six. Photographs are optional.</p>
       {available!==undefined&&available!==null&&<p role="status" className="text-xs text-silver">{slots} upload slots remaining. Stored files awaiting removal also count toward your allowance.</p>}
       {allowance.error&&<p className="text-xs text-silver">Storage allowance unavailable. The server still checks all upload limits.</p>}
@@ -86,7 +88,7 @@ export function PhotoManager({ publicId, suspended }: { publicId: string; suspen
 
 export function PhotosPage() {
   return (
-    <GuestGate title="Kita Matrimony" body="Sign in to manage your photographs.">
+    <GuestGate title="Matrimony" body="Sign in to manage your photographs.">
       <Inner />
     </GuestGate>
   )

@@ -133,7 +133,7 @@ function ForeverCard() {
           <div className="absolute -right-10 -top-10 size-48 rounded-full bg-gold/10 blur-3xl" />
           <div className="relative flex items-center gap-6">
             <div className="flex-1">
-              <Eyebrow>Kita Matrimony</Eyebrow>
+              <Eyebrow>Matrimony</Eyebrow>
               <h2 className="mt-3 font-brand text-[1.65rem] leading-tight tracking-wide text-pearl">{t('home.forever')}</h2>
               <p className="mt-3 max-w-xs text-sm leading-relaxed text-silver">Dignified, marriage-minded introductions — private by default, with your family by your side.</p>
               <span className="mt-6 inline-flex h-10 items-center gap-2 rounded-pill border border-gold/50 px-5 text-[0.8rem] font-semibold text-gold transition-colors group-hover:bg-gold/10">
@@ -178,7 +178,7 @@ function JanazahSection() {
             <p className="text-sm text-pearl">No announcements at this time</p>
             <p className="mt-1 text-xs leading-relaxed text-silver">Verified Janazah announcements will appear here as soon as they are published.</p>
             <Link to="/janazah" className="mt-4 inline-flex items-center gap-1 text-xs font-medium text-gold">
-              Open Kita Janazah <ChevronRight className="size-3.5" />
+              Open Janazah <ChevronRight className="size-3.5" />
             </Link>
           </div>
         )}
