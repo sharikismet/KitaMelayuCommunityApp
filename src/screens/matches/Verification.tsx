@@ -1,6 +1,7 @@
 import { combineIdSides } from '@/lib/idDocument'
-import { useRef, useState } from 'react'
-import { BadgeCheck, Clock, FileUp, ShieldCheck } from 'lucide-react'
+import { useState } from 'react'
+import {PhotoSourcePicker} from '@/components/ui/PhotoSourcePicker'
+import { BadgeCheck, Clock, ShieldCheck } from 'lucide-react'
 import { DOCUMENT_TYPES } from '@/data/matrimony'
 import { matrimonyService, type MyMatrimonyProfile } from '@/services/matrimony'
 import { useAsync } from '@/hooks/useAsync'
@@ -22,8 +23,6 @@ import { VerificationRecords } from './Review'
  */
 export function VerificationPanel({ profile, onChanged }: { profile: MyMatrimonyProfile; onChanged: () => void }) {
   const toast = useToast()
-  const input = useRef<HTMLInputElement>(null)
-  const backInput = useRef<HTMLInputElement>(null)
   const [type, setType] = useState('nic')
   const [file, setFile] = useState<File | null>(null)
   const [back,setBack]=useState<File|null>(null)
@@ -61,12 +60,12 @@ export function VerificationPanel({ profile, onChanged }: { profile: MyMatrimony
         </p>
         <p className="mt-1.5 text-xs leading-relaxed text-silver">
           {verified
-            ? `An authorised Kita reviewer verified your identity and that you are 18 or over${profile.identity_method === 'in_person' ? ' in person' : ''}. Members see verified badges on your profile.`
+            ? `Your identity and age (18+) have been verified${profile.identity_method === 'in_person' ? ' in person' : ''}. Members see verified badges on your profile.`
             : pending
               ? v.data?.method === 'in_person'
                 ? `Requested ${v.data ? relative(v.data.submitted_at) : ''}. A Kita reviewer will contact you through your notifications to arrange a short in-person check of an original government ID at a Kita office or community event. Your date of birth is locked meanwhile.`
                 : `Submitted ${v.data ? relative(v.data.submitted_at) : ''}. Your date of birth is locked while the review is in progress.`
-              : 'Verification is required before your profile can take part in introductions. Until then your age is shown as self-declared. A confirmed email address does not prove identity or age.'}
+              : 'Verify your identity and age to start introductions.'}
           {profile.identity_status === 'rejected' && v.data?.note ? ` Reviewer note: ${v.data.note}` : ''}
         </p>
         {pending && (
@@ -81,16 +80,12 @@ export function VerificationPanel({ profile, onChanged }: { profile: MyMatrimony
           {docs.data ? (
             <Card className="flex flex-col gap-4 p-5">
               <p className="text-sm font-medium">Upload your government ID</p>
-              <PrivacyNote>Your ID is stored privately. Authorised reviewers can open it only during review. After a decision or withdrawal, deletion is queued and verified by the server. The outcome and document type are retained. Do not upload unnecessary documents.</PrivacyNote>
-              <Select label="Document type" value={type} onChange={v=>{setType(v);setFile(null);setBack(null);setConsent(false);if(input.current)input.current.value='';if(backInput.current)backInput.current.value=''}} options={Object.keys(DOCUMENT_TYPES)} labels={DOCUMENT_TYPES} placeholder="Choose a document" />
-              <button type="button" onClick={() => input.current?.click()} className="flex items-center gap-3 rounded-2xl border border-dashed border-gunmetal px-4 py-4 text-left text-sm text-silver transition-colors hover:border-gold/40 hover:text-pearl">
-                <FileUp className="size-5 text-gold" strokeWidth={1.5} />
-                {file ? file.name : twoSided?'Choose front of ID':'Choose passport photo/details page'}
-              </button>
-              <input ref={input} type="file" accept={twoSided?"image/jpeg,image/png,image/webp":"image/jpeg,image/png,image/webp,application/pdf"} className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-              {twoSided&&<><button type="button" onClick={()=>backInput.current?.click()} className="flex min-h-14 items-center gap-3 rounded-2xl border border-dashed border-gunmetal px-4 py-4 text-left text-sm text-silver"><FileUp className="size-5 text-gold"/>{back?back.name:"Choose back of ID"}</button><input ref={backInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e=>setBack(e.target.files?.[0]??null)}/><p className="text-xs text-silver">Both sides must be clear, uncropped and readable. They are combined on your device into one private review document, not saved to your gallery.</p></>}
+              <PrivacyNote>Your ID is private and available only to reviewers during verification. It is queued for deletion after review or withdrawal; the result and document type are retained.</PrivacyNote>
+              <Select label="Document type" value={type} onChange={v=>{setType(v);setFile(null);setBack(null);setConsent(false)}} options={Object.keys(DOCUMENT_TYPES)} labels={DOCUMENT_TYPES} placeholder="Choose a document" />
+              <PhotoSourcePicker key={type+'-front'} label={twoSided?'Upload front of ID':'Upload passport details page'} value={file} onChange={setFile} disabled={busy} idDocument accept={twoSided?'image/jpeg,image/png,image/webp':'image/jpeg,image/png,image/webp,application/pdf'}/>
+              {twoSided&&<><PhotoSourcePicker key={type+'-back'} label="Upload back of ID" value={back} onChange={setBack} disabled={busy} idDocument/><p className="text-xs text-silver">Make sure both sides are clear and readable.</p></>}
               <Check checked={consent} onChange={setConsent}>I consent to a reviewer checking this ID to confirm my identity and adult age. I understand the document will be queued for deletion after review or withdrawal.</Check>
-              <Button block loading={busy} disabled={!type || !file || (twoSided&&!back) || !consent} onClick={() => run(async () => { const document=twoSided?await combineIdSides(file!,back!):file!; return matrimonyService.requestVerification(profile.public_id,type,document) }, 'Submitted for review by a Kita reviewer')}>
+              <Button block loading={busy} disabled={!type || !file || (twoSided&&!back) || !consent} onClick={() => run(async () => { const document=twoSided?await combineIdSides(file!,back!):file!; return matrimonyService.requestVerification(profile.public_id,type,document) }, 'Submitted for review')}>
                 Submit document
               </Button>
             </Card>

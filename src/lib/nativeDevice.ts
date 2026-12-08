@@ -15,7 +15,7 @@ type NativePlugins={
   }
   LocalNotifications?:{checkPermissions():Promise<{display:string}>;requestPermissions():Promise<{display:string}>;schedule(options:{notifications:{id:number;title:string;body:string}[]}):Promise<unknown>}
 
-  App?:{addListener(event:'backButton',callback:(e:BackEvent)=>void):ListenerHandle|Promise<ListenerHandle>}
+  App?:{addListener(event:'backButton',callback:(e:BackEvent)=>void):ListenerHandle|Promise<ListenerHandle>;exitApp?:()=>Promise<void>|void}
   Geolocation?:{getCurrentPosition(options:{enableHighAccuracy:boolean;maximumAge:number;timeout:number}):Promise<Position>}
   Camera?:{getPhoto(options:{source:'CAMERA';resultType:'uri';quality:number;width:number;height:number;saveToGallery:boolean}):Promise<{webPath?:string;format:string}>}
 }
@@ -23,10 +23,10 @@ export function nativePlugins():NativePlugins|undefined{
   const cap=(window as Window & {Capacitor?:{isNativePlatform?:()=>boolean;Plugins?:NativePlugins}}).Capacitor
   return cap?.isNativePlatform?.()?cap.Plugins:undefined
 }
-export async function takeNativePhoto():Promise<File|null>{
+export async function takeNativePhoto(maxSize=1600):Promise<File|null>{
   const camera=nativePlugins()?.Camera
   if(!camera)return null
-  const photo=await camera.getPhoto({source:'CAMERA',resultType:'uri',quality:88,width:1600,height:1600,saveToGallery:false})
+  const photo=await camera.getPhoto({source:'CAMERA',resultType:'uri',quality:92,width:maxSize,height:maxSize,saveToGallery:false})
   if(!photo.webPath)return null
   const url=new URL(photo.webPath,window.location.origin)
   if(url.origin!==window.location.origin)throw new Error('Unexpected camera path')
@@ -75,3 +75,12 @@ export async function showDeviceNotification(kind?:unknown):Promise<void>{
  nextAlertId=nextAlertId>=2147483646?100000:nextAlertId+1
  await plugin.schedule({notifications:[{id:nextAlertId,...notificationCopy(kind)}]})
 }
+
+/** Home exits even when browser history contains older screens. Open dialogs take priority. */
+export function nativeBackAction(path:string,canGoBack:boolean,index:number,dialogOpen:boolean):'close'|'exit'|'history'|'home'|'login' {
+ if(dialogOpen)return 'close'
+ if(path==='/'||path==='/auth/login'||path==='/welcome')return 'exit'
+ if(canGoBack&&index>0)return 'history'
+ return path.startsWith('/auth/')?'login':'home'
+}
+export async function exitNativeApp():Promise<void>{await nativePlugins()?.App?.exitApp?.()}

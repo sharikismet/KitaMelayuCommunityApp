@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { useApp } from './AppContext'
-import { subscribeNativeBack } from '@/lib/nativeDevice'
+import { subscribeNativeBack, nativeBackAction, exitNativeApp } from '@/lib/nativeDevice'
 import { Splash } from '@/screens/Splash'
 
 /** Top-level route: plays the splash once per launch and routes recovery links. */
@@ -15,10 +15,13 @@ export function Root() {
   useLayoutEffect(() => { window.scrollTo(0, 0) }, [location.pathname, ready])
   useEffect(() => {
     return subscribeNativeBack(({ canGoBack }) => {
-    const path = currentPath.current
-    if (canGoBack && Number(window.history.state?.idx ?? 0) > 0) navigate(-1)
-    else if (path !== '/' && !path.startsWith('/auth/') && path !== '/welcome') navigate('/', { replace: true })
-    else if (path.startsWith('/auth/') && path !== '/auth/login') navigate('/auth/login', { replace: true })
+    const dialogs=document.querySelectorAll<HTMLDialogElement>('dialog[open]')
+    const dialog=dialogs[dialogs.length-1]
+    const action=nativeBackAction(currentPath.current,canGoBack,Number(window.history.state?.idx??0),!!dialog)
+    if(action==='close'){dialog?.close();return}
+    if(action==='exit'){void exitNativeApp().catch(()=>{});return}
+    if(action==='history')navigate(-1)
+    else navigate(action==='login'?'/auth/login':'/',{replace:true})
     })
   }, [navigate])
   const done = useCallback(() => {

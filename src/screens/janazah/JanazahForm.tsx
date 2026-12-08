@@ -1,7 +1,7 @@
-import { CapturePhotoButton } from '@/components/ui/CapturePhotoButton'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { PhotoSourcePicker } from '@/components/ui/PhotoSourcePicker'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { Camera, Info, Trash2 } from 'lucide-react'
+import { Camera, Trash2 } from 'lucide-react'
 import { useApp } from '@/app/AppContext'
 import { janazahService, type ArrangementStatus, type ContactInput, type Janazah, type JanazahContact, type JanazahInput } from '@/services/janazah'
 import { DISTRICTS } from '@/data/districts'
@@ -135,7 +135,6 @@ function JanazahFormInner({ mode }: { mode: Mode }) {
   const toast = useToast()
   const userId = session?.user?.id ?? ''
   const staff = canModerate(session)
-  const fileRef = useRef<HTMLInputElement>(null)
 
   const [original, setOriginal] = useState<{ row: Janazah; contact: JanazahContact | null } | null>(null)
   const [loadState, setLoadState] = useState<'loading' | 'ready' | 'error' | 'denied'>(mode === 'new' ? 'ready' : 'loading')
@@ -272,9 +271,9 @@ function JanazahFormInner({ mode }: { mode: Mode }) {
             <p className="mx-auto mt-2 max-w-md text-xs leading-relaxed text-silver">
               {mode === 'correct'
                 ? staff && original?.row.submitted_by !== userId
-                  ? 'As a reviewer, your correction is published immediately and recorded in the announcement history.'
-                  : 'Corrections are checked by a reviewer before they appear publicly.'
-                : 'Announcements are published only after a moderator or verified representative confirms them. Leave anything you are unsure of blank.'}
+                  ? 'Corrections are published immediately.'
+                  : 'Corrections are reviewed before publication.'
+                : 'Announcements are reviewed before publication.'}
             </p>
           </div>
           {original?.row.changes_requested && original.row.moderator_note && (
@@ -302,11 +301,7 @@ function JanazahFormInner({ mode }: { mode: Mode }) {
                   </div>
                 )}
                 <div className="flex flex-wrap gap-2">
-                  <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => pickPhoto(e.target.files?.[0])} />
-                  <Button type="button" size="sm" variant="outline" onClick={() => fileRef.current?.click()}>
-                    {photoPreview && !removePhoto ? 'Replace from gallery' : 'Choose from gallery'}
-                  </Button>
-                  <CapturePhotoButton disabled={saving} onPhoto={pickPhoto}/>
+                  <PhotoSourcePicker label={photoPreview&&!removePhoto?'Replace photo':'Upload photo'} value={photo} onChange={pickPhoto} disabled={saving}/>
                   {photoPreview && !removePhoto && (
                     <Button type="button" size="sm" variant="ghost" icon={<Trash2 className="size-3.5" />} onClick={() => { setPhoto(null); setRemovePhoto(true) }}>
                       Remove
@@ -319,9 +314,8 @@ function JanazahFormInner({ mode }: { mode: Mode }) {
                   The family has approved sharing this photograph publicly.
                 </Check>
               )}
-              <p className="mt-2 text-xs text-silver">Photographs stay private until a reviewer approves them.</p>
             </div>
-            <TextArea label="Family details (where authorised)" value={f.family_details} onChange={set('family_details')} rows={3} placeholder="e.g. Beloved husband of …, father of …" />
+            <TextArea label="Family details (optional)" value={f.family_details} onChange={set('family_details')} rows={3} placeholder="e.g. Beloved husband of …, father of …" />
           </Section>
 
           <Arrangement
@@ -347,7 +341,7 @@ function JanazahFormInner({ mode }: { mode: Mode }) {
             notePlaceholder="e.g. Immediately after the Janazah prayer"
           />
 
-          <Section title="Family contact (optional)" hint="Shown only to signed-in members, never to guests. Choose “Reviewers only” to keep it private.">
+          <Section title="Family contact (optional)" hint="Choose who can see the contact number.">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Contact name" maxLength={120} {...input('contact_name')} />
               <Field label="Contact number" type="tel" inputMode="tel" placeholder="+94 77 123 4567" {...input('contact_phone')} />
@@ -427,9 +421,7 @@ function Arrangement({
         ]}
       />
       {status === 'tba' ? (
-        <p className="flex items-start gap-2 text-xs leading-relaxed text-silver">
-          <Info className="mt-0.5 size-3.5 shrink-0 text-gold" /> The announcement will show “To be announced”. You can request a correction once details are known.
-        </p>
+        null
       ) : (
         <div className="grid grid-cols-2 gap-4">
           <Field label="Date" type="date" value={f[`${prefix}_date`]} onChange={(e) => set(`${prefix}_date`)(e.target.value)} error={errors[`${prefix}_date`]} />
@@ -438,9 +430,8 @@ function Arrangement({
       )}
       <Field label="Note (optional)" maxLength={200} placeholder={notePlaceholder} value={f[`${prefix}_note`]} onChange={(e) => set(`${prefix}_note`)(e.target.value)} />
       <Field label={placeLabel} maxLength={150} value={f[placeKey]} onChange={(e) => set(placeKey)(e.target.value)} />
-      <VenueLocationPicker selectMosque={placeKey==='mosque'} label={placeKey==='mosque'?'Prayer venue location':'Burial venue location'} value={f[`${placeKey}_latitude`]&&f[`${placeKey}_longitude`]?validPosition(Number(f[`${placeKey}_latitude`]),Number(f[`${placeKey}_longitude`])):null} onChange={(p,details)=>{set(`${placeKey}_latitude`)(p?p.lat.toFixed(6):'');set(`${placeKey}_longitude`)(p?p.lng.toFixed(6):'');if(details){set(placeKey)(details.name.slice(0,150));set(locationKey)(details.address.slice(0,300))}}}/>
-      <p className="text-xs text-silver">{placeKey==='mosque'?'Search nearby mosques on the map and confirm a marker to fill the name and available address. If no address is listed, enter it yourself.':'Drop a pin at the burial ground and enter its name and address manually.'} These details appear on the downloaded card.</p>
-      <Field label="Location or address (for directions)" maxLength={300} placeholder="Street, town, or a Google Maps link" value={f[locationKey]} onChange={(e) => set(locationKey)(e.target.value)} />
+      <VenueLocationPicker compact label={placeKey==='mosque'?'Prayer location':'Burial location'} value={f[`${placeKey}_latitude`]&&f[`${placeKey}_longitude`]?validPosition(Number(f[`${placeKey}_latitude`]),Number(f[`${placeKey}_longitude`])):null} onChange={(p,details)=>{set(`${placeKey}_latitude`)(p?p.lat.toFixed(6):'');set(`${placeKey}_longitude`)(p?p.lng.toFixed(6):'');if(details){set(placeKey)(details.name.slice(0,150));set(locationKey)(details.address.slice(0,300))}}}/>
+      <Field label="Address (optional)" maxLength={300} value={f[locationKey]} onChange={(e) => set(locationKey)(e.target.value)} />
     </Section>
   )
 }

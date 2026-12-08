@@ -40,9 +40,9 @@ function pin(s:Session,p:Position,title:string,kind:'K'|'O'|'P'|'U',onClick?:()=
   if(onClick)marker.on('click',onClick)
   return marker
 }
-export function OsmMosqueMap({district='',initial,chooseLocation,venueOnly,selectMosque,onPick}:{district?:string;initial?:Position|null;chooseLocation?:boolean;venueOnly?:boolean;selectMosque?:boolean;onPick?:(p:Position,details?:VenueDetails)=>void}){
+export function OsmMosqueMap({district='',initial,chooseLocation,venueOnly,selectMosque,compact=false,onPick}:{district?:string;initial?:Position|null;chooseLocation?:boolean;venueOnly?:boolean;selectMosque?:boolean;compact?:boolean;onPick?:(p:Position,details?:VenueDetails)=>void}){
   const pins=useAsync(()=>(chooseLocation&&!selectMosque)||venueOnly?Promise.resolve([] as MosquePin[]):communityServices.mosquePins(district),[district,chooseLocation,venueOnly,selectMosque])
-  const [opened,setOpened]=useState(false),[attempt,setAttempt]=useState(0),[ready,setReady]=useState(false),[error,setError]=useState(''),[tileError,setTileError]=useState(false),[searching,setSearching]=useState(false),[osm,setOsm]=useState<OsmMosque[]|null>(null),[selected,setSelected]=useState<Selection|null>(null)
+  const [opened,setOpened]=useState(compact),[attempt,setAttempt]=useState(0),[ready,setReady]=useState(false),[error,setError]=useState(''),[tileError,setTileError]=useState(false),[searching,setSearching]=useState(false),[osm,setOsm]=useState<OsmMosque[]|null>(null),[selected,setSelected]=useState<Selection|null>(null)
   const [locationStatus,setLocationStatus]=useState(''),[locating,setLocating]=useState(false)
   const location=useRef<Layer[]>([]),locationGeneration=useRef(0),interacted=useRef(false)
   const host=useRef<HTMLDivElement>(null),session=useRef<Session|null>(null),community=useRef<Layer[]>([]),external=useRef<Layer[]>([]),picked=useRef<Layer[]>([]),request=useRef<AbortController|null>(null),pickRef=useRef(onPick),initialRef=useRef(initial)
@@ -72,13 +72,13 @@ export function OsmMosqueMap({district='',initial,chooseLocation,venueOnly,selec
         L.tileLayer(tileURL,{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',referrerPolicy:'strict-origin-when-cross-origin'}).addTo(map).on('tileerror',()=>{if(active)setTileError(true)})
         map.on('dragstart',()=>{interacted.current=true});map.on('zoomstart',()=>{interacted.current=true})
         if(chooseLocation)map.on('click',e=>{const pos=validPosition(e.latlng.lat,e.latlng.lng);if(pos)selectVenue(s,pos)})
-        if(initialRef.current)picked.current.push(pin(s,initialRef.current,'Selected mosque location','P'))
+        if(initialRef.current)picked.current.push(pin(s,initialRef.current,'Selected venue location','P'))
         setReady(true)
-        if(!initialRef.current&&!venueOnly)locate(s,true)
+        if(!initialRef.current&&!venueOnly&&!compact&&!chooseLocation)locate(s,true)
       }catch(e){if(active)setError((e as Error).message)}
     })()
     return()=>{active=false;locationGeneration.current++;clear(location.current);request.current?.abort();request.current=null;clear(community.current);clear(external.current);clear(picked.current);session.current?.map.remove();session.current=null}
-  },[opened,attempt,chooseLocation,venueOnly])
+  },[opened,attempt,chooseLocation,venueOnly,compact])
   useEffect(()=>{
     const s=session.current;if(!ready||!s||(chooseLocation&&!selectMosque)||venueOnly)return
     clear(community.current)
@@ -106,15 +106,15 @@ export function OsmMosqueMap({district='',initial,chooseLocation,venueOnly,selec
   }
   const focus=(p:MosquePin)=>{const s=session.current;if(!s)return;interacted.current=true;s.map.setView([p.latitude,p.longitude],16);if(chooseLocation)selectVenue(s,{lat:p.latitude,lng:p.longitude},{name:p.title,address:[p.location,p.district].filter(Boolean).join(', ')});else setSelected({position:{lat:p.latitude,lng:p.longitude},title:p.title,source:'Kita Melayu',id:p.id,description:p.location??''})}
   return <Card gold className="mt-5 flex flex-col gap-3 p-4">
-    <h2 className="font-medium">{chooseLocation?'Choose venue location':venueOnly?'Venue map':'Mosque map'}</h2>
+    {!compact&&<h2 className="font-medium">{chooseLocation?'Choose venue location':venueOnly?'Venue map':'Mosque map'}</h2>}
     <p className="text-xs text-silver">{chooseLocation?'Zoom in and tap the actual venue location.':venueOnly?'Selected venue location.':'Explore approved community pins and public mosque records from OpenStreetMap. The public search is not exhaustive.'}</p>
     {!opened&&!venueOnly&&!initial&&<p className="text-xs text-silver">Opening the map can request your device location to centre the view. You can decline and move it manually. Map tiles reveal the viewed area to the provider.</p>}
     {!opened?<Button type="button" onClick={()=>setOpened(true)}>{chooseLocation?'Choose on map':venueOnly?'View location':'Explore mosques'}</Button>:<>
-      <div ref={host} aria-label="Interactive OpenStreetMap mosque map" className="relative z-0 h-[420px] w-full rounded-xl bg-graphite sm:h-[520px]"/>
+      <div ref={host} aria-label="Interactive OpenStreetMap mosque map" className={compact?'relative z-0 h-[45dvh] min-h-56 w-full rounded-xl bg-graphite':'relative z-0 h-[420px] w-full rounded-xl bg-graphite sm:h-[520px]'}/>
       {!ready&&!error&&<p className="text-xs text-silver">Loading map…</p>}
       {!ready&&error&&<Button type="button" size="sm" onClick={()=>setAttempt(n=>n+1)}>Retry map</Button>}
       {tileError&&<p role="status" className="text-xs text-silver">Some map tiles could not load. Public tile availability is not guaranteed.</p>}
-      {!venueOnly&&<><Button type="button" size="sm" variant="outline" disabled={!ready||locating} onClick={()=>{if(session.current)locate(session.current)}}>{locating?'Locating…':'Centre on my location'}</Button>{locationStatus&&<p role="status" className="text-xs text-silver">{locationStatus}</p>}</>}
+      {!venueOnly&&!compact&&<><Button type="button" size="sm" variant="outline" disabled={!ready||locating} onClick={()=>{if(session.current)locate(session.current)}}>{locating?'Locating…':'Centre on my location'}</Button>{locationStatus&&<p role="status" className="text-xs text-silver">{locationStatus}</p>}</>}
       {(!chooseLocation||selectMosque)&&!venueOnly&&<>
         <div className="flex flex-wrap items-center gap-3 text-xs"><span className="text-gold">● K — Kita community pins</span><span className="text-blue-400">● O — OpenStreetMap mosques</span></div>
         <Button type="button" size="sm" disabled={!ready||searching} onClick={()=>void search()}>{searching?'Searching…':'Search mosques in this area'}</Button>

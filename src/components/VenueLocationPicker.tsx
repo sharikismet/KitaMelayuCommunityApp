@@ -5,10 +5,14 @@ import {InAppMosqueMap} from '@/screens/services/InAppMosqueMap'
 import {validPosition,type Position,type VenueDetails} from '@/lib/osmMosques'
 
 /** One-shot device location, never requested on mount, never stored until confirmed. */
-export function VenueLocationPicker({value,onChange,label,selectMosque=false}:{value:Position|null;onChange:(p:Position|null,details?:VenueDetails)=>void;label:string;selectMosque?:boolean}){
+export function VenueLocationPicker({value,onChange,label,selectMosque=false,compact=false}:{value:Position|null;onChange:(p:Position|null,details?:VenueDetails)=>void;label:string;selectMosque?:boolean;compact?:boolean}){
   const [candidate,setCandidate]=useState<Position|null>(null),[accuracy,setAccuracy]=useState<number|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[version,setVersion]=useState(0)
   const [details,setDetails]=useState<VenueDetails|undefined>()
   const generation=useRef(0)
+  const [open,setOpen]=useState(false)
+  const dialog=useRef<HTMLDialogElement>(null)
+  useEffect(()=>{if(open&&dialog.current&&!dialog.current.open)dialog.current.showModal()},[open])
+  const close=()=>{generation.current++;setBusy(false);setCandidate(null);setDetails(undefined);setAccuracy(null);setError('');setOpen(false)}
   useEffect(()=>()=>{generation.current++},[])
   const choose=(p:Position,d?:VenueDetails)=>{generation.current++;setBusy(false);setCandidate(p);setDetails(d);setAccuracy(null);setError('')}
   const locate=()=>{
@@ -35,7 +39,22 @@ export function VenueLocationPicker({value,onChange,label,selectMosque=false}:{v
     if(!candidate)return
     onChange({lat:Number(candidate.lat.toFixed(6)),lng:Number(candidate.lng.toFixed(6))},details)
     setCandidate(null);setDetails(undefined);setAccuracy(null)
+    if(compact)dialog.current?.close()
   }
+  if(compact)return <div className="space-y-2">
+    <p className="text-sm font-medium">{label}</p>
+    <Button type="button" variant="outline" block onClick={()=>{setCandidate(value);setDetails(undefined);setOpen(true)}}>{value?'Change location on map':'Select location on map'}</Button>
+    {value&&<div className="flex items-center justify-between text-xs text-gold"><span>Location selected</span><Button type="button" size="sm" variant="ghost" onClick={()=>onChange(null)}>Clear</Button></div>}
+    {open&&<dialog ref={dialog} aria-label={label} onClose={close} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-1rem)] max-w-2xl overflow-y-auto rounded-2xl border border-gunmetal bg-carbon p-3 text-pearl backdrop:bg-black/60">
+      <div className="flex items-center justify-between gap-2"><p className="font-medium">{label}</p><Button type="button" size="sm" variant="ghost" onClick={()=>dialog.current?.close()}>Cancel</Button></div>
+      <InAppMosqueMap key={version} chooseLocation compact initial={candidate??value} onPick={choose}/>
+      <Button type="button" variant="outline" block loading={busy} onClick={locate}>Use current location</Button>
+      {error&&<p role="alert" className="text-xs text-red-300">{error}</p>}
+      {accuracy!==null&&accuracy>50&&<p className="text-xs text-silver">Adjust the pin if needed.</p>}
+      <p className="my-2 text-xs text-silver">Only select the venue location. It may be shown publicly.</p>
+      <Button type="button" block disabled={!candidate||busy} onClick={confirm}>Confirm location</Button>
+    </dialog>}
+  </div>
   return <div className="space-y-3 rounded-2xl border border-gunmetal p-3">
     <p className="text-sm font-medium">{label}</p>
     <p className="text-xs text-silver">Use your current location only if you are at the venue. Confirm the public or family-authorised venue pin, not your personal location. The confirmed coordinates may be visible publicly after approval. No background tracking.</p>
