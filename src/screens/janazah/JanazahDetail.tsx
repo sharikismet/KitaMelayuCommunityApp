@@ -79,16 +79,42 @@ export function JanazahDetail() {
     try {
       const approvedPhoto = j.photo_approved ? photo : null
       const blob = await renderCard(j, approvedPhoto).catch(() => renderCard(j, null))
-      const file = new File([blob], `janazah-${j.deceased_name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`, { type: 'image/png' })
-      const url = URL.createObjectURL(file)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = file.name
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(url), 2000)
-      toast('Announcement card downloaded')
+      const slug = j.deceased_name.replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-+|-+$/g, '').slice(0, 80) || 'announcement'
+      const filename = `janazah-${slug}.png`
+      const native = (window as Window & { Capacitor?: {
+        getPlatform?: () => string
+        Plugins?: { KitaGallery?: { savePng: (options: { filename: string; base64: string }) => Promise<{ uri: string }> } }
+        registerPlugin?: (name: string) => { savePng: (options: { filename: string; base64: string }) => Promise<{ uri: string }> }
+      } }).Capacitor
+      if (native?.getPlatform?.() === 'android') {
+        const gallery = native.Plugins?.KitaGallery ?? native.registerPlugin?.('KitaGallery')
+        if (!gallery) throw new Error('Gallery saving requires an updated Android app.')
+        const base64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader()
+          reader.onload = () => {
+            const data = typeof reader.result === 'string' ? reader.result.split(',')[1] : null
+            if (data) resolve(data)
+            else reject(new Error('Could not prepare the card.'))
+          }
+          reader.onerror = () => reject(new Error('Could not prepare the card.'))
+          reader.readAsDataURL(blob)
+        })
+        const saved = await gallery.savePng({ filename, base64 })
+        if (!saved?.uri) throw new Error('Could not confirm the card was saved.')
+        toast('Janazah card saved to Gallery · Kita Melayu')
+      } else {
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = filename
+        document.body.appendChild(a)
+        a.click()
+        a.remove()
+        setTimeout(() => URL.revokeObjectURL(url), 30000)
+        toast('Download requested. Check your browser downloads.')
+      }
     } catch (e) {
-      toast((e as Error).message)
+      toast(e instanceof Error ? e.message : 'Could not save the Janazah card. Please try again.')
     } finally {
       setCarding(false)
     }
@@ -250,7 +276,7 @@ export function JanazahDetail() {
                   </Button>
                 </a>
                 <Button size="sm" variant="outline" loading={carding} icon={<Download className="size-3.5" />} onClick={download}>
-                  Card
+                  {carding ? 'Saving…' : 'Save card'}
                 </Button>
                 <Button size="sm" variant="outline" icon={<Share2 className="size-3.5" />} onClick={share}>
                   Share
