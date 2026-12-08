@@ -1,0 +1,47 @@
+name: Staging web package
+on:
+  workflow_dispatch:
+  push:
+    branches: [production-qa]
+    paths:
+      - '.github/workflows/staging-web.yml'
+      - 'scripts/prepare-staging-web.mjs'
+      - 'src/**'
+      - 'public/**'
+      - 'index.html'
+      - 'vite.config.ts'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+permissions:
+  contents: read
+jobs:
+  package:
+    if: github.ref == 'refs/heads/production-qa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      VITE_KITA_ENV: staging
+      VITE_SUPABASE_URL: https://zbzncfkkqyselzaojqih.supabase.co
+      VITE_SUPABASE_PUBLIC_KEY: ${{ vars.KITA_STAGING_PUBLIC_KEY }}
+      VITE_KITA_RELEASE_APPROVAL: ''
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned dependencies
+        run: |
+          npm install --global pnpm@10.34.3
+          pnpm install --frozen-lockfile
+      - name: Build staging web package
+        run: node scripts/prepare-staging-web.mjs
+      - name: Verify build budget
+        run: node scripts/check-build-budget.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kita-Melayu-Staging-Web
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
