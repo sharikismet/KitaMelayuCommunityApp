@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import { Camera, Trash2 } from 'lucide-react'
 import { useApp } from '@/app/AppContext'
 import { janazahService, type ArrangementStatus, type ContactInput, type Janazah, type JanazahContact, type JanazahInput } from '@/services/janazah'
+import { normalizePhone, validPhone } from '@/lib/registration'
 import { DISTRICTS } from '@/data/districts'
 import { fromIso, todayColombo, toColomboIso } from '@/lib/colombo'
 import { GuestGate } from '@/components/GuestGate'
@@ -52,7 +53,7 @@ const EMPTY: FormState = {
   deceased_name: '', age: '', residential_area: '', district: '', date_of_death: '', family_details: '',
   prayer_status: 'tba', prayer_date: '', prayer_clock: '', prayer_note: '', mosque: '', mosque_location: '', mosque_latitude: '', mosque_longitude: '',
   burial_status: 'tba', burial_date: '', burial_clock: '', burial_note: '', cemetery: '', cemetery_location: '', cemetery_latitude: '', cemetery_longitude: '',
-  additional_info: '', contact_name: '', contact_phone: '', contact_visibility: 'members',
+  additional_info: '', contact_name: '', contact_phone: '+94 ', contact_visibility: 'members',
 }
 
 function fromRow(j: Janazah, c: JanazahContact | null): FormState {
@@ -65,7 +66,7 @@ function fromRow(j: Janazah, c: JanazahContact | null): FormState {
     mosque: j.mosque ?? '', mosque_location: j.mosque_location ?? '', mosque_latitude: j.mosque_latitude?.toString()??'', mosque_longitude: j.mosque_longitude?.toString()??'',
     burial_status: j.burial_status, burial_date: j.burial_date ?? b.date, burial_clock: b.time, burial_note: j.burial_note ?? '',
     cemetery: j.cemetery ?? '', cemetery_location: j.cemetery_location ?? '', cemetery_latitude: j.cemetery_latitude?.toString()??'', cemetery_longitude: j.cemetery_longitude?.toString()??'', additional_info: j.additional_info ?? '',
-    contact_name: c?.contact_name ?? '', contact_phone: c?.contact_phone ?? '', contact_visibility: c?.visibility ?? 'members',
+    contact_name: c?.contact_name ?? '', contact_phone: c?.contact_phone ?? '+94 ', contact_visibility: c?.visibility ?? 'members',
   }
 }
 
@@ -100,7 +101,9 @@ function toInput(f: FormState): JanazahInput {
   }
 }
 
-const toContact = (f: FormState): ContactInput => ({ contact_name: t(f.contact_name), contact_phone: t(f.contact_phone), visibility: f.contact_visibility })
+const hasContactPhone = (value:string) => value.trim() !== '+94' && !!value.trim()
+
+const toContact = (f: FormState): ContactInput => ({ contact_name: t(f.contact_name), contact_phone: hasContactPhone(f.contact_phone) ? normalizePhone(f.contact_phone) : null, visibility: f.contact_visibility })
 
 function validate(f: FormState, mode: Mode) {
   const e: Partial<Record<keyof FormState | 'consent' | 'photo' | 'reason', string>> = {}
@@ -115,7 +118,7 @@ function validate(f: FormState, mode: Mode) {
     if (status === 'confirmed' && f[`${k}_date`] && !f[`${k}_clock`] && !f[`${k}_note`].trim()) e[`${k}_clock`] = 'Add a time or a note such as “After Asr”.'
     if (status !== 'tba' && f[`${k}_clock`] && !f[`${k}_date`]) e[`${k}_date`] = 'Add the date for this time.'
   }
-  if (f.contact_phone && !/^\+?[0-9 ()-]{7,20}$/.test(f.contact_phone.trim())) e.contact_phone = 'Enter a valid phone number, e.g. +94 77 123 4567.'
+  if (hasContactPhone(f.contact_phone) && !validPhone(f.contact_phone)) e.contact_phone = 'Enter a valid phone number, e.g. +94 77 123 4567.'
   if (mode === 'correct') return e
   return e
 }
