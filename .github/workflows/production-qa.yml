@@ -26,6 +26,8 @@ jobs:
         run: npm install --global pnpm@10.34.3
       - name: Install dependencies from lockfile
         run: pnpm install --frozen-lockfile
+      - name: Firebase client configuration guard tests
+        run: node --test scripts/firebase-beta-config.test.mjs
       - name: Typecheck
         run: pnpm typecheck
       - name: Strict unused-code check

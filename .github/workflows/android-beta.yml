@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/android-beta.yml'
       - 'scripts/prepare-android-beta.mjs'
+      - 'scripts/firebase-beta-config.mjs'
       - 'config/android/**'
       - 'src/**'
 permissions:
@@ -44,6 +45,9 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
           log-accepted-android-sdk-licenses: false
       - name: Generate staging Android project
+        env:
+          KITA_STAGING_FIREBASE_CONFIG_B64: ${{ vars.KITA_STAGING_FIREBASE_CONFIG_B64 }}
+          KITA_STAGING_FIREBASE_PROJECT_ID: ${{ vars.KITA_STAGING_FIREBASE_PROJECT_ID }}
         run: node scripts/prepare-android-beta.mjs --staging
       - name: Compile debug APK
         working-directory: .tmp-android-beta/android
