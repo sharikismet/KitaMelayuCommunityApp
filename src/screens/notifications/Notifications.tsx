@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Bell, BellRing, CheckCheck, X } from 'lucide-react'
 import { useNotifications } from '@/app/Notifications'
-import { useApp } from '@/app/AppContext'
-import {registerPushDevice,disablePushDevice,pushRegistrationStatus} from '@/lib/pushRegistration'
 import { notificationService, type AppNotification } from '@/services/notifications'
 import { relative } from '@/lib/colombo'
 import { GuestGate } from '@/components/GuestGate'
@@ -75,8 +73,7 @@ function Inner() {
         }
       />
       <Page className="py-6 pb-14">
-        {nativePlugins()?.PushNotifications&&<PushDeviceControls/>}
-        {nativePlugins()?.LocalNotifications&&<Card className="mb-4 p-4"><p className="text-sm font-medium">Device notifications</p><p className="mt-1 text-xs text-silver">Allow private, generic device alerts for updates received while the app is connected. Background push is not configured yet.</p><Button className="mt-3" size="sm" variant="outline" onClick={async()=>{try{toast(await enableDeviceNotifications()?'Device notifications allowed':'Notifications not allowed. Check Android app settings.')}catch{toast('Could not request notification permission.')}}}>Enable device notifications</Button></Card>}
+        {!nativePlugins()?.PushNotifications&&nativePlugins()?.LocalNotifications&&<Card className="mb-4 p-4"><p className="text-sm font-medium">Device notifications</p><p className="mt-1 text-xs text-silver">Allow private, generic device alerts for updates received while the app is connected. Background push is not configured yet.</p><Button className="mt-3" size="sm" variant="outline" onClick={async()=>{try{toast(await enableDeviceNotifications()?'Device notifications allowed':'Notifications not allowed. Check Android app settings.')}catch{toast('Could not request notification permission.')}}}>Enable device notifications</Button></Card>}
         {unread > 0 && (
           <div className="mb-4 flex justify-end">
             <Button size="sm" variant="ghost" icon={<CheckCheck className="size-3.5" />} onClick={markAll}>
@@ -122,24 +119,3 @@ function Inner() {
   )
 }
 
-function PushDeviceControls(){
- const uid=useApp().session?.user?.id
- const toast=useToast()
- const [registered,setRegistered]=useState<boolean|null>(null)
- const [busy,setBusy]=useState(false)
- useEffect(()=>{
-  let active=true
-  setRegistered(null)
-  if(uid)void pushRegistrationStatus(uid).then(v=>{if(active)setRegistered(v)}).catch(()=>{})
-  return()=>{active=false}
- },[uid])
- if(!uid)return null
- return <Card className="mb-4 p-4">
-  <p className="text-sm font-medium">Background notifications (beta)</p>
-  <p className="mt-1 text-xs text-silver">Register this device privately with your current account. Remote delivery is not yet enabled. {registered===null?'Registration status unavailable.':registered?'Device registered.':'Device not registered.'}</p>
-  <div className="mt-3 flex flex-wrap gap-2">
-   <Button type="button" size="sm" variant="outline" loading={busy} disabled={busy} onClick={async()=>{setBusy(true);try{await registerPushDevice(uid);setRegistered(true);toast('Device registered. Background delivery is not enabled yet.')}catch(e){toast((e as Error).message)}finally{setBusy(false)}}}>{registered?'Refresh registration':'Register device'}</Button>
-   <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={async()=>{setBusy(true);try{await disablePushDevice(uid);setRegistered(false);toast('Device unregistered')}catch(e){toast((e as Error).message)}finally{setBusy(false)}}}>Unregister device</Button>
-  </div>
- </Card>
-}

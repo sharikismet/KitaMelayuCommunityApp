@@ -5,7 +5,8 @@ import { notificationService } from '@/services/notifications'
 import { eventService } from '@/services/events'
 import { matrimonyService } from '@/services/matrimony'
 import { communityService } from '@/services/community'
-import {showDeviceNotification} from '@/lib/nativeDevice'
+import {showDeviceNotification,nativePlugins} from '@/lib/nativeDevice'
+import {cancelPushRegistration,syncPushForAccount} from '@/lib/pushRegistration'
 
 type Ctx = { unread: number; unreadMessages: number; refresh: () => Promise<void>; version: number }
 const NotificationsCtx = createContext<Ctx>({ unread: 0, unreadMessages: 0, refresh: async () => {}, version: 0 })
@@ -41,6 +42,17 @@ function AccountNotifications({userId,children}:{userId:string|undefined;childre
     const [n] = await Promise.all([notificationService.unreadCount().catch(()=>0), refreshMessages()])
     if(active.current && ticket===notificationRequest.current) setUnread(n)
   }, [userId, refreshMessages])
+
+  useEffect(()=>{
+    if(!userId||!nativePlugins()?.PushNotifications)return
+    const sync=()=>{if(document.visibilityState==='visible')void syncPushForAccount(userId).catch(()=>{})}
+    // Delay until the account-scoped screen is mounted. No permission prompt for guests.
+    const startup=setTimeout(sync,600)
+    document.addEventListener('visibilitychange',sync)
+    window.addEventListener('online',sync)
+    const refreshTimer=setInterval(sync,5*60*1000)
+    return()=>{clearTimeout(startup);clearInterval(refreshTimer);document.removeEventListener('visibilitychange',sync);window.removeEventListener('online',sync);cancelPushRegistration()}
+  },[userId])
 
   useEffect(() => {
     active.current=true
