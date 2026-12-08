@@ -1,3 +1,4 @@
+import { combineIdSides } from '@/lib/idDocument'
 import { useRef, useState } from 'react'
 import { BadgeCheck, Clock, FileUp, ShieldCheck } from 'lucide-react'
 import { DOCUMENT_TYPES } from '@/data/matrimony'
@@ -22,8 +23,11 @@ import { VerificationRecords } from './Review'
 export function VerificationPanel({ profile, onChanged }: { profile: MyMatrimonyProfile; onChanged: () => void }) {
   const toast = useToast()
   const input = useRef<HTMLInputElement>(null)
+  const backInput = useRef<HTMLInputElement>(null)
   const [type, setType] = useState('nic')
   const [file, setFile] = useState<File | null>(null)
+  const [back,setBack]=useState<File|null>(null)
+  const twoSided=type==='nic'||type==='driving_licence'
   const [consent, setConsent] = useState(false)
   const [busy, setBusy] = useState(false)
   const v = useAsync(() => matrimonyService.myVerification(), [profile.identity_status, profile.adult_verified_at])
@@ -37,6 +41,8 @@ export function VerificationPanel({ profile, onChanged }: { profile: MyMatrimony
       await fn()
       toast(msg)
       setFile(null)
+      setBack(null)
+      setConsent(false)
       onChanged()
       v.reload()
     } catch (e) {
@@ -88,19 +94,20 @@ export function VerificationPanel({ profile, onChanged }: { profile: MyMatrimony
             <Card className="flex flex-col gap-4 p-5">
               <p className="text-sm font-medium">Upload your government ID</p>
               <PrivacyNote>Your ID is stored privately. Authorised reviewers can open it only during review. After a decision or withdrawal, deletion is queued and verified by the server. The outcome and document type are retained. Do not upload unnecessary documents.</PrivacyNote>
-              <Select label="Document type" value={type} onChange={setType} options={Object.keys(DOCUMENT_TYPES)} labels={DOCUMENT_TYPES} placeholder="Choose a document" />
+              <Select label="Document type" value={type} onChange={v=>{setType(v);setFile(null);setBack(null);setConsent(false);if(input.current)input.current.value='';if(backInput.current)backInput.current.value=''}} options={Object.keys(DOCUMENT_TYPES)} labels={DOCUMENT_TYPES} placeholder="Choose a document" />
               <button type="button" onClick={() => input.current?.click()} className="flex items-center gap-3 rounded-2xl border border-dashed border-gunmetal px-4 py-4 text-left text-sm text-silver transition-colors hover:border-gold/40 hover:text-pearl">
                 <FileUp className="size-5 text-gold" strokeWidth={1.5} />
-                {file ? file.name : 'Choose an image or PDF (up to 8 MB)'}
+                {file ? file.name : twoSided?'Choose front of ID':'Choose passport photo/details page'}
               </button>
-              <input ref={input} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              <input ref={input} type="file" accept={twoSided?"image/jpeg,image/png,image/webp":"image/jpeg,image/png,image/webp,application/pdf"} className="hidden" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              {twoSided&&<><button type="button" onClick={()=>backInput.current?.click()} className="flex min-h-14 items-center gap-3 rounded-2xl border border-dashed border-gunmetal px-4 py-4 text-left text-sm text-silver"><FileUp className="size-5 text-gold"/>{back?back.name:"Choose back of ID"}</button><input ref={backInput} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={e=>setBack(e.target.files?.[0]??null)}/><p className="text-xs text-silver">Both sides must be clear, uncropped and readable. They are combined on your device into one private review document, not saved to your gallery.</p></>}
               <Check checked={consent} onChange={setConsent}>I consent to a reviewer checking this ID to confirm my identity and adult age. I understand the document will be queued for deletion after review or withdrawal.</Check>
-              <Button block loading={busy} disabled={!file || !consent} onClick={() => run(() => matrimonyService.requestVerification(profile.public_id, type, file!), 'Submitted for review by a Kita reviewer')}>
+              <Button block loading={busy} disabled={!type || !file || (twoSided&&!back) || !consent} onClick={() => run(async () => { const document=twoSided?await combineIdSides(file!,back!):file!; return matrimonyService.requestVerification(profile.public_id,type,document) }, 'Submitted for review by a Kita reviewer')}>
                 Submit document
               </Button>
             </Card>
           ) : (
-            <p className="px-1 text-[0.7rem] leading-relaxed text-silver">Document upload is not currently offered, so that no identity documents are collected until secure automatic deletion is in place.</p>
+            <p className="px-1 text-[0.7rem] leading-relaxed text-silver">Remote ID upload (front and back for NIC or driving licence) is not available until secure automatic deletion is verified. For now, request an in-person check. Do not send ID photos through messages.</p>
           )}
         </>
       )}
@@ -110,7 +117,7 @@ export function VerificationPanel({ profile, onChanged }: { profile: MyMatrimony
 
 export function VerificationPage() {
   return (
-    <GuestGate title="Kita Matrimony" body="Sign in to verify your identity.">
+    <GuestGate title="Matrimony" body="Sign in to verify your identity.">
       <Inner />
     </GuestGate>
   )

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { BadgeCheck, ClipboardCheck, ExternalLink, FileText, Flag, History, Lock, ShieldAlert, ShieldOff, Trash2, Unlock } from 'lucide-react'
 import { useApp } from '@/app/AppContext'
 import { DOCUMENT_TYPES, EDUCATION, LANGUAGES, MARITAL } from '@/data/matrimony'
@@ -18,7 +19,7 @@ type Tab = 'pending' | 'verifications' | 'changes_requested' | 'approved' | 'rej
 const KIND: Record<string, string> = { profile: 'Profile', message: 'Message', impersonation: 'Suspected impersonation', safety: 'Safety concern', other: 'Other' }
 const STATUS_LABEL: Record<ReviewStatus, string> = { draft: 'Draft', pending: 'Awaiting review', changes_requested: 'Changes requested', rejected: 'Not approved', approved: 'Approved' }
 
-/** Kita Matrimony moderation — platform moderators and administrators only (enforced in the database). */
+/** Matrimony moderation — platform moderators and administrators only (enforced in the database). */
 export function MatrimonyModeration() {
   const { session } = useApp()
   if (!session?.user?.roles.some((r) => r === 'moderator' || r === 'admin'))
@@ -26,7 +27,7 @@ export function MatrimonyModeration() {
       <>
         <PageHeader title="Matrimony moderation" />
         <Page className="py-10">
-          <EmptyState icon={<ShieldAlert className="size-5" strokeWidth={1.5} />} title="Platform moderators only" body="Kita Matrimony is moderated by platform moderators and administrators. Organisation roles do not grant access." />
+          <EmptyState icon={<ShieldAlert className="size-5" strokeWidth={1.5} />} title="Platform moderators only" body="Matrimony is moderated by platform moderators and administrators. Organisation roles do not grant access." />
         </Page>
       </>
     )
@@ -34,7 +35,11 @@ export function MatrimonyModeration() {
 }
 
 function Queue({ isAdmin }: { isAdmin: boolean }) {
-  const [tab, setTab] = useState<Tab>('pending')
+  const [params,setParams]=useSearchParams()
+  const requested=params.get('tab')
+  const allowed:Tab[]=['pending','verifications','changes_requested','approved','rejected','suspended','reports','reviewed','restrictions','audit','documents']
+  const tab:Tab=allowed.includes(requested as Tab)?requested as Tab:'pending'
+  const setTab=(next:Tab)=>setParams({tab:next},{replace:true})
   const counts = useAsync(() => matrimonyService.modCounts(), [tab])
   const c = counts.data
   const tabs: [Tab, string, number?][] = [

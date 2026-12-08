@@ -1,5 +1,5 @@
 import { AncestorCheckPanel } from './AncestorCheck'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { BadgeCheck, Bookmark, Camera, Check, ClipboardList, Eye, Heart, HeartHandshake, Inbox, Lock, MessageCircle, Search, Send, Settings2, ShieldCheck, SlidersHorizontal, Undo2, UserRound, Users, X } from 'lucide-react'
 import { answeredShare } from '@/lib/compatibility'
@@ -270,17 +270,22 @@ function Discover({ profile }: { profile: MyMatrimonyProfile }) {
   const [state, setState] = useState<'loading' | 'ready' | 'error' | 'more'>('loading')
   const [error, setError] = useState<string>()
   const [done, setDone] = useState(false)
+  const request=useRef(0)
   const blocked = !!profile.suspended_at || profile.status !== 'active' || !profile.is_visible || profile.review_status !== 'approved' || !isVerified(profile)
 
   const load = useCallback(
     async (offset: number) => {
+      const ticket=++request.current
+      setError(undefined)
       setState(offset ? 'more' : 'loading')
       try {
         const page = await matrimonyService.discover(filters, PAGE, offset)
+        if(ticket!==request.current)return
         setItems((cur) => (offset ? [...cur, ...page] : page))
         setDone(page.length < PAGE || offset + page.length >= 240)
         setState('ready')
       } catch (e) {
+        if(ticket!==request.current)return
         setError((e as Error).message)
         setState('error')
       }
@@ -289,7 +294,8 @@ function Discover({ profile }: { profile: MyMatrimonyProfile }) {
   )
   useEffect(() => {
     if (!blocked) void load(0)
-  }, [load, blocked])
+    return ()=>{request.current++}
+  }, [load, blocked, profile.updated_at])
 
   if (blocked)
     return (
@@ -324,7 +330,7 @@ function Discover({ profile }: { profile: MyMatrimonyProfile }) {
           <SlidersHorizontal className="size-4" /> Filters{active ? ` · ${active}` : ''}
         </button>
       </form>
-      <p className="mt-3 text-[0.7rem] text-silver">Showing only members who meet your essential requirements — and whose essential requirements you meet.</p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2"><p className="flex-1 text-xs text-silver">Showing only mutually eligible members. Questionnaire answers rank eligible suggestions.</p><Button size="sm" variant="outline" disabled={state==='loading'||state==='more'} onClick={()=>void load(0)}>Refresh</Button></div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {state === 'loading' && [0, 1, 2].map((i) => <Skeleton key={i} className="h-80 rounded-card" />)}
@@ -338,7 +344,7 @@ function Discover({ profile }: { profile: MyMatrimonyProfile }) {
             <EmptyState
               icon={<Heart className="size-5" strokeWidth={1.5} />}
               title={active ? 'No members match these filters' : 'No compatible members yet'}
-              body={active ? 'Try widening your filters.' : 'Matrimony only suggests real members who are mutually eligible with you. As more members join and complete their profiles, suggestions will appear here. You could also review your essential requirements.'}
+              body={active ? 'Try widening your filters.' : 'Both profiles must be approved, identity and age verified, active and visible. Check reciprocal partner gender and essential preferences. Previously sent or received interests are in their own tabs. Refresh after another member activates.'}
               action={
                 <Link to={active ? '#' : '/matches/preferences'} onClick={(e) => { if (active) { e.preventDefault(); setFilters({}); setDraft({}) } }}>
                   <Button variant="outline" size="sm">

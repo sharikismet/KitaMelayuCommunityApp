@@ -18,6 +18,12 @@ for(const [u,name,gender,seek] of [[A,'Amira','female','male'],[B,'Bilal','male'
   await as(u,`select matrimony_save_preferences(${j({gender:seek,age_min:20,age_max:45})})`)
   await as(u,`select matrimony_save_answers(${j(answers)})`)
   await as(u,'select matrimony_submit_for_review()')
+  const alerts=await one(`select count(*)::int n from notifications where kind='matrimony_staff_application' and user_id in ('${M}','${ADMIN}')`)
+  check('new application alerts both active reviewers',alerts.n===(u===A?2:4),alerts)
+  const before=alerts.n
+  await db.exec(`update matrimony_profiles set review_status=review_status where user_id='${u}'`)
+  const after=await one(`select count(*)::int n from notifications where kind='matrimony_staff_application'`)
+  check('unchanged pending status does not duplicate alerts',after.n===before,after)
   const {public_id:pid}=await one(`select public_id from matrimony_profiles where user_id='${u}'`)
   await as(M,`select matrimony_mod_record_in_person('${pid}',true,true,'Test fixture: original identity checked')`)
   await as(M,`select matrimony_mod_review_profile('${pid}','approve','')`)
@@ -29,6 +35,13 @@ const {public_id:PA}=await one(`select public_id from matrimony_profiles where u
 const {public_id:PB}=await one(`select public_id from matrimony_profiles where user_id='${B}'`)
 let r=await one(`select matrimony_pair_eligible('${A}','${B}') eligible`)
 check('approved pair remains mutually eligible',r.eligible===true,r)
+for(const [viewer,target] of [[A,PB],[B,PA]]){
+ const rows=await as(viewer,'select matrimony_discover() card')
+ check('mutually eligible approved pair appears in actual suggestions',!isErr(rows)&&rows.some(x=>x.card?.public_id===target),rows)
+}
+const memberAlerts=await as(A,`select id from notifications where kind like 'matrimony_staff_%'`)
+check('ordinary member cannot read staff alerts',!isErr(memberAlerts)&&memberAlerts.length===0,memberAlerts)
+check('guest cannot invoke staff trigger directly',isErr(await as(null,'select matrimony_notify_pending_staff()')))
 const interest=await v(B,`matrimony_send_interest('${PA}')`)
 const intro=await v(A,`matrimony_respond_interest('${interest}',true)`)
 const {id:cid}=await one(`select id from conversations where introduction_id='${intro}'`)
@@ -130,4 +143,12 @@ r=await one(`select (select count(*)::int from matrimony_profiles where user_id=
 check('profile removed, community retained, own photos queued and foreign excluded',r.m===0&&r.p===1&&r.q===2&&r.foreign_q===0,r)
 r=await one(`select count(*)::int n from storage.objects where name in ('${unusedPhoto}','${unusedDoc}','${otherOwned}')`)
 check('profile deletion never removes Storage bytes or metadata',r.n===3,r)
+// Separate fictional unverified profile to exercise identity request alerts.
+const C='00000000-0000-0000-0000-000000009505'
+await db.exec(`insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data) values('${C}','c@example.test',now(),'{"full_name":"Test C"}')`)
+await as(C,"select matrimony_start('Test C',(current_date-interval '30 years')::date,true)")
+const req=await as(C,'select matrimony_request_in_person_verification()')
+check('fictional identity request submitted',!isErr(req),req)
+const verificationAlerts=await one(`select count(*)::int n from notifications where kind='matrimony_staff_verification' and user_id in ('${M}','${ADMIN}')`)
+check('identity request notifies both active reviewers',verificationAlerts.n===2,verificationAlerts)
 finish()
