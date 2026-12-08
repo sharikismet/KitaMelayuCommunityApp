@@ -5,7 +5,7 @@ import { notificationService } from '@/services/notifications'
 import { eventService } from '@/services/events'
 import { matrimonyService } from '@/services/matrimony'
 import { communityService } from '@/services/community'
-import {showDeviceNotification,nativePlugins} from '@/lib/nativeDevice'
+import {showDeviceNotification,nativePlugins,FIRST_LAUNCH_PERMISSIONS_EVENT} from '@/lib/nativeDevice'
 import {cancelPushRegistration,syncPushForAccount} from '@/lib/pushRegistration'
 
 type Ctx = { unread: number; unreadMessages: number; refresh: () => Promise<void>; version: number }
@@ -46,12 +46,13 @@ function AccountNotifications({userId,children}:{userId:string|undefined;childre
   useEffect(()=>{
     if(!userId||!nativePlugins()?.PushNotifications)return
     const sync=()=>{if(document.visibilityState==='visible')void syncPushForAccount(userId).catch(()=>{})}
-    // Delay until the account-scoped screen is mounted. No permission prompt for guests.
+    // Silent account registration; first-launch permissions are independent of sign-in.
     const startup=setTimeout(sync,600)
     document.addEventListener('visibilitychange',sync)
     window.addEventListener('online',sync)
+    window.addEventListener(FIRST_LAUNCH_PERMISSIONS_EVENT,sync)
     const refreshTimer=setInterval(sync,5*60*1000)
-    return()=>{clearTimeout(startup);clearInterval(refreshTimer);document.removeEventListener('visibilitychange',sync);window.removeEventListener('online',sync);cancelPushRegistration()}
+    return()=>{clearTimeout(startup);clearInterval(refreshTimer);document.removeEventListener('visibilitychange',sync);window.removeEventListener('online',sync);window.removeEventListener(FIRST_LAUNCH_PERMISSIONS_EVENT,sync);cancelPushRegistration()}
   },[userId])
 
   useEffect(() => {

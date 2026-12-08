@@ -88,8 +88,8 @@ export async function disablePushDevice(uid:string):Promise<void>{
   await plugin.removeAllDeliveredNotifications().catch(()=>{})
  }finally{busy=false}
 }
-/** Start/resume registration silently; prompt once per installation when needed.
- * Registration remains server-only until delivery is explicitly enabled.
+/** Start/resume registration silently. Permission prompts are handled by the first-launch flow.
+ * Registration remains account-scoped and requires granted permission.
  */
 export async function syncPushForAccount(uid:string):Promise<void>{
  const plugin=nativePlugins()?.PushNotifications
@@ -101,10 +101,9 @@ export async function syncPushForAccount(uid:string):Promise<void>{
   if(installation())await disablePushDevice(uid).catch(()=>{})
   return
  }
- const prompt=(permission.receive==='prompt'||permission.receive==='prompt-with-rationale')&&localStorage.getItem(PROMPT_KEY)!=='1'
- if(permission.receive!=='granted'&&!prompt)return
+ if(permission.receive!=='granted')return
  if(lastSuccess?.uid===uid&&Date.now()-lastSuccess.at<REFRESH_MS)return
- await registerPushDevice(uid,prompt)
+ await registerPushDevice(uid,false)
  lastSuccess={uid,at:Date.now()}
 }
 export function cancelPushRegistration():void{

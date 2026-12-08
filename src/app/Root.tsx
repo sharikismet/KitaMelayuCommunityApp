@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { useApp } from './AppContext'
-import { subscribeNativeBack, nativeBackAction, exitNativeApp } from '@/lib/nativeDevice'
+import { subscribeNativeBack, nativeBackAction, exitNativeApp, requestFirstLaunchPermissions } from '@/lib/nativeDevice'
 import { Splash } from '@/screens/Splash'
 
 /** Top-level route: plays the splash once per launch and routes recovery links. */
@@ -24,6 +24,11 @@ export function Root() {
     else navigate(action==='login'?'/auth/login':'/',{replace:true})
     })
   }, [navigate])
+  useEffect(()=>{
+    if(splash||!ready)return
+    const timer=window.setTimeout(()=>void requestFirstLaunchPermissions().catch(()=>{}),350)
+    return()=>window.clearTimeout(timer)
+  },[splash,ready])
   const done = useCallback(() => {
     sessionStorage.setItem('km.splashed', '1')
     setSplash(false)

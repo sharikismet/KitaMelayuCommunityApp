@@ -16,7 +16,7 @@ type NativePlugins={
   LocalNotifications?:{checkPermissions():Promise<{display:string}>;requestPermissions():Promise<{display:string}>;schedule(options:{notifications:{id:number;title:string;body:string}[]}):Promise<unknown>}
 
   App?:{addListener(event:'backButton',callback:(e:BackEvent)=>void):ListenerHandle|Promise<ListenerHandle>;exitApp?:()=>Promise<void>|void}
-  Geolocation?:{getCurrentPosition(options:{enableHighAccuracy:boolean;maximumAge:number;timeout:number}):Promise<Position>}
+  Geolocation?:{checkPermissions():Promise<{location:string;coarseLocation:string}>;requestPermissions(options?:{permissions:('location'|'coarseLocation')[]}):Promise<{location:string;coarseLocation:string}>;getCurrentPosition(options:{enableHighAccuracy:boolean;maximumAge:number;timeout:number}):Promise<Position>}
   Camera?:{getPhoto(options:{source:'CAMERA';resultType:'uri';quality:number;width:number;height:number;saveToGallery:boolean}):Promise<{webPath?:string;format:string}>}
 }
 export function nativePlugins():NativePlugins|undefined{
@@ -84,3 +84,50 @@ export function nativeBackAction(path:string,canGoBack:boolean,index:number,dial
  return path.startsWith('/auth/')?'login':'home'
 }
 export async function exitNativeApp():Promise<void>{await nativePlugins()?.App?.exitApp?.()}
+
+export const FIRST_LAUNCH_PERMISSIONS_EVENT='km:first-launch-permissions-complete'
+const NOTIFICATION_PROMPT_KEY='km.push.permission-requested'
+const LOCATION_PROMPT_KEY='km.location.permission-requested'
+let firstLaunchInFlight:Promise<void>|null=null
+const needsPrompt=(state:unknown)=>state==='prompt'||state==='prompt-with-rationale'
+/** Native foreground permissions only, sequentially, without authentication or location retrieval.
+ * Persist the attempted prompts independently, never automatically nag after denial.
+ */
+export function requestFirstLaunchPermissions():Promise<void>{
+ const plugins=nativePlugins()
+ if(!plugins)return Promise.resolve()
+ if(firstLaunchInFlight)return firstLaunchInFlight
+ firstLaunchInFlight=(async()=>{
+  try{
+   if(localStorage.getItem(NOTIFICATION_PROMPT_KEY)!=='1'){
+    const push=plugins.PushNotifications,local=plugins.LocalNotifications
+    if(push){
+     const permission=await push.checkPermissions()
+     if(needsPrompt(permission.receive)){
+      localStorage.setItem(NOTIFICATION_PROMPT_KEY,'1')
+      await push.requestPermissions()
+     }else if(permission.receive==='granted'||permission.receive==='denied')localStorage.setItem(NOTIFICATION_PROMPT_KEY,'1')
+    }else if(local){
+     const permission=await local.checkPermissions()
+     if(needsPrompt(permission.display)){
+      localStorage.setItem(NOTIFICATION_PROMPT_KEY,'1')
+      await local.requestPermissions()
+     }else if(permission.display==='granted'||permission.display==='denied')localStorage.setItem(NOTIFICATION_PROMPT_KEY,'1')
+    }
+   }
+  }catch{/* permission or bridge failure must not block launch */}
+  try{
+   const geo=plugins.Geolocation
+   if(geo&&localStorage.getItem(LOCATION_PROMPT_KEY)!=='1'){
+    const permission=await geo.checkPermissions()
+    if(permission.location==='granted'||permission.coarseLocation==='granted'||permission.location==='denied'){
+     localStorage.setItem(LOCATION_PROMPT_KEY,'1')
+    }else if(needsPrompt(permission.location)||needsPrompt(permission.coarseLocation)){
+     localStorage.setItem(LOCATION_PROMPT_KEY,'1')
+     await geo.requestPermissions({permissions:['location']})
+    }
+   }
+  }catch{/* location remains optional */}
+ })().finally(()=>{firstLaunchInFlight=null;window.dispatchEvent(new Event(FIRST_LAUNCH_PERMISSIONS_EVENT))})
+ return firstLaunchInFlight
+}
