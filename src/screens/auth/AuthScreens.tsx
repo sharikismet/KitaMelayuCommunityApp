@@ -113,7 +113,7 @@ export function Login() {
 export function Register() {
   const { refreshSession } = useApp()
   const nav = useNavigate()
-  const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '', phone: '+94 ', city: '', district: '', dateOfBirth: '', employment: '', occupation: '', adult: false, terms: false })
+  const [form, setForm] = useState({ firstName: '', middleName: '', surname: '', email: '', password: '', confirm: '', phone: '+94 ', city: '', district: '', dateOfBirth: '', employment: '', occupation: '', adult: false, terms: false })
   const [step,setStep]=useState(0)
   const age=ageFromBirthDate(form.dateOfBirth)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -122,14 +122,17 @@ export function Register() {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const next: Record<string, string> = {}
-    if (form.name.trim().length < 2 || form.name.trim().length > 120) next.name = 'Please enter your full name.'
+    const fullName=[form.firstName,form.middleName,form.surname].map(v=>v.trim()).filter(Boolean).join(' ')
+    if (!form.firstName.trim()) next.firstName = 'Enter your first name.'
+    if (!form.surname.trim()) next.surname = 'Enter your surname.'
+    if (fullName.length > 120) next.firstName = 'Use no more than 120 characters for your full name.'
     if (!emailOk(form.email)) next.email = 'Enter a valid email address.'
     if (!strongEnough(form.password)) next.password = 'Use at least 8 characters, including a letter and a number.'
     if (form.confirm!==form.password) next.confirm='Passwords do not match.'
     Object.assign(next,registrationErrors(form))
     if (!form.adult) next.adult = 'You must be 18 or older to join.'
     if (!form.terms) next.terms = 'Please accept the community guidelines.'
-    const keys=step===0?['name','email','phone','password','confirm']:step===1?['dateOfBirth','city','district','adult']:['employment','occupation','terms']
+    const keys=step===0?['firstName','middleName','surname','email','phone','password','confirm']:step===1?['dateOfBirth','city','district','adult']:['employment','occupation','terms']
     if(step<2){
       const errors=Object.fromEntries(Object.entries(next).filter(([k])=>keys.includes(k)))
       setErrors(errors)
@@ -138,7 +141,7 @@ export function Register() {
     }
     setErrors(next)
     if(Object.keys(next).length){
-      if(['name','email','phone','password','confirm'].some(k=>next[k]))setStep(0)
+      if(['firstName','middleName','surname','email','phone','password','confirm'].some(k=>next[k]))setStep(0)
       else if(next.dateOfBirth||next.city||next.district||next.adult)setStep(1)
       window.scrollTo(0,0)
       return
@@ -146,7 +149,7 @@ export function Register() {
     setLoading(true)
     try {
       const email = form.email.trim()
-      const signedIn = await authService.signUp(form.name.trim(), email, form.password, {phone:form.phone,dateOfBirth:form.dateOfBirth,employment:form.employment,occupation:form.occupation,city:form.city,district:form.district})
+      const signedIn = await authService.signUp(fullName, email, form.password, {firstName:form.firstName,middleName:form.middleName,surname:form.surname,phone:form.phone,dateOfBirth:form.dateOfBirth,employment:form.employment,occupation:form.occupation,city:form.city,district:form.district})
       if (signedIn) {
         await refreshSession()
         nav('/', { replace: true })
@@ -189,7 +192,9 @@ export function Register() {
         <p className="text-sm font-medium text-gold">Step {step+1} of 3 · {['Account','Personal details','Education & work'][step]}</p>
         <div className="grid grid-cols-3 gap-2" aria-label="Registration progress">{[0,1,2].map(i=><span key={i} className={`h-1.5 rounded-full ${i<=step?'bg-gold':'bg-gunmetal'}`}/>)}</div>
         {step===0&&<>
-        <Field label="Full name" maxLength={120} autoComplete="name" icon={<UserRound className="size-4" />} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} error={errors.name} />
+        <Field label="First name" maxLength={80} autoComplete="given-name" icon={<UserRound className="size-4" />} value={form.firstName} onChange={e=>setForm({...form,firstName:e.target.value})} error={errors.firstName}/>
+        <Field label="Middle name(s)" maxLength={120} autoComplete="additional-name" value={form.middleName} onChange={e=>setForm({...form,middleName:e.target.value})} error={errors.middleName}/>
+        <Field label="Surname / last name" maxLength={80} autoComplete="family-name" value={form.surname} onChange={e=>setForm({...form,surname:e.target.value})} error={errors.surname}/>
         <Field label="Email address" type="email" autoComplete="email" icon={<Mail className="size-4" />} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} error={errors.email} />
         <Field label="Mobile number (private)" type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder="+94 7X XXX XXXX" hint="Enter your number after +94, or replace the code for an overseas number." value={form.phone} onChange={e=>setForm({...form,phone:e.target.value})} error={errors.phone}/>
         <Field label="Password" type="password" autoComplete="new-password" icon={<Lock className="size-4" />} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} error={errors.password} hint="At least 8 characters, with a letter and a number." />
