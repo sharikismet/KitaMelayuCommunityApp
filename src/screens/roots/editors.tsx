@@ -93,17 +93,17 @@ export function PersonForm({ open, onClose, tree, role, person, onSaved }: { ope
     <Sheet open={open} onClose={onClose} title={person ? `Edit ${fullName(person)}` : 'Add a family member'}>
       <div className="flex flex-col gap-7">
         <Section title="Names" hint="Record names as the family used them. Alternative and historical spellings help other families find shared ancestors.">
-          <Field label="Given name" value={v.given_name ?? ''} onChange={(e) => set('given_name', e.target.value)} />
+          <Field label="First name" value={v.given_name ?? ''} onChange={(e) => set('given_name', e.target.value)} />
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Middle names" value={v.middle_names ?? ''} onChange={(e) => set('middle_names', e.target.value)} />
-            <Field label="Surname" value={v.surname ?? ''} onChange={(e) => set('surname', e.target.value)} />
+            <Field label="Middle name(s)" value={v.middle_names ?? ''} onChange={(e) => set('middle_names', e.target.value)} />
+            <Field label="Surname / last name" value={v.surname ?? ''} onChange={(e) => set('surname', e.target.value)} />
           </div>
-          <Field label="Maiden or birth surname" value={v.birth_surname ?? ''} onChange={(e) => set('birth_surname', e.target.value)} />
+          <Field label="Maiden / birth surname" value={v.birth_surname ?? ''} onChange={(e) => set('birth_surname', e.target.value)} />
           <Field label="Alternative names and spellings" hint="Separate with commas, e.g. Mohamed, Muhammad" value={alt} onChange={(e) => setAlt(e.target.value)} />
           <ChoiceCards label="Gender (optional)" value={v.gender ?? ''} onChange={(x) => set('gender', x)} options={[['', 'Not recorded'], ['female', 'Female'], ['male', 'Male'], ['other', 'Other']]} />
         </Section>
         <Section title="Life">
-          <ChoiceCards label="Living status" value={status} onChange={(x) => set('living_status', x)} options={[['living', 'Living'], ['deceased', 'Deceased'], ['unknown', 'Unknown']]} />
+          <Select label="Living status" value={status} onChange={(x) => set('living_status', x)} options={['living', 'deceased', 'unknown']} labels={{living:'Living',deceased:'Deceased',unknown:'Unknown'}} placeholder="Select status" />
           {status !== 'deceased' && (
             <div className="rounded-2xl border border-gunmetal p-4">
               <Note>People who are living — or whose status is unknown — are protected. Your consent as the tree owner does not replace theirs.</Note>
@@ -191,7 +191,7 @@ export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelat
   const [relation, setRelation] = useState<Relation>(initialRelation)
   const [mode, setMode] = useState<'new' | 'existing'>('new')
   const [existing, setExisting] = useState('')
-  const [p, setP] = useState({ given_name: '', surname: '', gender: '', living_status: 'unknown', birth_year: '' })
+  const [p, setP] = useState({ given_name: '', middle_names:'', surname: '', birth_surname:'', gender: '', living_status: 'unknown', birth_year: '' })
   const [subtype, setSubtype] = useState(SUBTYPES[relation][0][0])
   const [status, setStatus] = useState<'unconfirmed' | 'family_confirmed'>('unconfirmed')
   const [coParent, setCoParent] = useState('')
@@ -204,7 +204,7 @@ export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelat
     setRelation(initialRelation)
     setMode(connectExisting ? 'existing' : 'new')
     setExisting('')
-    setP({ given_name: '', surname: initialRelation === 'child' || initialRelation === 'sibling' || initialRelation === 'parent' ? anchor?.surname ?? '' : '', gender: '', living_status: 'unknown', birth_year: '' })
+    setP({ given_name: '', middle_names:'', surname: '', birth_surname:'', gender: '', living_status: 'unknown', birth_year: '' })
     setSubtype(SUBTYPES[initialRelation][0][0])
     setStatus('unconfirmed')
     setCoParent('')
@@ -255,10 +255,12 @@ export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelat
         {mode === 'new' ? (
           <>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Given name" value={p.given_name} onChange={(e) => setP({ ...p, given_name: e.target.value })} />
-              <Field label="Surname" value={p.surname} onChange={(e) => setP({ ...p, surname: e.target.value })} />
+              <Field label="First name" value={p.given_name} onChange={(e) => setP({ ...p, given_name: e.target.value })} />
+              <Field label="Surname / last name" value={p.surname} onChange={(e) => setP({ ...p, surname: e.target.value })} />
             </div>
-            <ChoiceCards label="Living status" value={p.living_status} onChange={(x) => setP({ ...p, living_status: x })} options={[['living', 'Living'], ['deceased', 'Deceased'], ['unknown', 'Unknown']]} />
+            <Field label="Middle name(s)" value={p.middle_names} onChange={e=>setP({...p,middle_names:e.target.value})}/>
+            <Field label="Maiden / birth surname" value={p.birth_surname} onChange={e=>setP({...p,birth_surname:e.target.value})}/>
+            <Select label="Living status" value={p.living_status} onChange={x=>setP({...p,living_status:x})} options={['living','deceased','unknown']} labels={{living:'Living',deceased:'Deceased',unknown:'Unknown'}} placeholder="Select status"/>
             <div className="grid grid-cols-2 gap-3">
               <Select label="Gender" value={p.gender} onChange={(x) => setP({ ...p, gender: x })} placeholder="Not recorded" options={['female', 'male', 'other']} labels={{ female: 'Female', male: 'Male', other: 'Other' }} />
               <Field label="Birth year (approx.)" inputMode="numeric" value={p.birth_year} onChange={(e) => setP({ ...p, birth_year: e.target.value.replace(/\D/g, '').slice(0, 4) })} />
