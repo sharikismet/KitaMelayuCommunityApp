@@ -55,6 +55,7 @@ function TreeCreate() {
   const [sequence,setSequence]=useState(0)
   const [confident, setConfident] = useState(false)
   const [married,setMarried]=useState(false)
+  const [shareHistorical,setShareHistorical]=useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string>()
   const steps = ['Your tree', 'Starting person', 'Family members', 'Create']
@@ -122,6 +123,7 @@ function TreeCreate() {
         const parent=ids[s.anchor]
         if(parent&&s.person.given_name.trim())await rootsService.addRelative({anchor:parent,relation:'sibling',person:payload(s.person),subtype:'unspecified',status})
       }
+      if(shareHistorical)await rootsService.setDirectory(id,true)
       nav(`/roots/trees/${id}`, { replace: true })
     } catch (e) {
       if(created){
@@ -148,7 +150,7 @@ function TreeCreate() {
             <Field label="Tree name" placeholder="The Kassim family" value={info.name} onChange={(e) => setInfo({ ...info, name: e.target.value })} />
             <TextArea label="Description (optional)" value={info.description} onChange={(description) => setInfo({ ...info, description })} rows={3} />
             <Select label="Which side?" value={info.branch} onChange={branch=>setInfo({...info,branch})} options={['combined','paternal','maternal','other']} labels={{combined:'Whole family',paternal:'Paternal',maternal:'Maternal',other:'Other'}} placeholder="Choose side"/>
-            <Note>You can share historical ancestors for discovery while protecting living relatives and children.</Note>
+            <Check checked={shareHistorical} onChange={setShareHistorical}>Share the historical branch with Kita members</Check><Note>Only deceased adults you individually mark as discoverable can be shown. Community discovery must also be enabled in Family Roots privacy. Living relatives, children and private files remain protected.</Note>
           </Section>
         )}
         {step === 1 && (
