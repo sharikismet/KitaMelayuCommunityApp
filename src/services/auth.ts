@@ -12,6 +12,7 @@ export type Role = 'member' | 'verified_rep' | 'moderator' | 'admin'
 export type SessionUser = {
   id: string
   name: string
+  nameParts?: {firstName:string;middleNames:string;surname:string}
   email: string
   emailVerified: boolean
   roles: Role[]
@@ -39,10 +40,17 @@ export async function loadRoles(userId: string): Promise<Role[]> {
 
 export function toSessionUser(user: User, roles: Role[], name?: string): SessionUser {
   const role = [...roles].sort((a, b) => RANK.indexOf(b) - RANK.indexOf(a))[0] ?? 'member'
+  const display=name ?? (user.user_metadata?.full_name as string | undefined) ?? 'Member'
+  const details=user.user_metadata?.registration_details
+  const firstName=typeof details?.first_name==='string'?details.first_name.trim():''
+  const middleNames=typeof details?.middle_names==='string'?details.middle_names.trim():''
+  const surname=typeof details?.surname==='string'?details.surname.trim():''
+  const nameParts=firstName&&surname&&[firstName,middleNames,surname].filter(Boolean).join(' ')===display.trim()?{firstName,middleNames,surname}:undefined
   return {
     id: user.id,
     email: user.email ?? '',
-    name: name ?? (user.user_metadata?.full_name as string | undefined) ?? 'Member',
+    name: display,
+    ...(nameParts?{nameParts}:{}),
     emailVerified: !!user.email_confirmed_at,
     roles,
     role,
