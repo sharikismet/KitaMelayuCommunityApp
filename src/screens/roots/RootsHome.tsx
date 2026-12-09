@@ -1,4 +1,5 @@
-import { Link } from 'react-router'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import {
   Archive, BadgeCheck, Calculator, ChevronRight, Clock, Download, GitBranch, HeartHandshake, Inbox, Link2, MapPin, Network, Plus, Search, Shield, ShieldCheck, Sparkles, Users,
 } from 'lucide-react'
@@ -23,6 +24,8 @@ export function RootsHome() {
 
 function Dashboard() {
   const { session } = useApp()
+  const [surname,setSurname]=useState('')
+  const nav=useNavigate()
   const q = useAsync(() => rootsService.dashboard(), [])
   const d = q.data
   const mine = d?.trees.filter((t) => t.role === 'owner') ?? []
@@ -51,7 +54,7 @@ function Dashboard() {
           <div className="relative">
             <Eyebrow>Family Roots</Eyebrow>
             <h1 className="mt-2 font-brand text-[1.9rem] leading-tight tracking-wide">Our family, our heritage</h1>
-            <p className="mt-2 max-w-md text-sm leading-relaxed text-silver">Build private family trees and, with consent, connect them so Sri Lankan Malay families worldwide can rediscover shared ancestors.</p>
+            <p className="mt-2 max-w-md text-sm leading-relaxed text-silver">Build your family tree, discover shared surnames and connect historical branches across Sri Lankan Malay families.</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link to="/roots/new"><Button icon={<Plus className="size-4" />}>Create a family tree</Button></Link>
               {pendingTotal > 0 && <Link to="/roots/invitations"><Button variant="outline" icon={<Inbox className="size-4" />}>{pendingTotal} waiting for you</Button></Link>}
@@ -59,6 +62,9 @@ function Dashboard() {
           </div>
         </Card>
 
+        <form className="mt-5 flex items-center gap-2 rounded-2xl border border-gunmetal bg-carbon p-2" onSubmit={e=>{e.preventDefault();if(surname.trim().length>=2)nav('/roots/discover?tab=directory&surname='+encodeURIComponent(surname.trim()))}}>
+          <Search className="ml-2 size-4 shrink-0 text-gold"/><input aria-label="Search family surnames" value={surname} onChange={e=>setSurname(e.target.value)} placeholder="Search surname or maiden name" className="min-w-0 flex-1 bg-transparent text-sm outline-none"/><Button type="submit" size="sm" disabled={surname.trim().length<2}>Search</Button>
+        </form>
         {q.loading && !d && <div className="mt-6 grid gap-3 sm:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-20" />)}</div>}
         {q.error && <ErrorState message={q.error.message} onRetry={q.reload} />}
         {d && (
@@ -126,7 +132,7 @@ function Dashboard() {
                 ))}
               </div>
             </section>
-            <div className="mt-8"><Note>{GENEALOGY_DISCLAIMER} Trees are private by default; living people and children are never shown to other families.</Note></div>
+            <div className="mt-8"><Note>{GENEALOGY_DISCLAIMER} Shared historical tree previews are available to members with owner permission. Living people and children are protected.</Note></div>
           </>
         )}
       </Page>
