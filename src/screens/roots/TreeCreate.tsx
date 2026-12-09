@@ -41,14 +41,15 @@ export function TreeCreatePage() {
 
 /** Guided setup, including both maternal and paternal branches and optional siblings. */
 function TreeCreate() {
-  const { profile } = useApp()
+  const { profile,session } = useApp()
+  const structured=session?.kind==='user'?session.user.nameParts:undefined
   const nav = useNavigate()
   const toast = useToast()
   const [step, setStep] = useState(0)
   const [info, setInfo] = useState({ name: '', description: '', branch: 'combined' })
   const [withSelf, setWithSelf] = useState(true)
   const parts = (profile?.full_name ?? '').trim().split(/\s+/).filter(Boolean)
-  const [self,setSelf]=useState<Rel>(()=>({...blank(),given_name:parts[0]??'',middle_names:parts.length>2?parts.slice(1,-1).join(' '):'',surname:parts.length>1?parts[parts.length-1]:'',living_status:'living'}))
+  const [self,setSelf]=useState<Rel>(()=>({...blank(),given_name:structured?.firstName??parts[0]??'',middle_names:structured?.middleNames??(parts.length>2?parts.slice(1,-1).join(' '):''),surname:structured?.surname??(parts.length>1?parts[parts.length-1]:''),living_status:'living'}))
   const [start, setStart] = useState<Rel>(blank())
   const [rels, setRels] = useState<Record<Slot, Rel>>(() => Object.fromEntries(SLOTS.map(([k]) => [k, blank()])) as Record<Slot, Rel>)
   const [siblings,setSiblings]=useState<Sibling[]>([])
