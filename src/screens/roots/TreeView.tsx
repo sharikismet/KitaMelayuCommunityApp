@@ -115,8 +115,9 @@ function Builder({ data, reload }: { data: TreeData; reload: () => void }) {
     setQuery('')
     window.setTimeout(() => setCentre(null), 600)
   }
-  const done = (pid?: string) => {
+  const done = (pid?: string,checkMatches=false) => {
     reload()
+    if (pid && checkMatches && tree.role==='owner') { nav(`/roots/trees/${tree.id}/people/${pid}`); return }
     if (pid) setSelected(pid)
   }
 
@@ -130,7 +131,7 @@ function Builder({ data, reload }: { data: TreeData; reload: () => void }) {
           body="Start with whoever you know — yourself, your parents or a grandparent. You never need to know your complete ancestry."
           action={canEdit && <Button icon={<UserPlus className="size-4" />} onClick={() => setForm({ open: true, person: null })}>Add the first person</Button>}
         />
-        <PersonForm open={form.open} onClose={() => setForm({ open: false, person: null })} tree={tree.id} role={tree.role} person={null} onSaved={(p) => done(p.id)} />
+        <PersonForm open={form.open} onClose={() => setForm({ open: false, person: null })} tree={tree.id} role={tree.role} person={null} onSaved={(p) => done(p.id,true)} />
       </>
     )
   }
@@ -218,8 +219,8 @@ function Builder({ data, reload }: { data: TreeData; reload: () => void }) {
           )}
         </Sheet>
       </div>
-      <PersonForm open={form.open} onClose={() => setForm({ open: false, person: null })} tree={tree.id} role={tree.role} person={form.person} onSaved={(p) => done(p.id)} />
-      <AddRelativeSheet open={!!add} onClose={() => setAdd(null)} anchor={add?.anchor ?? null} relation={add?.relation ?? 'parent'} connectExisting={add?.existing} persons={persons} rels={rels} onDone={(id) => done(id)} />
+      <PersonForm open={form.open} onClose={() => setForm({ open: false, person: null })} tree={tree.id} role={tree.role} person={form.person} onSaved={(p) => done(p.id,!form.person)} />
+      <AddRelativeSheet open={!!add} onClose={() => setAdd(null)} anchor={add?.anchor ?? null} relation={add?.relation ?? 'parent'} connectExisting={add?.existing} persons={persons} rels={rels} onDone={(id) => done(id,!add?.existing)} />
       <RelationshipSheet open={!!relEdit} onClose={() => setRelEdit(null)} rel={relEdit} role={tree.role} persons={persons} tree={tree.id} onChanged={() => done()} />
     </div>
   )
