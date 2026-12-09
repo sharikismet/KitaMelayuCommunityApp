@@ -96,6 +96,10 @@ export type PublicRecord = {
   strength?: 'possible' | 'strong'
 }
 
+export type DirectoryRecord = PublicRecord & { directory_tree_id:string; family:string }
+export type HistoricalTree = { id:string; name:string; persons:PublicRecord[]; relationships:{a:string;b:string;kind:RelKind;subtype:string;status:RelStatus}[] }
+export type MemberNameCandidate = { id:string; name:string }
+
 export type Relationship = {
   id: string
   tree_id: string
@@ -402,6 +406,12 @@ export const rootsService = {
   suggestions: () => call<Suggestion[]>('genealogy_suggestions_list'),
   dismissSuggestion: (id: string) => call<void>('genealogy_dismiss_suggestion', { _id: id }),
   discover: (q: Record<string, unknown>) => call<PublicRecord[]>('genealogy_discover', { _q: q }),
+  directorySearch: (surname:string)=>call<DirectoryRecord[]>('genealogy_directory_search',{_surname:surname}),
+  directoryPreview: (tree:string)=>call<HistoricalTree>('genealogy_directory_preview',{_tree:tree}),
+  directoryState: (tree:string)=>call<boolean>('genealogy_directory_state',{_tree:tree}),
+  setDirectory: (tree:string,visible:boolean)=>call<void>('genealogy_set_directory',{_tree:tree,_visible:visible}),
+  memberCandidates: (person:string)=>call<MemberNameCandidate[]>('genealogy_member_candidates',{_person:person}),
+  inviteClaimMember: (person:string,member:string)=>call<void>('genealogy_invite_claim_member',{_person:person,_member:member}),
 
   requestLink: (from: string, to: string, message: string, allowComparison: boolean) =>
     call<string>('genealogy_link_request', { _from: from, _to: to, _message: message || null, _allow_comparison: allowComparison }),
