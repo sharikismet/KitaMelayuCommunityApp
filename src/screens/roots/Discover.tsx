@@ -8,6 +8,7 @@ import { Card, Chip, EmptyState, ErrorState, Skeleton } from '@/components/ui/pr
 import { useAsync } from '@/hooks/useAsync'
 import { fullName, lifespan } from '@/lib/genealogy'
 import { rootsService, type Person, type PublicRecord, type Suggestion } from '@/services/roots'
+import { DirectorySearch } from './Directory'
 import { CompareRecords, Reasons, RequestLinkSheet } from './records'
 import { Note, RootsKeyed, useRun } from './shared'
 
@@ -21,17 +22,18 @@ export function DiscoverPage() {
 
 function Discover() {
   const [params, setParams] = useSearchParams()
-  const tab = params.get('tab') === 'search' ? 'search' : 'suggestions'
+  const tab = params.get('tab') === 'directory' ? 'directory' : params.get('tab') === 'search' ? 'search' : 'suggestions'
   return (
     <>
       <PageHeader title="Discover relatives" />
       <Page className="py-5 pb-16">
-        <div className="mb-5 flex gap-2">
+        <div className="mb-5 flex flex-wrap gap-2">
           <Chip active={tab === 'suggestions'} onClick={() => setParams({}, { replace: true })}>Potential matches</Chip>
           <Chip active={tab === 'search'} onClick={() => setParams({ tab: 'search' }, { replace: true })}>Search ancestors</Chip>
+          <Chip active={tab === 'directory'} onClick={() => setParams({tab:'directory'},{replace:true})}>Search surnames</Chip>
         </div>
         <div className="mb-5"><Note>Only deceased ancestors that families chose to make discoverable are searched. Living people and children are never shown. A matching surname alone is weak evidence and never suggests a relationship.</Note></div>
-        {tab === 'suggestions' ? <Suggestions /> : <SearchTab />}
+        {tab === 'suggestions' ? <Suggestions /> : tab==='directory'?<DirectorySearch/>:<SearchTab />}
       </Page>
     </>
   )
