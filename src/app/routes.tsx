@@ -76,6 +76,7 @@ export const router = createHashRouter([
               { path: 'roots/trees/:treeId/settings', lazy: async () => ({ Component: (await import('@/screens/roots/TreeSettings')).TreeSettingsPage }) },
               { path: 'roots/trees/:treeId/collaborators', element: <Navigate to="../settings?tab=collaborators" relative="path" replace /> },
               { path: 'roots/invitations', lazy: async () => ({ Component: (await import('@/screens/roots/Invitations')).InvitationsPage }) },
+              { path: 'roots/directory/:treeId', lazy: async () => ({ Component: (await import('@/screens/roots/Directory')).HistoricalTreePage }) },
               { path: 'roots/discover', lazy: async () => ({ Component: (await import('@/screens/roots/Discover')).DiscoverPage }) },
               { path: 'roots/connections', lazy: async () => ({ Component: (await import('@/screens/roots/Connections')).ConnectionsPage }) },
               { path: 'roots/calculator', lazy: async () => ({ Component: (await import('@/screens/roots/Calculator')).CalculatorPage }) },
