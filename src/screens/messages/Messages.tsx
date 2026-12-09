@@ -2,7 +2,7 @@ import {useTypingIndicator} from '@/hooks/useTypingIndicator'
 import {TypingBubble} from '@/components/ui/TypingBubble'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { Ban, ChevronLeft, CloudOff, Flag, Heart, Lock, MessageCircle, MoreHorizontal, SendHorizontal, ShieldCheck, UserRound, XCircle } from 'lucide-react'
+import { Ban, ChevronLeft, CloudOff, Flag, MessageCircle, MoreHorizontal, Plus, Search, SendHorizontal, ShieldCheck, UserRound, XCircle } from 'lucide-react'
 import { useApp } from '@/app/AppContext'
 import { MESSAGES_READ_EVENT, useNotifications } from '@/app/Notifications'
 import { supabase } from '@/lib/supabase'
@@ -19,7 +19,7 @@ import { Sheet } from '@/components/ui/Sheet'
 import { useToast } from '@/components/ui/Toast'
 import { cn } from '@/lib/asset'
 import { ConfirmSheet, ReportSheet } from '@/screens/matches/shared'
-import { CommunityInbox } from '@/screens/community/CommunityMessages'
+import { communityService } from '@/services/community'
 
 /** Subscribes to the caller's own message events (no content, no sender identity) via Supabase Realtime. */
 function useMessageEvents(onEvent: (conversationId: string) => void) {
@@ -57,65 +57,44 @@ function KeyedInbox() {
 
 function Inbox() {
   const { unreadMessages } = useNotifications()
-  const { data, loading, error, reload } = useAsync(() => matrimonyService.conversations(), [])
-  useMessageEvents(() => reload())
+  const matrimonial = useAsync(() => matrimonyService.conversations(), [])
+  const community = useAsync(() => communityService.conversations(), [])
+  const [query,setQuery]=useState('')
+  useMessageEvents(() => { matrimonial.reload(); community.reload() })
+  const rows=[
+    ...(matrimonial.data??[]).map(c=>({id:'matrimony:'+c.id,to:'/messages/'+c.id,title:c.first_name,initials:initials(c.first_name),last:c.last_at,preview:c.last_message?(c.last_mine?'You: ':'')+c.last_message:'Say salaam to begin your conversation',unread:c.unread,kind:c.closed?'Introduction ended':'Matrimony'})),
+    ...(community.data??[]).map(c=>({id:'community:'+c.id,to:'/messages/community/'+c.id,title:c.title,initials:c.kind==='community_group'?'G':initials(c.title),last:c.last_at,preview:c.status==='pending'?(c.created_by_me?'Message request sent':'Message request awaiting you'):c.last_message??'Start the conversation',unread:c.unread,kind:c.kind==='community_group'?'Group':'Direct message'})),
+  ].sort((a,b)=>(Date.parse(b.last)||0)-(Date.parse(a.last)||0)||a.id.localeCompare(b.id))
+  const shown=rows.filter(c=>c.title.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+  const loading=matrimonial.loading||community.loading
   return (
     <div className="pt-safe">
       <Page className="pt-8 lg:pt-12">
         <Eyebrow>Inbox</Eyebrow>
-        <h1 className="mt-2 flex items-baseline gap-3 text-[1.85rem] font-semibold">
-          Messages
+        <h1 className="mt-2 flex items-baseline gap-3 text-[1.85rem] font-semibold">Messages
           {unreadMessages > 0 && <span className="rounded-pill bg-gold px-2.5 py-0.5 text-xs font-semibold text-on-gold">{unreadMessages} unread</span>}
         </h1>
-        <div className="mt-6 flex items-start gap-3 rounded-2xl border border-gunmetal px-4 py-3.5">
-          <Lock className="mt-0.5 size-4 shrink-0 text-gold" strokeWidth={1.6} />
-          <p className="text-xs leading-relaxed text-silver">Community messaging requires an accepted request or group membership. Matrimony conversations remain separate and retain their stricter introduction, approval and photograph rules.</p>
+        <label className="mt-5 flex h-12 items-center gap-3 rounded-2xl border border-gunmetal bg-carbon px-4">
+          <Search className="size-4 shrink-0 text-silver"/><input aria-label="Search conversations" placeholder="Search conversations" value={query} onChange={e=>setQuery(e.target.value)} className="min-w-0 flex-1 bg-transparent text-sm outline-none"/>
+        </label>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link to={'/connections'+(query.trim()?'?q='+encodeURIComponent(query.trim()):'')}><Button size="sm" variant="outline" icon={<UserRound className="size-4"/>}>Find members</Button></Link>
+          <Link to="/groups/new"><Button size="sm" variant="outline" icon={<Plus className="size-4"/>}>New group</Button></Link>
+          <Link to="/groups"><Button size="sm" variant="ghost">My groups</Button></Link>
         </div>
-        <h2 className="mt-7 text-sm font-semibold">Community</h2>
-        <div className="mt-3"><CommunityInbox /></div>
-        <h2 className="mt-7 text-sm font-semibold">Kita Matrimony</h2>
+        {matrimonial.error&&<div className="mt-4"><ErrorState message={'Matrimony: '+matrimonial.error.message} onRetry={matrimonial.reload}/></div>}
+        {community.error&&<div className="mt-4"><ErrorState message={'Community: '+community.error.message} onRetry={community.reload}/></div>}
         <Card className="mb-10 mt-6 divide-y divide-gunmetal">
-          {loading &&
-            [0, 1, 2].map((i) => (
-              <div key={i} className="flex items-center gap-4 p-4">
-                <Skeleton className="size-12 rounded-full" />
-                <div className="flex-1 space-y-2">
-                  <Skeleton className="h-3 w-1/3" />
-                  <Skeleton className="h-3 w-2/3" />
-                </div>
-              </div>
-            ))}
-          {error && <ErrorState message={error.message} onRetry={reload} />}
-          {data?.length === 0 && (
-            <EmptyState
-              icon={<MessageCircle className="size-5" strokeWidth={1.5} />}
-              title="No conversations yet"
-              body="When you and another member both accept an introduction, your private conversation appears here."
-              action={
-                <Link to="/matches">
-                  <Button variant="outline" size="sm" icon={<Heart className="size-3.5" />}>
-                    Kita Matrimony
-                  </Button>
-                </Link>
-              }
-            />
-          )}
-          {data?.map((c) => (
-            <Link key={c.id} to={`/messages/${c.id}`} className="flex items-center gap-4 p-4 transition-colors hover:bg-pearl/[0.02]">
-              <Avatar initials={initials(c.first_name)} size={50} gold={!c.closed} />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-3">
-                  <p className="truncate text-[0.95rem] font-medium">{c.first_name}</p>
-                  <span className={cn('shrink-0 text-[0.7rem]', c.unread ? 'text-gold' : 'text-silver')}>{relative(c.last_at)}</span>
-                </div>
-                <div className="mt-0.5 flex items-center gap-3">
-                  <p className={cn('flex-1 truncate text-[0.82rem]', c.unread ? 'text-pearl/90' : 'text-silver')}>{c.last_message ? `${c.last_mine ? 'You: ' : ''}${c.last_message}` : 'Say salaam to begin your conversation'}</p>
-                  {c.unread > 0 && <span className="grid size-5 place-items-center rounded-full bg-gold text-[0.62rem] font-semibold text-on-gold">{c.unread}</span>}
-                </div>
-                <p className="mt-1 text-[0.62rem] uppercase tracking-[0.18em] text-gold">{c.closed ? 'Introduction ended' : 'Matrimony · mutual introduction'}</p>
-              </div>
-            </Link>
-          ))}
+          {loading&&!rows.length&&[0,1,2].map(i=><div key={i} className="flex items-center gap-4 p-4"><Skeleton className="size-12 rounded-full"/><Skeleton className="h-10 flex-1"/></div>)}
+          {!loading&&!shown.length&&<EmptyState icon={<MessageCircle className="size-5"/>} title={query.trim()?'No matching conversations':'No conversations yet'} body="Find members, join a group or open an accepted Matrimony introduction."/>}
+          {shown.map(c=><Link key={c.id} to={c.to} className="flex items-center gap-4 p-4 transition-colors hover:bg-pearl/[0.02]">
+            <Avatar initials={c.initials} size={46} gold={c.unread>0}/>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-3"><p className="truncate text-sm font-medium">{c.title}</p><span className="shrink-0 text-[0.7rem] text-silver">{relative(c.last)}</span></div>
+              <div className="mt-1 flex items-center gap-3"><p className="flex-1 truncate text-xs text-silver">{c.preview}</p>{c.unread>0&&<span className="grid size-5 shrink-0 place-items-center rounded-full bg-gold text-[0.62rem] font-semibold text-on-gold">{c.unread}</span>}</div>
+              <p className="mt-1 text-[0.62rem] uppercase tracking-wider text-gold">{c.kind}</p>
+            </div>
+          </Link>)}
         </Card>
       </Page>
     </div>
