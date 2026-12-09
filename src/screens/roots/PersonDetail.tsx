@@ -9,7 +9,8 @@ import { Card, ErrorState, Skeleton } from '@/components/ui/primitives'
 import { Sheet } from '@/components/ui/Sheet'
 import { useAsync } from '@/hooks/useAsync'
 import { fmtDate, fullName, lifespan, SUBTYPE_LABEL } from '@/lib/genealogy'
-import { rootsService, type PersonDetailData, type Relationship, type Revision } from '@/services/roots'
+import { rootsService, type Person, type PersonDetailData, type Relationship, type Revision, type Suggestion } from '@/services/roots'
+import { CompareRecords, Reasons, RequestLinkSheet } from './records'
 import { HistoryList, PersonForm, RelationshipSheet, SOURCE_KINDS } from './editors'
 import { LifeBadge, Note, PersonAvatar, ReportButton, RootsKeyed, StatusBadge, useRun } from './shared'
 
@@ -98,6 +99,7 @@ function PersonDetail() {
           <Row label="Historical notes">{p.notes}</Row>
         </Card>
 
+        {role==='owner'&&!p.restricted&&(p.living_status==='deceased'?<AncestorMatches key={p.id+':'+p.version} person={p}/>:!p.minor&&!p.is_me&&!p.claimed&&!d.claim?<MemberMatches key={p.id+':'+p.version} person={p} onChanged={q.reload}/>:null)}
         <section>
           <h2 className="mb-3 px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">Relationships</h2>
           <Card className="divide-y divide-gunmetal">
@@ -280,4 +282,33 @@ function CiteSheet({ open, onClose, tree, person, onDone }: { open: boolean; onC
       </div>
     </Sheet>
   )
+}
+
+function MemberMatches({person,onChanged}:{person:Person;onChanged:()=>void}){
+  const q=useAsync(()=>rootsService.memberCandidates(person.id),[person.id,person.version])
+  const run=useRun()
+  return <Card className="flex flex-col gap-3 p-5">
+    <h2 className="text-sm font-medium text-gold">Possible Kita account matches</h2>
+    <p className="text-xs text-silver">Searches discoverable members with the same full name or birth surname. A matching name is not identity proof.</p>
+    {q.loading&&<Skeleton className="h-12"/>}
+    {q.error&&<ErrorState message={q.error.message} onRetry={q.reload}/>}
+    {!q.loading&&!q.error&&q.data?.length===0&&<p className="text-xs text-silver">No discoverable matching accounts. You can still ask a member to confirm using their known email.</p>}
+    {!q.loading&&!q.error&&q.data?.map(m=><div key={m.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-gunmetal p-3"><Link to={'/members/'+m.id} className="min-w-0 flex-1 break-words text-sm">{m.name}</Link><Button size="sm" variant="outline" onClick={()=>{if(confirm('Ask '+m.name+' to confirm this family record is theirs?'))void run(()=>rootsService.inviteClaimMember(person.id,m.id),'Confirmation request sent').then(ok=>{if(ok)onChanged()})}}>Ask to confirm</Button></div>)}
+  </Card>
+}
+
+function AncestorMatches({person}:{person:Person}){
+  const q=useAsync(()=>rootsService.suggestions().then(rows=>rows.filter(s=>s.mine.id===person.id)),[person.id,person.version])
+  const [req,setReq]=useState<Suggestion|null>(null)
+  const surnames=[...new Set([person.surname,person.birth_surname].filter((v):v is string=>!!v))]
+  return <Card className="flex flex-col gap-3 p-5">
+    <h2 className="text-sm font-medium text-gold">Potential shared ancestors</h2>
+    <p className="text-xs text-silver">Compare records with other families. Surname similarities alone do not establish a relationship.</p>
+    {q.loading&&<Skeleton className="h-12"/>}
+    {q.error&&<ErrorState message={q.error.message} onRetry={q.reload}/>}
+    {!q.loading&&!q.error&&q.data?.length===0&&<p className="text-xs text-silver">No suggested historical matches yet.</p>}
+    {!q.loading&&!q.error&&q.data?.map(s=><div key={s.id} className="flex flex-col gap-3 rounded-xl border border-gunmetal p-3"><CompareRecords mine={person} theirs={s.candidate}/><Reasons reasons={s.reasons} strength={s.strength}/>{!s.request_status||['declined','cancelled'].includes(s.request_status)?<Button size="sm" variant="outline" onClick={()=>setReq(s)}>Request connection</Button>:<p className="text-xs text-silver">Request: {s.request_status}</p>}</div>)}
+    <div className="flex flex-wrap gap-2">{surnames.map(name=><Link key={name} to={'/roots/discover?tab=directory&surname='+encodeURIComponent(name)}><Button size="sm" variant="outline">Search {name} families</Button></Link>)}</div>
+    <RequestLinkSheet open={!!req} candidate={req?.candidate??null} defaultFrom={person} onClose={()=>setReq(null)} onSent={q.reload}/>
+  </Card>
 }
