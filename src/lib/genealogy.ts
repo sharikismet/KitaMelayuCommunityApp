@@ -32,7 +32,7 @@ export function lifespan(p: Partial<Person>) {
   return b ? `b. ${b}` : p.living_status === 'living' ? 'Living' : 'Living status unknown'
 }
 
-export const fullName = (p: Partial<Person> | null | undefined) => (p ? [p.given_name, p.surname].filter(Boolean).join(' ') : '')
+export const fullName = (p: Partial<Person> | null | undefined) => (p ? [p.given_name, p.middle_names, p.surname].filter(Boolean).join(' ') : '')
 export const initials = (p: Partial<Person>) => ((p.given_name?.[0] ?? '') + (p.surname?.[0] ?? '')).toUpperCase() || '·'
 
 export const STATUS_LABEL: Record<string, string> = {
