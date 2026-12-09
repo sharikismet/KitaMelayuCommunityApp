@@ -1,6 +1,6 @@
 import {DISTRICTS} from '@/data/districts'
 export const EMPLOYMENT_OPTIONS=['Student','Employed','Self-employed','Business owner','Seeking employment','Homemaker','Retired','Other','Prefer not to say'] as const
-export type RegistrationDetails={phone:string;dateOfBirth:string;employment:string;occupation:string;city:string;district:string}
+export type RegistrationDetails={firstName?:string;middleName?:string;surname?:string;phone:string;dateOfBirth:string;employment:string;occupation:string;city:string;district:string}
 export function ageFromBirthDate(value:string,today=new Date()):number|null{
   if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return null
   const [y,m,d]=value.split('-').map(Number)
@@ -39,6 +39,6 @@ export function registrationErrors(f:RegistrationDetails,today=new Date()):Recor
 /** Self-declared onboarding data, never an authorization or identity claim. */
 export function registrationMetadata(f:RegistrationDetails){
   if(Object.keys(registrationErrors(f)).length)throw new Error('Check your registration details.')
-  return {registration_details:{phone:normalizePhone(f.phone),date_of_birth:f.dateOfBirth,employment:f.employment,occupation:f.occupation.trim()||f.employment,city:f.city.trim(),district:f.district}}
+  return {registration_details:{...(f.firstName!==undefined?{first_name:f.firstName.trim(),middle_names:f.middleName?.trim()||null,surname:f.surname?.trim()||null}:{}),phone:normalizePhone(f.phone),date_of_birth:f.dateOfBirth,employment:f.employment,occupation:f.occupation.trim()||f.employment,city:f.city.trim(),district:f.district}}
 }
 export const validEmailCode=(code:string)=>/^(?:\d{6}|\d{8})$/.test(code)
