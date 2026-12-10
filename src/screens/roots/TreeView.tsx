@@ -188,8 +188,23 @@ function Builder({ data, reload }: { data: TreeData; reload: () => void }) {
       </div>
 
       {tree.role==='owner'&&<TreeSurnameNotice tree={tree.id} version={tree.updated_at} expanded={showLeads} onOpen={()=>setShowLeads(true)} onClose={()=>setShowLeads(false)}/>}
-      <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs text-silver"><span>{accountBranches.length} confirmed account branch connections</span><Button size="sm" variant="ghost" onClick={branchQ.reload} loading={branchQ.loading}>Refresh connections</Button>{branchQ.error&&<span className="text-red-300">Could not load connected branches.</span>}{!accountBranches.length&&<Link to="/roots/privacy" className="text-gold">Manage sharing</Link>}</div>
-      {!!accountBranches.length&&<div className="flex flex-wrap gap-2 px-3 pb-2">{accountBranches.map(b=><Button key={b.person_id+':'+b.tree_id} size="sm" variant="outline" onClick={()=>openBranch(b)}>{b.tree_name}</Button>)}</div>
+      <section aria-label="Connected account branches" className="px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-silver">
+          <span>{accountBranches.length} confirmed account branch connections</span>
+          <Button size="sm" variant="ghost" onClick={branchQ.reload} loading={branchQ.loading}>Refresh connections</Button>
+          {branchQ.error ? <span className="text-red-300">Could not load connected branches.</span> : null}
+          {accountBranches.length === 0 ? <Link to="/roots/privacy" className="text-gold">Manage sharing</Link> : null}
+        </div>
+        {accountBranches.length > 0 ? (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {accountBranches.map((branch) => (
+              <Button key={branch.person_id + ':' + branch.tree_id} size="sm" variant="outline" onClick={() => openBranch(branch)}>
+                {branch.tree_name}
+              </Button>
+            ))}
+          </div>
+        ) : null}
+      </section>
       <div className="relative flex min-h-0 flex-1">
         <div className={cn('min-w-0 flex-1', view === 'tree' ? (full ? 'h-full' : 'h-[calc(100dvh-13rem)] min-h-[26rem]') : '')}>
           {view === 'tree' ? (
