@@ -72,3 +72,5 @@ jobs:
           path: release-output/
           if-no-files-found: error
           retention-days: 7
+
+# Production packaging authorized.
