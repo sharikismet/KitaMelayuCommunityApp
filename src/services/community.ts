@@ -1,6 +1,7 @@
 import { optimizeDisplayImage } from '@/lib/imageOptimization'
 import { friendlyError, supabase } from '@/lib/supabase'
 
+export type SocialLinks = Partial<Record<'facebook'|'instagram'|'linkedin'|'tiktok',string>>
 export type MemberCard = { id: string; name: string; headline: string | null; district: string | null; avatar_path: string | null; connected?: boolean; request_status?: string | null }
 export type Post = {
   id: string; body: string; image_path: string | null; audience: 'members' | 'connections' | 'group'; group_id: string | null
@@ -75,6 +76,8 @@ export const communityService={
   async deleteGroup(id:string){const paths=await call<string[]>('community_delete_group',{_id:id,_confirm:'DELETE'});await removePaths(paths)},
   groupConversation:(id:string)=>call<string>('community_group_conversation',{_group:id}),
   discover:(q='')=>call<MemberCard[]>('community_discover_members',{_q:q,_limit:40,_offset:0}),
+  socialLinks:(id:string)=>call<SocialLinks>('community_social_links',{_user:id}),
+  saveSocialLinks:(links:SocialLinks)=>call<SocialLinks>('community_save_social_links',{_links:links}),
   member:(id:string)=>call<MemberCard&{bio?:string|null}>('community_member',{_user:id}),
   connections:()=>call<Connection[]>('community_connections'),
   requestConnection:(id:string)=>call<string>('community_request_connection',{_user:id}),

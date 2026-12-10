@@ -66,7 +66,7 @@ function fromRow(j: Janazah, c: JanazahContact | null): FormState {
     mosque: j.mosque ?? '', mosque_location: j.mosque_location ?? '', mosque_latitude: j.mosque_latitude?.toString()??'', mosque_longitude: j.mosque_longitude?.toString()??'',
     burial_status: j.burial_status, burial_date: j.burial_date ?? b.date, burial_clock: b.time, burial_note: j.burial_note ?? '',
     cemetery: j.cemetery ?? '', cemetery_location: j.cemetery_location ?? '', cemetery_latitude: j.cemetery_latitude?.toString()??'', cemetery_longitude: j.cemetery_longitude?.toString()??'', additional_info: j.additional_info ?? '',
-    contact_name: c?.contact_name ?? '', contact_phone: c?.contact_phone ?? '+94 ', contact_visibility: c?.visibility ?? 'members',
+    contact_name: c?.contact_name ?? '', contact_phone: c?.contact_phone || '+94 ', contact_visibility: c?.visibility ?? 'members',
   }
 }
 

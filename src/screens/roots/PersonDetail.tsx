@@ -11,6 +11,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { fmtDate, fullName, lifespan, SUBTYPE_LABEL } from '@/lib/genealogy'
 import { rootsService, type Person, type PersonDetailData, type Relationship, type Revision, type Suggestion } from '@/services/roots'
 import { CompareRecords, Reasons, RequestLinkSheet } from './records'
+import { BranchMatches } from './BranchMatches'
 import { HistoryList, PersonForm, RelationshipSheet, SOURCE_KINDS } from './editors'
 import { LifeBadge, Note, PersonAvatar, ReportButton, RootsKeyed, StatusBadge, useRun } from './shared'
 
@@ -99,6 +100,7 @@ function PersonDetail() {
           <Row label="Historical notes">{p.notes}</Row>
         </Card>
 
+        {role==='owner'&&!p.restricted&&<BranchMatches key={'surname:'+p.id+':'+p.version} tree={treeId} person={p}/>}
         {role==='owner'&&!p.restricted&&(p.living_status==='deceased'?<AncestorMatches key={p.id+':'+p.version} person={p}/>:!p.minor&&!p.is_me&&!p.claimed&&!d.claim?<MemberMatches key={p.id+':'+p.version} person={p} onChanged={q.reload}/>:null)}
         <section>
           <h2 className="mb-3 px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">Relationships</h2>

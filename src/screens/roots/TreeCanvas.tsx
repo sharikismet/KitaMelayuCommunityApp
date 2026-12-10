@@ -43,7 +43,7 @@ const PersonNode = memo(function PersonNode({ data }: NodeProps<Node<PersonData>
         aria-label={`${fullName(p)}, ${lifespan(p)}${data.relation ? `, ${data.relation}` : ''}`}
         aria-pressed={data.selected}
         className={cn(
-          'flex h-full w-full flex-col justify-between rounded-2xl border px-3.5 py-2.5 text-left transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold',
+          'flex h-full w-full min-w-0 flex-col justify-between overflow-hidden rounded-2xl border px-3 py-2.5 text-left transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-gold',
           dead ? 'border-gold/35 bg-[linear-gradient(160deg,var(--km-carbon),var(--km-obsidian))]' : 'border-gunmetal bg-carbon',
           data.selected && 'border-gold shadow-gold',
           data.dim && 'opacity-35',
@@ -51,9 +51,9 @@ const PersonNode = memo(function PersonNode({ data }: NodeProps<Node<PersonData>
         style={{ width: CARD_W, height: CARD_H }}
       >
         <span className="flex items-start justify-between gap-2">
-          <span className="min-w-0">
-            <span className="block truncate text-[0.84rem] font-semibold text-pearl">{p.given_name}</span>
-            <span className="block truncate text-[0.72rem] text-silver">{p.surname ?? '\u00a0'}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block break-words line-clamp-2 text-[0.88rem] leading-tight font-semibold text-pearl">{[p.middle_names,p.surname].filter(Boolean).join(' ')||p.given_name}</span>
+            {(p.middle_names||p.surname)&&<span className="block truncate text-[0.7rem] text-silver">{p.given_name}</span>}
           </span>
           <span className="flex shrink-0 items-center gap-1 text-gold">
             {p.protected && <Lock className="size-3 text-silver" aria-label="Living or status unknown: protected" />}
@@ -61,13 +61,13 @@ const PersonNode = memo(function PersonNode({ data }: NodeProps<Node<PersonData>
             {data.connected && <Link2 className="size-3" aria-label="Connected to another family tree" />}
           </span>
         </span>
-        <span className="flex items-end justify-between gap-2">
+        <span className="flex min-w-0 flex-wrap items-end justify-between gap-1">
           <span className="truncate text-[0.66rem] text-silver">{lifespan(p)}</span>
           {(p.is_me || data.relation) && (
-            <span className="shrink-0 rounded-pill border border-gold/30 px-1.5 text-[0.52rem] uppercase tracking-[0.12em] text-gold">{p.is_me ? 'You' : data.relation}</span>
+            <span className="max-w-full truncate rounded-pill border border-gold/30 px-1.5 text-[0.52rem] uppercase tracking-[0.12em] text-gold">{p.is_me ? 'You' : data.relation}</span>
           )}
         </span>
-        {data.collapsed && <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 rounded-pill border border-gold/50 bg-obsidian px-1.5 text-[0.55rem] text-gold">+ hidden</span>}
+        {data.collapsed && <span className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-pill border border-gold/50 bg-obsidian px-1.5 text-[0.55rem] text-gold">+ hidden</span>}
       </button>
     </>
   )
@@ -84,7 +84,7 @@ const UnionNode = memo(function UnionNode({ data }: NodeProps<Node<UnionData>>) 
 })
 
 const GenLabel = memo(function GenLabel({ data }: NodeProps<Node<LabelData>>) {
-  return <span className="pointer-events-none whitespace-nowrap text-[0.6rem] font-semibold uppercase tracking-[0.24em] text-gold/70">{data.label}</span>
+  return <span className="pointer-events-none block w-[172px] break-words text-[0.6rem] font-semibold uppercase tracking-[0.24em] text-gold/70">{data.label}</span>
 })
 
 /** Line style communicates type and status without relying on colour alone (dashes + text labels). */
@@ -116,7 +116,7 @@ function KinEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targe
       {label && !d.dim && (
         <EdgeLabelRenderer>
           <span
-            className="nodrag nopan pointer-events-none absolute rounded-pill border border-gunmetal bg-obsidian px-1.5 py-px text-[0.52rem] uppercase tracking-[0.12em] text-silver"
+            className="nodrag nopan pointer-events-none absolute hidden sm:inline-block rounded-pill border border-gunmetal bg-obsidian px-1.5 py-px text-[0.52rem] uppercase tracking-[0.12em] text-silver"
             style={{ transform: `translate(-50%, -50%) translate(${lx}px, ${ly}px)` }}
           >
             {label}
@@ -151,7 +151,7 @@ function Inner(p: CanvasProps & { box: React.RefObject<HTMLDivElement | null> })
     const minY = Math.min(0, ...persons.map((n) => n.y))
     const labels: Node[] = p.horizontal
       ? []
-      : p.layout.generations.map((g) => ({ id: `gen:${g.gen}`, type: 'gen', position: { x: minX - 190, y: g.pos + minY + CARD_H / 2 - 8 }, data: { label: generationLabel(g.gen) }, selectable: false, draggable: false, focusable: false }))
+      : p.layout.generations.map((g) => ({ id: `gen:${g.gen}`, type: 'gen', position: { x: minX - 205, y: g.pos + minY + CARD_H / 2 - 8 }, data: { label: generationLabel(g.gen) }, selectable: false, draggable: false, focusable: false }))
     return [
       ...labels,
       ...p.layout.nodes.map((n) =>

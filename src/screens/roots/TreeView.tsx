@@ -12,6 +12,7 @@ import { cn } from '@/lib/asset'
 import { directRelation, fullName, generationLabel, groupByGeneration, indexGraph, layoutTree, lifespan, visibleSet, ancestorsOf, descendantsOf, SUBTYPE_LABEL } from '@/lib/genealogy'
 import { rootsService, type LayoutPrefs, type Person, type Relationship, type TreeData, type ViewMode } from '@/services/roots'
 import { TreeCanvas } from './TreeCanvas'
+import { BranchMatches } from './BranchMatches'
 import { AddRelativeSheet, PersonForm, RelationshipSheet, type Relation } from './editors'
 import { LifeBadge, PersonAvatar, RootsKeyed, StatusBadge, roleLabel } from './shared'
 
@@ -55,6 +56,7 @@ function Builder({ data, reload }: { data: TreeData; reload: () => void }) {
   const [fitKey, setFitKey] = useState(0)
   const [query, setQuery] = useState('')
   const [full, setFull] = useState(false)
+  const [showLeads,setShowLeads]=useState(false)
   const [form, setForm] = useState<{ open: boolean; person: Person | null }>({ open: false, person: null })
   const [add, setAdd] = useState<{ relation: Relation; anchor: Person; existing?: boolean } | null>(null)
   const [relEdit, setRelEdit] = useState<Relationship | null>(null)
@@ -141,7 +143,7 @@ function Builder({ data, reload }: { data: TreeData; reload: () => void }) {
       {!full && <PageHeader title={tree.name} right={<SettingsLink id={tree.id} role={tree.role} />} />}
       <div className="border-b border-gunmetal/60 px-3 py-2.5 lg:px-6">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-[12rem] flex-1">
+          <div className="relative min-w-0 basis-full flex-1 sm:min-w-[12rem] sm:basis-auto">
             <label className="flex h-10 items-center gap-2 rounded-pill border border-gunmetal bg-carbon px-3.5 focus-within:border-gold/50">
               <Search className="size-3.5 text-silver" />
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search family members" aria-label="Search family members" className="w-full bg-transparent text-sm outline-none placeholder:text-silver/70" />
@@ -173,6 +175,7 @@ function Builder({ data, reload }: { data: TreeData; reload: () => void }) {
             </>
           )}
           {canEdit && <Button size="sm" icon={<Plus className="size-3.5" />} onClick={() => setForm({ open: true, person: null })}>Add person</Button>}
+          {tree.role==='owner'&&<Button size="sm" variant="outline" onClick={()=>setShowLeads(v=>!v)}>Surname matches</Button>}
         </div>
         <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.66rem] text-silver">
           <span>{roleLabel(tree.role)} · {persons.length} people{tree.status === 'archived' && ' · archived (read-only)'}</span>
@@ -181,6 +184,7 @@ function Builder({ data, reload }: { data: TreeData; reload: () => void }) {
         </p>
       </div>
 
+      {tree.role==='owner'&&<TreeSurnameNotice tree={tree.id} version={tree.updated_at} expanded={showLeads} onOpen={()=>setShowLeads(true)} onClose={()=>setShowLeads(false)}/>}
       <div className="relative flex min-h-0 flex-1">
         <div className={cn('min-w-0 flex-1', view === 'tree' ? (full ? 'h-full' : 'h-[calc(100dvh-13rem)] min-h-[26rem]') : '')}>
           {view === 'tree' ? (
@@ -219,8 +223,8 @@ function Builder({ data, reload }: { data: TreeData; reload: () => void }) {
           )}
         </Sheet>
       </div>
-      <PersonForm open={form.open} onClose={() => setForm({ open: false, person: null })} tree={tree.id} role={tree.role} person={form.person} onSaved={(p) => done(p.id,!form.person)} />
-      <AddRelativeSheet open={!!add} onClose={() => setAdd(null)} anchor={add?.anchor ?? null} relation={add?.relation ?? 'parent'} connectExisting={add?.existing} persons={persons} rels={rels} onDone={(id) => done(id,!add?.existing)} />
+      <PersonForm open={form.open} onClose={() => setForm({ open: false, person: null })} tree={tree.id} role={tree.role} person={form.person} onSaved={(p) => done(p.id,true)} />
+      <AddRelativeSheet open={!!add} onClose={() => setAdd(null)} anchor={add?.anchor ?? null} relation={add?.relation ?? 'parent'} connectExisting={add?.existing} persons={persons} rels={rels} onDone={(id,isNew) => done(id,isNew)} />
       <RelationshipSheet open={!!relEdit} onClose={() => setRelEdit(null)} rel={relEdit} role={tree.role} persons={persons} tree={tree.id} onChanged={() => done()} />
     </div>
   )
@@ -347,4 +351,10 @@ function ListView({ persons, rels, focus, onSelect, selected }: { persons: Perso
       ))}
     </div>
   )
+}
+
+function TreeSurnameNotice({tree,version,expanded,onOpen,onClose}:{tree:string;version:string;expanded:boolean;onOpen:()=>void;onClose:()=>void}){
+  const q=useAsync(()=>rootsService.branchMatches(tree),[tree,version])
+  return <><div className="px-3 py-2">{!q.loading&&!q.error&&!!q.data?.length&&<button className="w-full rounded-xl border border-gold/40 bg-carbon p-3 text-left text-xs text-gold" onClick={onOpen}>{q.data.length} possible family surname connections · Review matches</button>}</div>
+    <Sheet open={expanded} onClose={onClose} title="Possible family connections">{expanded&&<BranchMatches tree={tree} version={version}/>}</Sheet></>
 }

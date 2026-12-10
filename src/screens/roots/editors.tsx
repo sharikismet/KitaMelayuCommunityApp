@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/Button'
 import { fullName, SUBTYPE_LABEL } from '@/lib/genealogy'
 import { rootsService, type Person, type Relationship, type Revision, type SourceRow, type TreeRole } from '@/services/roots'
 import { Note, StatusBadge } from './shared'
+import { RegisteredMemberPicker, splitMemberName } from './RegisteredMemberPicker'
 
 const QUALS: [string, string][] = [['exact', 'Exact'], ['about', 'About'], ['before', 'Before'], ['after', 'After'], ['between', 'Range']]
 const num = (s: string) => (s.trim() === '' ? null : Number(s))
@@ -93,6 +94,7 @@ export function PersonForm({ open, onClose, tree, role, person, onSaved }: { ope
     <Sheet open={open} onClose={onClose} title={person ? `Edit ${fullName(person)}` : 'Add a family member'}>
       <div className="flex flex-col gap-7">
         <Section title="Names" hint="Record names as the family used them. Alternative and historical spellings help other families find shared ancestors.">
+          {open&&!person&&<RegisteredMemberPicker onSelect={m=>setV(v=>({...v,...splitMemberName(m.name),living_status:'living'}))}/>}
           <Field label="First name" value={v.given_name ?? ''} onChange={(e) => set('given_name', e.target.value)} />
           <div className="grid grid-cols-2 gap-3">
             <Field label="Middle name(s)" value={v.middle_names ?? ''} onChange={(e) => set('middle_names', e.target.value)} />
@@ -185,11 +187,11 @@ export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelat
   relation: Relation
   persons: Person[]
   rels: Relationship[]
-  onDone: (personId: string) => void
+  onDone: (personId: string, isNew?: boolean) => void
   connectExisting?: boolean
 }) {
   const [relation, setRelation] = useState<Relation>(initialRelation)
-  const [mode, setMode] = useState<'new' | 'existing'>('new')
+  const [mode, setMode] = useState<'new' | 'existing' | 'member'>('new')
   const [existing, setExisting] = useState('')
   const [p, setP] = useState({ given_name: '', middle_names:'', surname: '', birth_surname:'', gender: '', living_status: 'unknown', birth_year: '' })
   const [subtype, setSubtype] = useState(SUBTYPES[relation][0][0])
@@ -219,7 +221,7 @@ export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelat
   const spouses = useMemo(() => rels.filter((r) => r.kind === 'spouse_of' && (r.a === anchor?.id || r.b === anchor?.id)).map((r) => persons.find((x) => x.id === (r.a === anchor?.id ? r.b : r.a))).filter(Boolean) as Person[], [rels, anchor, persons])
   if (!anchor) return null
   const submit = async () => {
-    if (mode === 'new' && !p.given_name.trim()) return setError('Enter a given name — use “Unknown” if it is not known.')
+    if (mode !== 'existing' && !p.given_name.trim()) return setError('Enter a given name — use “Unknown” if it is not known.')
     if (mode === 'existing' && !existing) return setError('Choose a person from this tree.')
     if (relation === 'other' && !label.trim()) return setError('Describe the relationship, for example “Guardian” or “Milk sibling”.')
     setBusy(true)
@@ -228,7 +230,7 @@ export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelat
       const res = await rootsService.addRelative({
         anchor: anchor.id,
         relation,
-        person: mode === 'new' ? { ...p, gender: p.gender || null, birth_year: num(p.birth_year) } : null,
+        person: mode !== 'existing' ? { ...p, gender: p.gender || null, birth_year: num(p.birth_year) } : null,
         existing: mode === 'existing' ? existing : null,
         subtype: relation === 'sibling' && shared.length ? null : subtype,
         status,
@@ -236,7 +238,7 @@ export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelat
         sharedParents: relation === 'sibling' ? shared : null,
         extra: relation === 'other' ? { label } : {},
       })
-      onDone(res.person_id)
+      onDone(res.person_id,mode!=='existing')
       onClose()
     } catch (e) {
       setError((e as Error).message)
@@ -251,10 +253,11 @@ export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelat
         {connectExisting && (
           <ChoiceCards label="Relationship" value={relation} onChange={(x) => setRelation(x as Relation)} options={[['parent', 'Parent'], ['child', 'Child'], ['spouse', 'Spouse'], ['sibling', 'Sibling'], ['other', 'Other']]} />
         )}
-        <ChoiceCards label="Who?" value={mode} onChange={(x) => setMode(x as 'new' | 'existing')} options={[['new', 'Someone new'], ['existing', 'Already in this tree']]} />
-        {mode === 'new' ? (
+        <ChoiceCards label="Who?" value={mode} onChange={(x) => setMode(x as 'new' | 'existing' | 'member')} options={[['new', 'Someone new'], ['existing', 'Already in this tree'],['member','Find Kita member']]} />
+        {mode !== 'existing' ? (
           <>
-            <div className="grid grid-cols-2 gap-3">
+            {mode==='member'&&open&&<RegisteredMemberPicker initial={anchor.birth_surname||anchor.surname||''} onSelect={m=>setP(p=>({...p,...splitMemberName(m.name),living_status:'living'}))}/>}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="First name" value={p.given_name} onChange={(e) => setP({ ...p, given_name: e.target.value })} />
               <Field label="Surname / last name" value={p.surname} onChange={(e) => setP({ ...p, surname: e.target.value })} />
             </div>

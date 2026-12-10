@@ -1,3 +1,4 @@
+import { DEFAULT_PHONE, hasOptionalPhone, validPhone, optionalPhone } from '@/lib/registration'
 import { CapturePhotoButton } from '@/components/ui/CapturePhotoButton'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -17,7 +18,7 @@ import { useToast } from '@/components/ui/Toast'
 import { AssocCover, AssocLogo, OnboardingSteps } from './shared'
 
 type F = { name: string; district: string; founded_year: string; description: string; history: string; contact_email: string; contact_phone: string; website: string }
-const EMPTY: F = { name: '', district: '', founded_year: '', description: '', history: '', contact_email: '', contact_phone: '', website: '' }
+const EMPTY: F = { name: '', district: '', founded_year: '', description: '', history: '', contact_email: '', contact_phone: DEFAULT_PHONE, website: '' }
 const t = (s: string) => s.trim() || null
 
 export function AssociationForm({ mode }: { mode: 'new' | 'edit' }) {
@@ -68,7 +69,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
       const [a, m] = await Promise.all([associationService.get(id), associationService.membership(id, uid)])
       if (!a || !m || m.status !== 'active' || !canManage(m.role) || a.status === 'rejected' || a.status === 'cancelled') return setState('denied')
       setExisting(a)
-      setF({ name: a.name, district: a.district ?? '', founded_year: a.founded_year?.toString() ?? '', description: a.description ?? '', history: a.history ?? '', contact_email: a.contact_email ?? '', contact_phone: a.contact_phone ?? '', website: a.website ?? '' })
+      setF({ name: a.name, district: a.district ?? '', founded_year: a.founded_year?.toString() ?? '', description: a.description ?? '', history: a.history ?? '', contact_email: a.contact_email ?? '', contact_phone: a.contact_phone || DEFAULT_PHONE, website: a.website ?? '' })
       setState('ready')
     })().catch(() => setState('denied'))
   }, [mode, id, uid])
@@ -82,7 +83,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
     if (!f.district) e.district = 'Choose the district where the association is based.'
     if (f.founded_year && !/^\d{4}$/.test(f.founded_year)) e.founded_year = 'Enter a four-digit year.'
     if (f.contact_email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.contact_email.trim())) e.contact_email = 'Enter a valid email address.'
-    if (f.contact_phone && !/^\+?[0-9 ()-]{7,20}$/.test(f.contact_phone.trim())) e.contact_phone = 'Enter a valid phone number.'
+    if (hasOptionalPhone(f.contact_phone) && !validPhone(f.contact_phone)) e.contact_phone = 'Enter a valid phone number.'
     if (f.website && !/^https?:\/\//i.test(f.website.trim())) e.website = 'Start the address with https://'
     if (mode === 'new' && f.description.trim().length < 20) e.description = 'Please describe the association (at least a sentence or two).'
     setErrors(e)
@@ -95,7 +96,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
       description: t(f.description),
       history: t(f.history),
       contact_email: t(f.contact_email),
-      contact_phone: t(f.contact_phone),
+      contact_phone: optionalPhone(f.contact_phone),
       website: t(f.website),
     }
     if (mode === 'new' && !duplicate) {
@@ -195,7 +196,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
           <Section title="Public contact" hint="Shown on the association profile to everyone.">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Email" type="email" {...field('contact_email')} />
-              <Field label="Phone" type="tel" {...field('contact_phone')} />
+              <Field label="Phone" type="tel" inputMode="tel" {...field('contact_phone')} />
             </div>
             <Field label="Website" type="url" placeholder="https://" {...field('website')} />
           </Section>

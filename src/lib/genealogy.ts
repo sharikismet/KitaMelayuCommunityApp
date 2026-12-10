@@ -161,10 +161,10 @@ export type LayoutNode = { id: string; kind: 'person' | 'union'; x: number; y: n
 export type LayoutEdge = { id: string; source: string; target: string; kind: 'parent' | 'spouse' | 'sibling' | 'other'; subtype: string; status: string; relIds: string[]; label?: string | null }
 export type Layout = { nodes: LayoutNode[]; edges: LayoutEdge[]; generations: { gen: number; pos: number }[] }
 
-export const CARD_W = 188
-export const CARD_H = 92
-const GAP_X = 36
-const GAP_Y = 120
+export const CARD_W = 220
+export const CARD_H = 118
+const GAP_X = 56
+const GAP_Y = 130
 
 /**
  * Genealogy-aware automatic layout: generations from explicit parent records (relative to the focus),

@@ -1,3 +1,4 @@
+import { DEFAULT_PHONE, hasOptionalPhone, validPhone, optionalPhone } from '@/lib/registration'
 import { CapturePhotoButton } from '@/components/ui/CapturePhotoButton'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
@@ -46,7 +47,7 @@ type F = {
 const EMPTY: F = {
   association_id: '', title: '', description: '', category: '', district: '', venue: '', maps_url: '',
   start_date: '', start_time: '', end_date: '', end_time: '', registration_mode: 'rsvp', external_url: '',
-  deadline_date: '', deadline_time: '', capacity: '', contact_name: '', contact_phone: '', contact_email: '', visibility: 'public',
+  deadline_date: '', deadline_time: '', capacity: '', contact_name: '', contact_phone: DEFAULT_PHONE, contact_email: '', visibility: 'public',
 }
 
 function fromEvent(e: KitaEvent): F {
@@ -57,7 +58,7 @@ function fromEvent(e: KitaEvent): F {
     association_id: e.association_id, title: e.title, description: e.description ?? '', category: e.category, district: e.district ?? '',
     venue: e.venue ?? '', maps_url: e.maps_url ?? '', start_date: s.date, start_time: s.time, end_date: en.date, end_time: en.time,
     registration_mode: e.registration_mode, external_url: e.external_url ?? '', deadline_date: d.date, deadline_time: d.time,
-    capacity: e.capacity?.toString() ?? '', contact_name: e.contact_name ?? '', contact_phone: e.contact_phone ?? '', contact_email: e.contact_email ?? '',
+    capacity: e.capacity?.toString() ?? '', contact_name: e.contact_name ?? '', contact_phone: e.contact_phone || DEFAULT_PHONE, contact_email: e.contact_email ?? '',
     visibility: e.visibility,
   }
 }
@@ -147,9 +148,9 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
     if (f.registration_mode==='rsvp' && existing && f.capacity && Number(f.capacity) < existing.confirmed_count) e.capacity = `There are already ${existing.confirmed_count} confirmed registrations.`
     if (f.registration_mode === 'external' && !/^https:\/\//i.test(f.external_url.trim())) e.external_url = 'Add a secure (https://) registration link.'
     if (f.maps_url && !/^https:\/\//i.test(f.maps_url.trim())) e.maps_url = 'Use a full https:// Google Maps link.'
-    if (f.contact_phone && !/^\+?[0-9 ()-]{7,20}$/.test(f.contact_phone.trim())) e.contact_phone = 'Enter a valid phone number.'
+    if (hasOptionalPhone(f.contact_phone) && !validPhone(f.contact_phone)) e.contact_phone = 'Enter a valid phone number.'
     if (f.contact_email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.contact_email.trim())) e.contact_email = 'Enter a valid email address.'
-    if ((f.contact_name || f.contact_phone || f.contact_email) && !contactOk) e.contact = 'Confirm these contact details are approved for publication.'
+    if ((f.contact_name || hasOptionalPhone(f.contact_phone) || f.contact_email) && !contactOk) e.contact = 'Confirm these contact details are approved for publication.'
     return e
   }
 
@@ -168,7 +169,7 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
     registration_deadline: f.registration_mode === 'rsvp' && f.deadline_date ? toColomboIso(f.deadline_date, f.deadline_time || '23:59') : null,
     capacity: f.registration_mode === 'rsvp' && f.capacity ? Number(f.capacity) : null,
     contact_name: t(f.contact_name),
-    contact_phone: t(f.contact_phone),
+    contact_phone: optionalPhone(f.contact_phone),
     contact_email: t(f.contact_email),
     visibility: f.visibility,
   })
@@ -340,10 +341,10 @@ function Inner({ mode }: { mode: 'new' | 'edit' }) {
           <Section title="Public contact (optional)" hint="Shown on the event page to everyone who can see the event.">
             <Field label="Contact name" maxLength={120} {...field('contact_name')} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Phone" type="tel" {...field('contact_phone')} />
+              <Field label="Phone" type="tel" inputMode="tel" {...field('contact_phone')} />
               <Field label="Email" type="email" {...field('contact_email')} />
             </div>
-            {(f.contact_name || f.contact_phone || f.contact_email) && (
+            {(f.contact_name || hasOptionalPhone(f.contact_phone) || f.contact_email) && (
               <Check checked={contactOk} onChange={setContactOk} error={errors.contact}>
                 The person named has approved publishing these contact details.
               </Check>

@@ -97,7 +97,8 @@ export type PublicRecord = {
 }
 
 export type DirectoryRecord = PublicRecord & { directory_tree_id:string; family:string }
-export type HistoricalTree = { id:string; name:string; persons:PublicRecord[]; relationships:{a:string;b:string;kind:RelKind;subtype:string;status:RelStatus}[] }
+export type DirectoryBranch = {id:string;name:string;contact_member_id:string|null;has_historical_records:boolean;matched_surname?:string}
+export type HistoricalTree = { id:string; name:string; contact_member_id?:string|null; persons:PublicRecord[]; relationships:{a:string;b:string;kind:RelKind;subtype:string;status:RelStatus}[] }
 export type MemberNameCandidate = { id:string; name:string }
 
 export type Relationship = {
@@ -406,6 +407,8 @@ export const rootsService = {
   suggestions: () => call<Suggestion[]>('genealogy_suggestions_list'),
   dismissSuggestion: (id: string) => call<void>('genealogy_dismiss_suggestion', { _id: id }),
   discover: (q: Record<string, unknown>) => call<PublicRecord[]>('genealogy_discover', { _q: q }),
+  directoryBranches: (surname:string)=>call<DirectoryBranch[]>('genealogy_directory_branches',{_surname:surname}),
+  branchMatches: (tree:string,person?:string)=>call<DirectoryBranch[]>('genealogy_branch_matches',{_tree:tree,_person:person??null}),
   directorySearch: (surname:string)=>call<DirectoryRecord[]>('genealogy_directory_search',{_surname:surname}),
   directoryPreview: (tree:string)=>call<HistoricalTree>('genealogy_directory_preview',{_tree:tree}),
   directoryState: (tree:string)=>call<boolean>('genealogy_directory_state',{_tree:tree}),

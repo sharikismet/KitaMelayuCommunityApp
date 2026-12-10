@@ -174,6 +174,7 @@ function Collaborators({ d }: { d: TreeData }) {
 function Privacy({ d, reload }: { d: TreeData; reload: () => void }) {
   const run = useRun()
   const directory=useAsync(()=>rootsService.directoryState(d.tree.id),[d.tree.id])
+  const discovery=useAsync(()=>rootsService.dashboard(),[d.tree.id])
   return (
     <div className="flex flex-col gap-5">
       <Card className="flex items-start gap-4 p-5">
@@ -187,8 +188,9 @@ function Privacy({ d, reload }: { d: TreeData; reload: () => void }) {
         <Toggle label="Network participation" checked={d.tree.network_participation} onChange={(v) => run(() => rootsService.updateTree(d.tree.id, { network_participation: v }), 'Saved').then(reload)} />
       </Card>
       <Card className="flex flex-col gap-3 p-5">
-        <div className="flex items-start gap-3"><div className="min-w-0 flex-1"><p className="text-sm font-medium">Share historical tree with members</p><p className="mt-1 text-xs text-silver">Allows surname searches and a read-only tree preview of individually shared deceased adults. Your other family members and files stay protected. Community discovery must also be on.</p></div>{directory.data!==null&&<Toggle label="Historical tree directory" checked={directory.data} onChange={v=>run(()=>rootsService.setDirectory(d.tree.id,v),'Directory setting saved').then(directory.reload)}/>}</div>
+        <div className="flex items-start gap-3"><div className="min-w-0 flex-1"><p className="text-sm font-medium">Share family branch with members</p><p className="mt-1 text-xs text-silver">Allows searches by branch name or shared historical surnames, even when no historical records have been added. Living relatives and private files stay protected.</p></div>{directory.data!==null&&<Toggle label="Historical tree directory" checked={directory.data} onChange={v=>run(()=>rootsService.setDirectory(d.tree.id,v),'Directory setting saved').then(directory.reload)}/>}</div>
         {directory.error&&<ErrorState message={directory.error.message} onRetry={directory.reload}/>}
+        {discovery.data&&<div className="flex items-start gap-3"><div className="min-w-0 flex-1"><p className="text-sm font-medium">Community discovery</p><p className="text-xs text-silver">Required for the directory. Enabling it also makes your other individually shared historical records searchable.</p></div><Toggle label="Community discovery" checked={discovery.data.discovery_on} onChange={v=>run(()=>rootsService.setDiscovery(v),'Discovery setting saved').then(discovery.reload)}/></div>}
         <p className="text-sm font-medium">Discoverable ancestors</p>
         <p className="text-xs leading-relaxed text-silver">Mark individual deceased ancestors as discoverable from their record. Living people, children and unshared records are not shown. Switch community discovery on or off in Kita Roots privacy.</p>
         <div className="flex flex-wrap gap-2">

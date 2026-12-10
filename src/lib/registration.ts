@@ -24,6 +24,9 @@ export function validPhone(value:string):boolean{
   const phone=normalizePhone(value)
   return phone.startsWith('+94')?/^\+94[1-9]\d{8}$/.test(phone):/^\+[1-9]\d{6,14}$/.test(phone)
 }
+export const DEFAULT_PHONE = '+94 '
+export function optionalPhone(value:string):string|null{const raw=value.trim();if(!raw||raw==='+94')return null;if(!validPhone(raw))throw new Error('Enter a valid phone number, e.g. +94 77 123 4567.');return normalizePhone(raw)}
+export const hasOptionalPhone=(value:string)=>!!value.trim()&&value.trim()!=='+94'
 export function registrationErrors(f:RegistrationDetails,today=new Date()):Record<string,string>{
   const errors:Record<string,string>={}
   if(!validPhone(f.phone))errors.phone='Enter a valid mobile number, including your country code if applicable.'

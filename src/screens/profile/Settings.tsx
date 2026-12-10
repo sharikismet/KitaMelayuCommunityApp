@@ -14,6 +14,7 @@ import { Avatar, Card, ErrorState, Skeleton, Toggle } from '@/components/ui/prim
 import { useToast } from '@/components/ui/Toast'
 import { CapturePhotoButton } from '@/components/ui/CapturePhotoButton'
 import { cn } from '@/lib/asset'
+import { EditSocialLinks } from '@/screens/community/MemberSocialLinks'
 
 export function EditProfile() {
   const { session, profile, avatarUrl, setProfile } = useApp()
@@ -140,6 +141,7 @@ export function EditProfile() {
             </select>
           </div>
           <TextArea label="About" value={form.bio} onChange={(bio) => setForm({ ...form, bio })} placeholder="A few words about yourself and your family roots." />
+          {userId&&<EditSocialLinks key={userId} member={userId}/>}
           <p className="text-xs leading-relaxed text-silver">This is your community profile, visible to signed-in members only. Your matrimonial profile is managed separately and is never shown here.</p>
           <Button type="submit" size="lg" block loading={saving}>
             Save changes

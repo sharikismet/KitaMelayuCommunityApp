@@ -7,8 +7,9 @@ import { Field } from '@/components/ui/Field'
 import { Card, EmptyState, ErrorState, Skeleton } from '@/components/ui/primitives'
 import { useAsync } from '@/hooks/useAsync'
 import { fullName, lifespan } from '@/lib/genealogy'
-import { rootsService, type DirectoryRecord, type Person, type PublicRecord } from '@/services/roots'
+import { rootsService, type DirectoryRecord, type DirectoryBranch, type Person, type PublicRecord } from '@/services/roots'
 import { RequestLinkSheet } from './records'
+import { BranchCard } from './BranchMatches'
 import { Note, RootsKeyed } from './shared'
 
 export function DirectorySearch(){
@@ -17,15 +18,20 @@ export function DirectorySearch(){
   const [submitted,setSubmitted]=useState(params.get('surname')?.trim()??'')
   const [attempt,setAttempt]=useState(0)
   const q=useAsync(()=>submitted.length>=2?rootsService.directorySearch(submitted):Promise.resolve([] as DirectoryRecord[]),[submitted,attempt])
+  const branches=useAsync(()=>submitted.length>=2?rootsService.directoryBranches(submitted):Promise.resolve([] as DirectoryBranch[]),[submitted,attempt])
   return <div className="flex flex-col gap-4">
-    <Note>Find shared historical branches by current or maiden surname. A surname match is not proof that two people are related.</Note>
+    <Note>Find shared family branches by name, current surname or maiden surname. A surname match is not proof that two people are related.</Note>
     <form className="flex flex-col gap-3" onSubmit={e=>{e.preventDefault();setSubmitted(surname.trim());setAttempt(v=>v+1)}}>
       <Field label="Search surname or maiden surname" value={surname} maxLength={80} onChange={e=>setSurname(e.target.value)} placeholder="e.g. Kassim"/>
-      <Button type="submit" icon={<Search className="size-4"/>} disabled={surname.trim().length<2} loading={q.loading&&submitted.length>=2}>Search families</Button>
+      <Button type="submit" icon={<Search className="size-4"/>} disabled={surname.trim().length<2} loading={(q.loading||branches.loading)&&submitted.length>=2}>Search families</Button>
     </form>
+    {submitted.length>=2&&<Link to={'/connections?q='+encodeURIComponent(submitted)}><Button size="sm" variant="outline">Find registered {submitted} members</Button></Link>}
+    {branches.error&&<ErrorState message={branches.error.message} onRetry={branches.reload}/>}
+    {branches.loading&&submitted.length>=2&&<Skeleton className="h-20"/>}
+    {!branches.loading&&!branches.error&&!!branches.data?.length&&<><p className="text-sm font-medium text-gold">Shared family branches</p>{branches.data.map(b=><BranchCard key={b.id} branch={b}/>)}</>}
     {q.error&&<ErrorState message={q.error.message} onRetry={q.reload}/>}
     {q.loading&&submitted.length>=2&&<Skeleton className="h-32 rounded-card"/>}
-    {!q.loading&&!q.error&&submitted.length>=2&&q.data?.length===0&&<EmptyState title="No shared historical records found" body="Try another spelling or birth surname. Families choose which historical records to share."/>}
+    {!q.loading&&!q.error&&!branches.loading&&!branches.error&&submitted.length>=2&&q.data?.length===0&&branches.data?.length===0&&<EmptyState title="No shared family branches found" body="Ask the other family to turn on both Share family branch and Community discovery in their tree settings. You can still search registered members by surname."/>}
     {!q.loading&&!q.error&&q.data?.map(r=><Card key={r.id} className="flex flex-col gap-3 p-5">
       <div><p className="font-medium">{fullName(r)}</p><p className="text-xs text-silver">{lifespan({...r,living_status:'deceased'})}</p>{r.birth_surname&&<p className="text-xs text-silver">Birth surname: {r.birth_surname}</p>}</div>
       <p className="flex items-center gap-2 text-sm text-gold"><GitBranch className="size-4"/>{r.family}</p>
@@ -56,7 +62,8 @@ function HistoricalTree(){
     return relation+': '+fullName(other)
   }
   return <><PageHeader title={tree.name}/><Page className="flex flex-col gap-5 py-6 pb-16">
-    <Card gold className="p-5"><h1 className="font-display text-xl font-semibold">{tree.name}</h1><p className="mt-2 text-sm text-silver">Shared historical family tree</p><Note>Read-only. Shows up to 200 individually shared deceased adults and recorded relationships between those visible people. Living relatives, unshared records and private files are excluded.</Note></Card>
+    <Card gold className="p-5"><h1 className="font-display text-xl font-semibold">{tree.name}</h1><p className="mt-2 text-sm text-silver">Shared family branch</p><Note>Read-only. Shows individually shared deceased adults and recorded relationships between those visible people. Living relatives, unshared records and private files are excluded.</Note>{tree.contact_member_id&&<Link to={'/members/'+tree.contact_member_id}><Button size="sm" variant="outline" className="mt-3">Contact family owner</Button></Link>}</Card>
+    {!tree.persons.length&&<EmptyState title="No shared historical records yet" body="Contact the family owner to compare records. Living people can link their own account to each family's record with consent; a surname alone does not link trees."/>}
     {tree.persons.map(p=><Card key={p.id} className="flex flex-col gap-3 p-5">
       <div><p className="font-medium">{fullName(p)}</p><p className="text-xs text-silver">{lifespan({...p,living_status:'deceased'})}</p>{p.birth_surname&&<p className="text-xs text-silver">Birth surname: {p.birth_surname}</p>}</div>
       {!!p.ancestral_village&&<p className="text-xs text-silver">{[p.ancestral_village,p.ancestral_district].filter(Boolean).join(', ')}</p>}

@@ -23,7 +23,7 @@ const svc = vi.hoisted(() => {
     sources: f(), history: f(), inbox: f(), respondInvitation: f(), respondClaim: f(), respondTransfer: f(), suggestions: f(), dismissSuggestion: f(),
     requestLink: f(), discover: f(), linkRequests: f(), respondLink: f(), connections: f(), network: f(), calculate: f(), comparisons: f(),
     respondComparison: f(), comparisonResult: f(), revokeComparison: f(), setComparisonShare: f(), requestComparison: f(), ancestorCheck: f(), ancestorConsent: f(),
-    setDiscovery: f(), myClaims: f(), mySubjectRequests: f(), import: f(), export: f(), signedUrls: f(), revokeClaim: f(),
+    setDiscovery: f(), directoryBranches: f(), directorySearch: f(), directoryPreview: f(), branchMatches: f(), myClaims: f(), mySubjectRequests: f(), import: f(), export: f(), signedUrls: f(), revokeClaim: f(),
   }
 })
 vi.mock('@/services/roots', () => ({ rootsService: svc, ARCHIVE_TYPES: { 'image/jpeg': 'jpg' }, ARCHIVE_MAX_BYTES: 15 * 1024 * 1024 }))
@@ -88,6 +88,9 @@ beforeEach(() => {
   svc.saveLayout.mockResolvedValue(undefined)
   svc.sources.mockResolvedValue([])
   svc.signedUrls.mockResolvedValue({})
+  svc.branchMatches.mockResolvedValue([])
+  svc.directoryBranches.mockResolvedValue([])
+  svc.directorySearch.mockResolvedValue([])
   app.session = { kind: 'user', user: { id: 'u1', name: 'Amira', roles: [] } }
 })
 afterEach(cleanup)
@@ -304,6 +307,22 @@ describe('invitations, discovery and connections', () => {
     fireEvent.change(await screen.findByLabelText('Surname'), { target: { value: 'Kassim' } })
     fireEvent.click(screen.getByText('Search discoverable ancestors'))
     expect(await screen.findByText(/surname alone is weak evidence/)).toBeTruthy()
+  })
+  it('finds a shared branch by surname even without shared ancestor records',async()=>{
+    svc.directoryBranches.mockResolvedValue([{id:'branch-ismet',name:'Ismet family',contact_member_id:'member1',has_historical_records:false}])
+    renderAt('/roots/discover?tab=directory&surname=Ismet',[['/roots/discover',<DiscoverPage/>]])
+    expect(await screen.findByText('Ismet family')).toBeTruthy()
+    expect(screen.getByText('Shared branch name; no historical records published yet')).toBeTruthy()
+    expect(svc.directoryBranches).toHaveBeenCalledWith('Ismet')
+    expect(screen.getByRole('link',{name:'View family branch'}).getAttribute('href')).toBe('/roots/directory/branch-ismet')
+  })
+  it('shows surname connection notice on an owner tree',async()=>{
+    svc.tree.mockResolvedValue(treeData('t1','owner'))
+    svc.branchMatches.mockResolvedValue([{id:'other',name:'Ismet family',contact_member_id:null,has_historical_records:false,matched_surname:'Ismet'}])
+    renderAt('/roots/trees/t1',treeRoutes)
+    fireEvent.click(await screen.findByText(/1 possible family surname connections/))
+    expect(await screen.findByText('Possible surname connection: Ismet')).toBeTruthy()
+    expect(svc.branchMatches).toHaveBeenCalledWith('t1')
   })
   it('tree-linking decision: target owner confirms the same person', async () => {
     svc.linkRequests.mockResolvedValue([{ id: 'l1', status: 'pending', thread: [{ side: 'source', body: 'Same Yusuf?', at: '' }], created_at: '', updated_at: '', direction: 'incoming', needs_my_decision: true, mine: person('gf', 'Yusuf', { tree_name: 'Kassim family' }), theirs: { id: 'x', given_name: 'Yoosuf', surname: 'Kasim', family: 'Yusuf family', requested_by: 'Bilal' } }])
