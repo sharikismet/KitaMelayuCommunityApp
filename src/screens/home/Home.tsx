@@ -13,8 +13,8 @@ import { useMedia } from '@/hooks/useMedia'
 import { EventCard } from '@/screens/events/shared'
 import { AssocLogo } from '@/screens/associations/shared'
 import { Songket } from '@/components/brand/Songket'
-import { Logo } from '@/components/brand/Logo'
-import { Avatar, Card, DemoBadge, ErrorState, Eyebrow, SectionHeader, Skeleton, Verified } from '@/components/ui/primitives'
+import { Logo, Wordmark } from '@/components/brand/Logo'
+import { Avatar, Card, ErrorState, Eyebrow, SectionHeader, Skeleton, Verified } from '@/components/ui/primitives'
 import { asset } from '@/lib/asset'
 import { HomeFeed } from '@/screens/community/Feed'
 import { adminService } from '@/services/admin'
@@ -30,14 +30,13 @@ export function Home() {
     <div className="mx-auto w-full max-w-5xl">
       {/* Header */}
       <header className="px-5 pb-2 pt-safe lg:px-10 lg:pt-10">
-        <div className="flex items-center justify-between pt-5 lg:pt-0">
-          <div className="flex items-center gap-3 lg:hidden">
-            <Logo size={30} />
+        <div className="flex items-center justify-between gap-2 pt-5 lg:pt-0">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 lg:hidden">
+            <Logo size={36} className="shrink-0" />
+            <Wordmark tagline={false} className="min-w-0" />
           </div>
-          <div className="hidden lg:block">
-            <DemoBadge />
-          </div>
-          <div className="flex items-center gap-2.5">
+          <div className="hidden flex-1 lg:block"><Eyebrow>Community home</Eyebrow></div>
+          <div className="flex shrink-0 items-center gap-2">
             <Link
               to="/notifications"
               aria-label={unread ? `Notifications, ${unread} unread` : 'Notifications'}
@@ -51,11 +50,11 @@ export function Home() {
             </Link>
           </div>
         </div>
-        <div className="mt-8 animate-fade-up">
-          <p className="font-arabic text-lg text-gold" lang="ar" dir="rtl">
+        <div className="mt-6 animate-fade-up">
+          <p className="font-arabic text-lg text-gold text-left" lang="ar" dir="rtl">
             السلام عليكم
           </p>
-          <h1 className="mt-1 text-[1.85rem] font-semibold leading-tight lg:text-[2.4rem]">
+          <h1 className="mt-1 break-words text-[1.75rem] font-semibold leading-tight sm:text-[2rem] lg:text-[2.4rem]">
             {t('home.greeting')}
             {first ? (
               <>
@@ -63,26 +62,24 @@ export function Home() {
               </>
             ) : null}
           </h1>
-          <div className="mt-3 flex items-center gap-3 lg:hidden">
-            <DemoBadge />
-          </div>
+          <p className="mt-2 text-sm text-silver">Uniting all Sri Lankan Malays</p>
         </div>
       </header>
 
-      <div className="flex flex-col gap-11 pb-8 pt-7">
+      <div className="flex flex-col gap-7 pb-8 pt-5 lg:gap-10">
         <AnnouncementBanner />
 
         <section className="px-5 lg:px-10">
           <SectionHeader title={t('home.quick')} to="/explore" />
-          <div className="grid grid-cols-4 gap-3 sm:gap-4">
+          <div className="grid grid-cols-3 gap-2.5 min-[360px]:grid-cols-4 sm:gap-4">
             {QUICK_ACCESS.map(({ slug, short, icon: Icon, ...m }) => (
               <Link
                 key={slug}
                 to={moduleHref({ slug, short, icon: Icon, ...m })}
-                className="group flex aspect-square flex-col items-center justify-center gap-2.5 rounded-card border border-gunmetal bg-carbon transition-all duration-300 ease-lux hover:-translate-y-0.5 hover:border-gold/40 active:scale-95"
+                className="group flex min-h-24 min-w-0 flex-col items-center justify-center gap-2 rounded-card border border-gunmetal bg-carbon px-1.5 py-3 transition-colors duration-200 ease-lux hover:-translate-y-0.5 hover:border-gold/40 active:scale-95"
               >
-                <Icon className="size-[1.35rem] text-gold transition-transform duration-500 group-hover:scale-110" strokeWidth={1.4} />
-                <span className="px-1 text-center text-[0.66rem] font-medium leading-tight text-silver group-hover:text-pearl sm:text-xs">{short}</span>
+                <span className="grid size-10 place-items-center rounded-xl bg-gold/10"><Icon className="size-[1.35rem] text-gold" strokeWidth={1.6} /></span>
+                <span className="break-words text-center text-[0.73rem] font-medium leading-tight text-pearl group-hover:text-pearl sm:text-xs">{short}</span>
               </Link>
             ))}
           </div>
@@ -128,13 +125,13 @@ function ForeverCard() {
   return (
     <section className="px-5 lg:px-10">
       <Link to="/matches" className="group block">
-        <div className="relative overflow-hidden rounded-card border hairline-gold bg-gradient-to-br from-graphite via-carbon to-obsidian p-7 shadow-gold transition-transform duration-500 ease-lux group-active:scale-[0.99]">
+        <div className="relative overflow-hidden rounded-card border hairline-gold bg-gradient-to-br from-graphite via-carbon to-obsidian p-5 sm:p-7 shadow-gold transition-transform duration-500 ease-lux group-active:scale-[0.99]">
           <Songket opacity={0.06} className="[mask-image:linear-gradient(to_left,black,transparent_70%)]" />
           <div className="absolute -right-10 -top-10 size-48 rounded-full bg-gold/10 blur-3xl" />
           <div className="relative flex items-center gap-6">
             <div className="flex-1">
               <Eyebrow>Matrimony</Eyebrow>
-              <h2 className="mt-3 font-brand text-[1.65rem] leading-tight tracking-wide text-pearl">{t('home.forever')}</h2>
+              <h2 className="mt-3 font-brand text-[1.5rem] leading-tight sm:text-[1.65rem] tracking-wide text-pearl">{t('home.forever')}</h2>
               <p className="mt-3 max-w-xs text-sm leading-relaxed text-silver">Dignified, marriage-minded introductions — private by default, with your family by your side.</p>
               <span className="mt-6 inline-flex h-10 items-center gap-2 rounded-pill border border-gold/50 px-5 text-[0.8rem] font-semibold text-gold transition-colors group-hover:bg-gold/10">
                 Begin your journey <ChevronRight className="size-4" />

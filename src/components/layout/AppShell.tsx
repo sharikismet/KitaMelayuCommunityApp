@@ -83,7 +83,7 @@ export function AppShell() {
         </div>
       </aside>
 
-      <main ref={mainRef} tabIndex={-1} aria-label="Main content" className={cn('relative min-w-0 flex-1', !immersive && 'pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-0')}>
+      <main ref={mainRef} tabIndex={-1} aria-label="Main content" className={cn('relative min-w-0 flex-1', !immersive && 'pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0')}>
         {!online && (
           <div className="sticky top-0 z-40 flex items-center justify-center gap-2 bg-graphite py-2 pt-safe text-xs text-silver">
             <CloudOff className="size-3.5 text-gold" /> Offline — some features may be unavailable
@@ -101,21 +101,21 @@ export function AppShell() {
           aria-label="Primary"
           className="fixed inset-x-0 bottom-0 z-40 border-t border-gunmetal/80 bg-glass pb-safe backdrop-blur-2xl lg:hidden"
         >
-          <div className="mx-auto flex h-[4.25rem] max-w-xl items-stretch justify-around px-2">
+          <div className="mx-auto grid h-[4.5rem] max-w-xl grid-cols-5 items-stretch gap-1 px-2 py-1.5">
             {NAV.map(({ to, key, icon: Icon }) => (
-              <NavLink key={to} to={to} end={to === '/'} className="relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 focus-visible:outline-2 focus-visible:outline-gold">
+              <NavLink key={to} to={to} end={to === '/'} className={({isActive})=>cn('relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl focus-visible:outline-2 focus-visible:outline-gold transition-colors',isActive?'bg-gold/[0.08]':'hover:bg-pearl/[0.03]')}>
                 {({ isActive }) => (
                   <>
-                    <span className={cn('absolute top-0 h-[2px] w-6 rounded-full bg-gold transition-all duration-500 ease-lux', isActive ? 'opacity-100' : 'w-0 opacity-0')} />
+                    <span className={cn('absolute top-1 h-[2px] w-5 rounded-full bg-gold transition-all duration-500 ease-lux', isActive ? 'opacity-100' : 'w-0 opacity-0')} />
                     <span className="relative">
-                      <Icon className={cn('size-[1.3rem] transition-colors duration-300', isActive ? 'text-gold' : 'text-silver')} strokeWidth={isActive ? 1.9 : 1.5} />
+                      <Icon className={cn('size-[1.35rem] transition-colors duration-200', isActive ? 'text-gold' : 'text-silver')} strokeWidth={isActive ? 1.9 : 1.5} />
                       {badge(to) && (
-                        <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[0.55rem] font-semibold text-on-gold" aria-label={`${unreadMessages} unread messages`}>
+                        <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[0.6rem] font-semibold text-on-gold" aria-label={`${unreadMessages} unread messages`}>
                           {badge(to)}
                         </span>
                       )}
                     </span>
-                    <span className={cn('max-w-full truncate px-0.5 text-[0.68rem] font-medium tracking-wide transition-colors duration-300', isActive ? 'text-gold' : 'text-silver')}>{t(key)}</span>
+                    <span className={cn('max-w-full truncate px-0.5 text-[0.70rem] font-medium tracking-normal transition-colors duration-300', isActive ? 'text-gold' : 'text-silver')}>{t(key)}</span>
                   </>
                 )}
               </NavLink>

@@ -71,7 +71,7 @@ function Inbox() {
     <div className="pt-safe">
       <Page className="pt-8 lg:pt-12">
         <Eyebrow>Inbox</Eyebrow>
-        <h1 className="mt-2 flex items-baseline gap-3 text-[1.85rem] font-semibold">Messages
+        <h1 className="mt-2 flex flex-wrap items-center gap-2 text-[1.85rem] font-semibold">Messages
           {unreadMessages > 0 && <span className="rounded-pill bg-gold px-2.5 py-0.5 text-xs font-semibold text-on-gold">{unreadMessages} unread</span>}
         </h1>
         <label className="mt-5 flex h-12 items-center gap-3 rounded-2xl border border-gunmetal bg-carbon px-4">
@@ -87,12 +87,12 @@ function Inbox() {
         <Card className="mb-10 mt-6 divide-y divide-gunmetal">
           {loading&&!rows.length&&[0,1,2].map(i=><div key={i} className="flex items-center gap-4 p-4"><Skeleton className="size-12 rounded-full"/><Skeleton className="h-10 flex-1"/></div>)}
           {!loading&&!shown.length&&<EmptyState icon={<MessageCircle className="size-5"/>} title={query.trim()?'No matching conversations':'No conversations yet'} body="Find members, join a group or open an accepted Matrimony introduction."/>}
-          {shown.map(c=><Link key={c.id} to={c.to} className="flex items-center gap-4 p-4 transition-colors hover:bg-pearl/[0.02]">
+          {shown.map(c=><Link key={c.id} to={c.to} className={cn("flex min-w-0 items-center gap-3 px-3 py-4 transition-colors sm:px-4",c.unread>0?"bg-gold/[0.045] hover:bg-gold/[0.07]":"hover:bg-pearl/[0.02]")}>
             <Avatar initials={c.initials} size={46} gold={c.unread>0}/>
             <div className="min-w-0 flex-1">
-              <div className="flex items-baseline justify-between gap-3"><p className="truncate text-sm font-medium">{c.title}</p><span className="shrink-0 text-[0.7rem] text-silver">{relative(c.last)}</span></div>
-              <div className="mt-1 flex items-center gap-3"><p className="flex-1 truncate text-xs text-silver">{c.preview}</p>{c.unread>0&&<span className="grid size-5 shrink-0 place-items-center rounded-full bg-gold text-[0.62rem] font-semibold text-on-gold">{c.unread}</span>}</div>
-              <p className="mt-1 text-[0.62rem] uppercase tracking-wider text-gold">{c.kind}</p>
+              <div className="flex items-baseline justify-between gap-3"><p className={cn("min-w-0 truncate text-sm",c.unread>0?"font-semibold text-pearl":"font-medium")}>{c.title}</p><span className="shrink-0 text-[0.7rem] text-silver">{relative(c.last)}</span></div>
+              <div className="mt-1 flex items-center gap-3"><p className="min-w-0 flex-1 truncate text-[0.8rem] text-silver">{c.preview}</p>{c.unread>0&&<span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-gold px-1 text-[0.65rem] font-semibold text-on-gold">{c.unread>99?"99+":c.unread}</span>}</div>
+              <p className="mt-1 text-[0.7rem] text-silver">{c.kind}</p>
             </div>
           </Link>)}
         </Card>

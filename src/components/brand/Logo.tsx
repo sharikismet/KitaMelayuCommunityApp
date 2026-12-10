@@ -41,7 +41,7 @@ export function Logo({ size = 48, animated = false, className }: { size?: number
 export function Wordmark({ className, tagline = true }: { className?: string; tagline?: boolean }) {
   return (
     <div className={cn('flex flex-col', className)}>
-      <span className="font-brand text-[1.05rem] tracking-[0.22em] text-pearl">KITA MELAYU</span>
+      <span className="font-brand text-[0.95rem] tracking-[0.14em] text-pearl sm:text-[1.05rem] sm:tracking-[0.22em]">KITA MELAYU</span>
       {tagline && <span className="mt-0.5 text-[0.62rem] uppercase tracking-[0.28em] text-silver">Uniting all Sri Lankan Malays</span>}
     </div>
   )

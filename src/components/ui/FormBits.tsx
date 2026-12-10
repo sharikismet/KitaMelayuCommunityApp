@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { Button } from './Button'
 import { TextArea } from './Field'
 import { Sheet } from './Sheet'
@@ -8,22 +8,26 @@ import { cn } from '@/lib/asset'
 export function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-gold">{title}</h2>
+      <h2 className="text-[0.82rem] font-semibold tracking-wide text-gold">{title}</h2>
       {hint && <p className="mt-1 text-xs leading-relaxed text-silver">{hint}</p>}
-      <div className="mt-4 flex flex-col gap-5">{children}</div>
+      <div className="mt-3 flex min-w-0 flex-col gap-4">{children}</div>
     </section>
   )
 }
 
 export function Select({ label, value, onChange, options, error, placeholder, labels }: { label: string; value: string; onChange: (v: string) => void; options: string[]; error?: string; placeholder: string; labels?: Record<string, string> }) {
+  const id=useId()
+  const errorId=id+'-error'
   return (
-    <div>
-      <label className="mb-2 block text-[0.72rem] font-medium uppercase tracking-[0.16em] text-silver">
-        {label}
+    <div className="min-w-0">
+      <label htmlFor={id} className="mb-2 block text-[0.8rem] font-medium leading-snug text-pearl">{label}</label>
         <select
+          id={id}
           value={value}
+          aria-invalid={!!error}
+          aria-describedby={error?errorId:undefined}
           onChange={(e) => onChange(e.target.value)}
-          className={cn('mt-2 h-[3.25rem] w-full rounded-2xl border bg-graphite px-4 text-[0.95rem] normal-case tracking-normal text-pearl outline-none focus:border-gold/60', error ? 'border-red-400/60' : 'border-gunmetal')}
+          className={cn('min-h-[3.25rem] w-full min-w-0 rounded-xl border bg-graphite px-3.5 text-base normal-case tracking-normal text-pearl outline-none focus:border-gold focus:ring-2 focus:ring-gold/10', error ? 'border-red-400/60' : 'border-gunmetal')}
         >
           <option value="">{placeholder}</option>
           {options.map((o) => (
@@ -32,8 +36,7 @@ export function Select({ label, value, onChange, options, error, placeholder, la
             </option>
           ))}
         </select>
-      </label>
-      {error && <p className="mt-1.5 text-xs text-red-300 light:text-red-700">{error}</p>}
+      {error && <p id={errorId} className="mt-1.5 text-xs text-red-300 light:text-red-700">{error}</p>}
     </div>
   )
 }
@@ -41,8 +44,8 @@ export function Select({ label, value, onChange, options, error, placeholder, la
 export function Segmented({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
     <div role="radiogroup" aria-label={label}>
-      <p className="mb-2 text-[0.72rem] font-medium uppercase tracking-[0.16em] text-silver">{label}</p>
-      <div className="grid gap-1 rounded-2xl border border-gunmetal bg-graphite p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+      <p className="mb-2 text-[0.8rem] font-medium leading-snug text-pearl">{label}</p>
+      <div className="grid gap-1 rounded-xl border border-gunmetal bg-graphite p-1" style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
         {options.map(([v, l]) => (
           <button
             key={v}
@@ -50,7 +53,7 @@ export function Segmented({ label, value, onChange, options }: { label: string; 
             role="radio"
             aria-checked={value === v}
             onClick={() => onChange(v)}
-            className={cn('h-10 rounded-xl px-2 text-[0.78rem] font-medium transition-colors', value === v ? 'bg-carbon text-gold shadow-[inset_0_0_0_1px_rgb(201_170_115/0.4)]' : 'text-silver hover:text-pearl')}
+            className={cn('min-h-11 min-w-0 break-words rounded-lg px-1.5 py-2 text-[0.78rem] leading-snug font-medium transition-colors', value === v ? 'bg-carbon text-gold shadow-[inset_0_0_0_1px_rgb(201_170_115/0.4)]' : 'text-silver hover:text-pearl')}
           >
             {l}
           </button>

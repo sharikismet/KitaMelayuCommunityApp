@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
-import { Check } from 'lucide-react'
+import { Info } from 'lucide-react'
 
 const Ctx = createContext<(msg: string) => void>(() => {})
 
@@ -13,11 +13,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={show}>
       {children}
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-28 z-[60] flex justify-center px-6 lg:bottom-10">
+      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[100] flex justify-center px-4 lg:bottom-10">
         {msg && (
-          <div key={msg.id} className="flex animate-fade-up items-center gap-2.5 rounded-pill border hairline-gold bg-glass px-5 py-3 text-sm text-pearl shadow-lux backdrop-blur-xl">
-            <Check className="size-4 text-gold" />
-            {msg.text}
+          <div key={msg.id} className="flex w-fit max-w-md animate-fade-up items-start gap-2.5 rounded-2xl border hairline-gold bg-carbon px-4 py-3 text-sm leading-relaxed text-pearl shadow-lux">
+            <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-gold" />
+            <span className="min-w-0 break-words">{msg.text}</span>
           </div>
         )}
       </div>

@@ -13,9 +13,9 @@ const variants: Record<Variant, string> = {
   danger: 'border border-red-400/40 text-red-300 hover:bg-red-400/10 light:text-red-700',
 }
 const sizes: Record<Size, string> = {
-  sm: 'h-9 px-4 text-[0.8rem]',
-  md: 'h-12 px-6 text-[0.9rem]',
-  lg: 'h-14 px-7 text-[0.95rem]',
+  sm: 'min-h-10 px-3.5 py-2 text-[0.8rem]',
+  md: 'min-h-12 px-5 py-2.5 text-[0.9rem]',
+  lg: 'min-h-14 px-6 py-3 text-[0.95rem]',
 }
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -34,8 +34,9 @@ export const Button = forwardRef<HTMLButtonElement, Props>(function Button(
     <button
       ref={ref}
       disabled={disabled || loading}
+      aria-busy={loading || undefined}
       className={cn(
-        'relative inline-flex select-none items-center justify-center gap-2 rounded-pill font-display font-semibold tracking-wide transition-all duration-300 ease-lux active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50',
+        'relative inline-flex min-w-0 max-w-full select-none items-center justify-center gap-2 rounded-pill text-center leading-snug font-display font-semibold transition-colors duration-200 ease-lux active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50',
         variants[variant],
         sizes[size],
         block && 'w-full',
@@ -43,7 +44,7 @@ export const Button = forwardRef<HTMLButtonElement, Props>(function Button(
       )}
       {...rest}
     >
-      {loading ? <Loader2 className="size-4 animate-spin" /> : icon}
+      {loading ? <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden="true" /> : icon}
       {children}
     </button>
   )
@@ -58,6 +59,7 @@ export function IconButton({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; dot?: boolean }) {
   return (
     <button
+      type="button"
       aria-label={label}
       className={cn(
         'relative grid size-11 place-items-center rounded-full border border-gunmetal bg-carbon text-pearl transition-all duration-300 hover:border-gold/40 active:scale-95',

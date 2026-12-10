@@ -76,16 +76,16 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   if (!open) return null
   return createPortal(
     <div className="fixed inset-0 z-[90] flex items-end justify-center lg:items-center" >
-      <button aria-hidden="true" tabIndex={-1} type="button" onClick={onClose} className="absolute inset-0 bg-black/65" />
-      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title || 'Dialog'} className="relative max-h-[85dvh] w-full max-w-lg overflow-y-auto overscroll-contain rounded-t-sheet border-t hairline-gold bg-graphite text-pearl pb-safe lg:rounded-sheet lg:border">
-        <div className="sticky top-0 z-10 flex items-center justify-between bg-graphite px-6 pb-3 pt-4">
+      <button aria-hidden="true" tabIndex={-1} type="button" onClick={onClose} className="absolute inset-0 bg-black/70 backdrop-blur-[2px]" />
+      <div ref={panelRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title || 'Dialog'} className="relative max-h-[90dvh] w-full min-w-0 max-w-lg overflow-y-auto overscroll-contain rounded-t-sheet border-t hairline-gold bg-graphite text-pearl pb-safe shadow-lux lg:max-h-[85dvh] lg:rounded-sheet lg:border">
+        <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-gunmetal/60 bg-graphite px-4 pb-2 pt-4 sm:px-6">
           <span className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-gunmetal lg:hidden" />
-          <h3 className="mt-2 text-base font-semibold">{title}</h3>
-          <button data-sheet-close type="button" onClick={onClose} aria-label="Close dialog" className="mt-2 grid size-11 place-items-center rounded-full text-silver hover:bg-pearl/5 hover:text-pearl">
+          <h3 className="mt-2 min-w-0 break-words text-base leading-snug font-semibold">{title}</h3>
+          <button data-sheet-close type="button" onClick={onClose} aria-label="Close dialog" className="mt-2 grid size-11 shrink-0 place-items-center rounded-full text-silver hover:bg-pearl/5 hover:text-pearl">
             <X className="size-4" />
           </button>
         </div>
-        <div className="px-6 pb-8">{children}</div>
+        <div className="min-w-0 px-4 pb-6 pt-4 sm:px-6">{children}</div>
       </div>
     </div>,document.body
   )

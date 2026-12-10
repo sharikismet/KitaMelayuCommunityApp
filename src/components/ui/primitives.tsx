@@ -8,7 +8,7 @@ export function Card({ className, gold, ...rest }: HTMLAttributes<HTMLDivElement
   return (
     <div
       className={cn(
-        'relative overflow-hidden rounded-card border bg-carbon',
+        'relative min-w-0 overflow-hidden rounded-card border bg-carbon',
         gold ? 'hairline-gold shadow-gold' : 'border-gunmetal',
         className,
       )}
@@ -19,10 +19,10 @@ export function Card({ className, gold, ...rest }: HTMLAttributes<HTMLDivElement
 
 export function SectionHeader({ title, to, action = 'See all', className }: { title: string; to?: string; action?: string; className?: string }) {
   return (
-    <div className={cn('mb-4 flex items-end justify-between gap-4', className)}>
-      <h2 className="text-[1.05rem] font-semibold text-pearl">{title}</h2>
+    <div className={cn('mb-3 flex items-center justify-between gap-3', className)}>
+      <h2 className="min-w-0 break-words text-[1.08rem] leading-snug font-semibold text-pearl">{title}</h2>
       {to && (
-        <Link to={to} className="flex items-center gap-0.5 text-[0.78rem] font-medium text-gold transition-opacity hover:opacity-80">
+        <Link to={to} className="flex min-h-10 shrink-0 items-center gap-0.5 text-[0.8rem] font-medium text-gold transition-opacity hover:opacity-80">
           {action}
           <ChevronRight className="size-3.5" />
         </Link>
@@ -81,12 +81,12 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function EmptyState({ icon, title, body, action }: { icon?: ReactNode; title: string; body?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center px-6 py-14 text-center">
+    <div className="flex min-w-0 flex-col items-center px-4 py-10 text-center sm:px-6 sm:py-12">
       <div className="mb-5 grid size-14 place-items-center rounded-full border hairline-gold text-gold">
         {icon ?? <Inbox className="size-5" strokeWidth={1.5} />}
       </div>
       <h3 className="text-base font-semibold text-pearl">{title}</h3>
-      {body && <p className="mt-2 max-w-xs text-sm leading-relaxed text-silver">{body}</p>}
+      {body && <p className="mt-2 max-w-sm break-words text-sm leading-relaxed text-silver">{body}</p>}
       {action && <div className="mt-6">{action}</div>}
     </div>
   )
@@ -113,19 +113,20 @@ export function ErrorState({ onRetry, message }: { onRetry?: () => void; message
 export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button
+      type="button"
       role="switch"
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
       className={cn(
-        'relative h-7 w-12 shrink-0 rounded-pill border transition-colors duration-300',
+        'relative h-8 w-13 shrink-0 rounded-pill border transition-colors duration-300',
         checked ? 'border-gold/70 bg-gold/25' : 'border-gunmetal bg-graphite',
       )}
     >
       <span
         className={cn(
-          'absolute top-1/2 size-5 -translate-y-1/2 rounded-full transition-all duration-300 ease-lux',
-          checked ? 'left-[calc(100%-1.4rem)] bg-gold' : 'left-1 bg-silver',
+          'absolute top-1/2 size-6 -translate-y-1/2 rounded-full transition-all duration-300 ease-lux',
+          checked ? 'left-[calc(100%-1.7rem)] bg-gold' : 'left-1 bg-silver',
         )}
       />
     </button>
@@ -135,9 +136,11 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
 export function Chip({ active, children, onClick }: { active?: boolean; children: ReactNode; onClick?: () => void }) {
   return (
     <button
+      type="button"
+      aria-pressed={!!active}
       onClick={onClick}
       className={cn(
-        'h-9 shrink-0 rounded-pill border px-4 text-[0.78rem] font-medium transition-all duration-300',
+        'min-h-10 shrink-0 rounded-pill border px-4 text-[0.78rem] font-medium transition-all duration-300',
         active ? 'border-gold/70 bg-gold/10 text-gold' : 'border-gunmetal text-silver hover:text-pearl',
       )}
     >

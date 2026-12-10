@@ -15,8 +15,8 @@
   --km-gold: #c9aa73;
   --km-platinum: #e3c99a;
   --km-pearl: #f5f5f5;
-  --km-silver: #969696;
-  --km-gunmetal: #292929;
+  --km-silver: #aaa7a2;
+  --km-gunmetal: #302e2b;
   --km-on-gold: #080808;
   --km-glass: rgb(18 18 18 / 0.72);
   color-scheme: dark;
@@ -26,10 +26,10 @@
   --km-obsidian: #faf7f0;
   --km-carbon: #ffffff;
   --km-graphite: #f2ede3;
-  --km-gold: #a4813f;
-  --km-platinum: #c9aa73;
+  --km-gold: #795923;
+  --km-platinum: #89662f;
   --km-pearl: #1a1712;
-  --km-silver: #6f685c;
+  --km-silver: #625b50;
   --km-gunmetal: #e6ddcc;
   --km-on-gold: #ffffff;
   --km-glass: rgb(255 255 255 / 0.78);
@@ -62,18 +62,18 @@
 
   --ease-lux: cubic-bezier(0.22, 1, 0.36, 1);
 
-  --animate-page: page-in 520ms var(--ease-lux) both;
-  --animate-fade-up: fade-up 700ms var(--ease-lux) both;
+  --animate-page: page-in 260ms var(--ease-lux) both;
+  --animate-fade-up: fade-up 340ms var(--ease-lux) both;
   --animate-fade: fade 600ms ease both;
   --animate-shimmer: shimmer 1.6s linear infinite;
   --animate-sheet: sheet-in 420ms var(--ease-lux) both;
 
   @keyframes page-in {
-    from { opacity: 0; transform: translate3d(0, 12px, 0); }
+    from { opacity: 0; transform: translate3d(0, 5px, 0); }
     to { opacity: 1; transform: none; }
   }
   @keyframes fade-up {
-    from { opacity: 0; transform: translate3d(0, 18px, 0); }
+    from { opacity: 0; transform: translate3d(0, 8px, 0); }
     to { opacity: 1; transform: none; }
   }
   @keyframes fade {
@@ -142,6 +142,11 @@
   button {
     cursor: pointer;
   }
+  button:disabled { cursor: not-allowed; }
+  input, select, textarea { min-width: 0; }
+  @media (max-width: 639px) {
+    input:not([type='checkbox']):not([type='radio']):not([type='range']), select, textarea { font-size: max(16px, 1rem); }
+  }
 }
 
 .logo-draw path,
@@ -184,7 +189,8 @@
 }
 .km-flow .react-flow__node-person,
 .km-flow .react-flow__node-union,
-.km-flow .react-flow__node-gen {
+.km-flow .react-flow__node-gen,
+.km-flow .react-flow__node-branch {
   background: transparent;
   border: 0;
   padding: 0;
