@@ -23,7 +23,7 @@ const svc = vi.hoisted(() => {
     sources: f(), history: f(), inbox: f(), respondInvitation: f(), respondClaim: f(), respondTransfer: f(), suggestions: f(), dismissSuggestion: f(),
     requestLink: f(), discover: f(), linkRequests: f(), respondLink: f(), connections: f(), network: f(), calculate: f(), comparisons: f(),
     respondComparison: f(), comparisonResult: f(), revokeComparison: f(), setComparisonShare: f(), requestComparison: f(), ancestorCheck: f(), ancestorConsent: f(),
-    setDiscovery: f(), directoryBranches: f(), directorySearch: f(), directoryPreview: f(), branchMatches: f(), myClaims: f(), mySubjectRequests: f(), import: f(), export: f(), signedUrls: f(), revokeClaim: f(),
+    setDiscovery: f(), accountBranches: f(), branchConsent: f(), setBranchConsent: f(), addMemberRecord: f(), inviteSelectedMember: f(), directoryBranches: f(), directorySearch: f(), directoryPreview: f(), branchMatches: f(), myClaims: f(), mySubjectRequests: f(), import: f(), export: f(), signedUrls: f(), revokeClaim: f(),
   }
 })
 vi.mock('@/services/roots', () => ({ rootsService: svc, ARCHIVE_TYPES: { 'image/jpeg': 'jpg' }, ARCHIVE_MAX_BYTES: 15 * 1024 * 1024 }))
@@ -89,6 +89,8 @@ beforeEach(() => {
   svc.sources.mockResolvedValue([])
   svc.signedUrls.mockResolvedValue({})
   svc.branchMatches.mockResolvedValue([])
+  svc.accountBranches.mockResolvedValue([])
+  svc.branchConsent.mockResolvedValue(false)
   svc.directoryBranches.mockResolvedValue([])
   svc.directorySearch.mockResolvedValue([])
   app.session = { kind: 'user', user: { id: 'u1', name: 'Amira', roles: [] } }
@@ -163,11 +165,21 @@ describe('interactive family tree', () => {
     await screen.findByTestId('tree-canvas')
     await waitFor(() => expect(container.querySelector('[aria-label^="Yusuf Kassim"]')).toBeTruthy())
     expect(container.querySelector('[aria-label^="Amira Kassim"]')).toBeTruthy()
-    expect(screen.getByText('Selected generation')).toBeTruthy()
+    expect(screen.getByText('Current generation')).toBeTruthy()
     expect(screen.getByText('Grandparents')).toBeTruthy()
     await waitFor(() => expect(svc.saveLayout).toHaveBeenCalled(), { timeout: 2000 })
     expect(svc.saveLayout.mock.calls[0][1]).toMatchObject({ orientation: 'vertical', mode: 'all', focus: 'me' })
     expect(err.mock.calls.filter((c) => /destroy is not a function|not a function|Maximum update/.test(String(c[0])))).toEqual([])
+  })
+  it('draws a linked branch on its confirmed account record without copying people',async()=>{
+    svc.tree.mockResolvedValue(treeData('t1','owner'))
+    svc.accountBranches.mockResolvedValue([{person_id:'me',tree_id:'t2',tree_name:'Ismet family',other_person_id:'remote',can_open_full:false}])
+    renderAt('/roots/trees/t1',treeRoutes)
+    expect(await screen.findByText('1 confirmed account branch connections')).toBeTruthy()
+    expect(await screen.findByRole('button',{name:'Open connected branch Ismet family'})).toBeTruthy()
+    expect(svc.accountBranches).toHaveBeenCalledWith('t1')
+    expect(svc.addRelative).not.toHaveBeenCalled()
+    expect(svc.savePerson).not.toHaveBeenCalled()
   })
   it('searches, focuses a member and offers contextual actions; adding a parent calls the backend', async () => {
     svc.tree.mockResolvedValue(treeData())

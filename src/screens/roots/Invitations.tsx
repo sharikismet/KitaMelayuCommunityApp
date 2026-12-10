@@ -36,6 +36,7 @@ function Invitations() {
       <Page className="flex flex-col gap-8 py-6 pb-16">
         {q.loading && !d && <Skeleton className="h-40" />}
         {q.error && <ErrorState message={q.error.message} onRetry={q.reload} />}
+        <Link to="/roots/privacy" className="self-start text-xs text-gold">Manage shared account branches and privacy</Link>
         {empty && <EmptyState icon={<Inbox className="size-5" strokeWidth={1.5} />} title="Nothing waiting for you" body="Invitations to family trees, requests to confirm a record about you and ownership transfers appear here." />}
         {d && d.invitations.length > 0 && (
           <Group title="Collaboration invitations" icon={<Users className="size-3.5" />}>
@@ -71,7 +72,7 @@ function Invitations() {
             {d.claims_to_confirm.map((c) => (
               <Card key={c.id} className="p-5">
                 <p className="text-sm text-pearl">{c.from} recorded <span className="font-medium">{[c.person.given_name, c.person.surname].filter(Boolean).join(' ')}</span>{c.person.birth_year ? ` (born ${c.person.birth_year})` : ''} in “{c.tree_name}” and asked whether it is you.</p>
-                <p className="mt-2 text-xs text-silver">Accepting links your account to this record. It does not prove any ancestry, and you can remove it at any time.</p>
+                <p className="mt-2 text-xs text-silver">Accepting links your account to this record. If you have records in other trees, you can show their connection after confirming the records and enabling sharing in Family Roots privacy.</p>
                 <div className="mt-4 flex gap-2">
                   <Button size="sm" onClick={() => act(() => rootsService.respondClaim(c.id, true), 'Record linked to you')}>Yes, this is me</Button>
                   <Button size="sm" variant="outline" onClick={() => act(() => rootsService.respondClaim(c.id, false), 'Declined')}>Not me</Button>

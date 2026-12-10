@@ -32,7 +32,7 @@ function Discover() {
           <Chip active={tab === 'search'} onClick={() => setParams({ tab: 'search' }, { replace: true })}>Search ancestors</Chip>
           <Chip active={tab === 'directory'} onClick={() => setParams({tab:'directory'},{replace:true})}>Search surnames</Chip>
         </div>
-        <div className="mb-5"><Note>Search shared family branch names and authorised historical ancestors. Private living relatives and children are not exposed. A matching surname is a lead, not a confirmed relationship.</Note></div>
+        <div className="mb-5"><Note>Search shared family branches, authorised historical ancestors and living adults who explicitly share their confirmed records. Private relatives and children remain hidden. A matching surname is a lead, not a confirmed relationship.</Note></div>
         {tab === 'suggestions' ? <Suggestions /> : tab==='directory'?<DirectorySearch key={params.get('surname')??''}/>:<SearchTab />}
       </Page>
     </>

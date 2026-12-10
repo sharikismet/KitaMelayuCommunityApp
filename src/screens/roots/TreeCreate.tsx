@@ -151,7 +151,7 @@ function TreeCreate() {
             <Field label="Tree name" placeholder="The Kassim family" value={info.name} onChange={(e) => setInfo({ ...info, name: e.target.value })} />
             <TextArea label="Description (optional)" value={info.description} onChange={(description) => setInfo({ ...info, description })} rows={3} />
             <Select label="Which side?" value={info.branch} onChange={branch=>setInfo({...info,branch})} options={['combined','paternal','maternal','other']} labels={{combined:'Whole family',paternal:'Paternal',maternal:'Maternal',other:'Other'}} placeholder="Choose side"/>
-            <Check checked={shareHistorical} onChange={setShareHistorical}>Share this family branch name with Kita members and enable community discovery</Check><Note>Your branch name can be found by surname even before historical records are added. Only deceased adults individually marked discoverable are included in previews. Enabling community discovery also makes your other individually shared historical records searchable. Living relatives, children and private files remain protected.</Note>
+            <Check checked={shareHistorical} onChange={setShareHistorical}>Share this family branch name with Kita members and enable community discovery</Check><Note>Your branch name can be found by surname even before historical records are added. Individually shared deceased adults and living adults who confirm and share their own account records may appear in previews. Enabling community discovery also makes your other individually shared historical records searchable. Unshared living relatives, children and private files remain protected.</Note>
           </Section>
         )}
         {step === 1 && (

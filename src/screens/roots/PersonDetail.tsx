@@ -12,6 +12,7 @@ import { fmtDate, fullName, lifespan, SUBTYPE_LABEL } from '@/lib/genealogy'
 import { rootsService, type Person, type PersonDetailData, type Relationship, type Revision, type Suggestion } from '@/services/roots'
 import { CompareRecords, Reasons, RequestLinkSheet } from './records'
 import { BranchMatches } from './BranchMatches'
+import { RegisteredMemberPicker } from './RegisteredMemberPicker'
 import { HistoryList, PersonForm, RelationshipSheet, SOURCE_KINDS } from './editors'
 import { LifeBadge, Note, PersonAvatar, ReportButton, RootsKeyed, StatusBadge, useRun } from './shared'
 
@@ -42,6 +43,7 @@ function PersonDetail() {
   const [rel, setRel] = useState<Relationship | null>(null)
   const [history, setHistory] = useState<Revision[] | null>(null)
   const [inviteOpen, setInviteOpen] = useState(false)
+  const [findAccount,setFindAccount]=useState(false)
   const [email, setEmail] = useState('')
   const [request, setRequest] = useState<'correction' | 'removal' | 'restriction' | null>(null)
   const [cite, setCite] = useState(false)
@@ -182,7 +184,9 @@ function PersonDetail() {
                 <div className="flex flex-wrap gap-2">
                   {!p.minor && <Button size="sm" variant="outline" icon={<UserCheck className="size-3.5" />} onClick={() => run(() => rootsService.claim(p.id), role === 'owner' ? 'Linked to your account' : 'Request sent to the tree owner').then(q.reload)}>This is me</Button>}
                   {role === 'owner' && !p.minor && <Button size="sm" variant="ghost" icon={<Mail className="size-3.5" />} onClick={() => setInviteOpen(true)}>Ask a member to confirm</Button>}
+                  {role==='owner'&&!p.minor&&!p.restricted&&<Button size="sm" variant="outline" onClick={()=>setFindAccount(v=>!v)}>Find registered account</Button>}
                 </div>
+                {findAccount&&role==='owner'&&<RegisteredMemberPicker initial={p.birth_surname||p.surname||''} onSelect={m=>{if(confirm('Ask '+m.name+' to confirm this existing record is theirs?'))void run(()=>rootsService.inviteSelectedMember(p.id,m.id),'Confirmation request sent').then(ok=>{if(ok){setFindAccount(false);q.reload()}})}}/>}
               </>
             )}
           </Card>

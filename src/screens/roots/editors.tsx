@@ -53,6 +53,7 @@ export function personPayload(v: Record<string, string>, alt: string, langs: str
 
 export function PersonForm({ open, onClose, tree, role, person, onSaved }: { open: boolean; onClose: () => void; tree: string; role: TreeRole; person: Person | null; onSaved: (p: Person) => void }) {
   const [v, setV] = useState<Record<string, string>>({})
+  const [member,setMember]=useState<{id:string;name:string}|null>(null)
   const [alt, setAlt] = useState('')
   const [langs, setLangs] = useState('')
   const [flags, setFlags] = useState({ is_minor: false, discoverable: false, restricted: false })
@@ -60,6 +61,7 @@ export function PersonForm({ open, onClose, tree, role, person, onSaved }: { ope
   const [error, setError] = useState<string>()
   useEffect(() => {
     if (!open) return
+    setMember(null)
     setV(Object.fromEntries(FIELDS.map((k) => [k, str(person?.[k as keyof Person])])))
     setAlt((person?.alt_names ?? []).join(', '))
     setLangs((person?.languages ?? []).join(', '))
@@ -81,7 +83,7 @@ export function PersonForm({ open, onClose, tree, role, person, onSaved }: { ope
     setError(undefined)
     try {
       const payload = personPayload(v, alt, langs, role === 'owner' ? flags : { is_minor: flags.is_minor })
-      const saved = await rootsService.savePerson(tree, person?.id ?? null, payload, person?.version ?? null)
+      const saved = !person&&member?await rootsService.addMemberRecord(tree,member.id,payload):await rootsService.savePerson(tree, person?.id ?? null, payload, person?.version ?? null)
       onSaved(saved)
       onClose()
     } catch (e) {
@@ -94,7 +96,8 @@ export function PersonForm({ open, onClose, tree, role, person, onSaved }: { ope
     <Sheet open={open} onClose={onClose} title={person ? `Edit ${fullName(person)}` : 'Add a family member'}>
       <div className="flex flex-col gap-7">
         <Section title="Names" hint="Record names as the family used them. Alternative and historical spellings help other families find shared ancestors.">
-          {open&&!person&&<RegisteredMemberPicker onSelect={m=>setV(v=>({...v,...splitMemberName(m.name),living_status:'living'}))}/>}
+          {open&&!person&&role==='owner'&&<RegisteredMemberPicker onSelect={m=>{setMember(m);setV(v=>({...v,...splitMemberName(m.name),living_status:'living'}))}}/>}
+          {member&&<div className="rounded-xl border border-gold/40 p-3 text-xs text-gold">Selected account: {member.name}. Saving reuses their existing confirmed or pending record, or creates a record and sends a confirmation request. <Button type="button" size="sm" variant="ghost" onClick={()=>setMember(null)}>Clear selection</Button></div>}
           <Field label="First name" value={v.given_name ?? ''} onChange={(e) => set('given_name', e.target.value)} />
           <div className="grid grid-cols-2 gap-3">
             <Field label="Middle name(s)" value={v.middle_names ?? ''} onChange={(e) => set('middle_names', e.target.value)} />
@@ -180,7 +183,7 @@ export const RELATION_TITLE: Record<Relation, string> = { parent: 'Add a parent'
  * Adds a relative from a family card. Siblings: choose which recorded parents are shared; with none
  * chosen an explicit sibling record is created — no parent is ever invented.
  */
-export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelation, persons, rels, onDone, connectExisting }: {
+export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelation, persons, rels, onDone, connectExisting, canSelectMember=false }: {
   open: boolean
   onClose: () => void
   anchor: Person | null
@@ -189,10 +192,12 @@ export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelat
   rels: Relationship[]
   onDone: (personId: string, isNew?: boolean) => void
   connectExisting?: boolean
+  canSelectMember?:boolean
 }) {
   const [relation, setRelation] = useState<Relation>(initialRelation)
   const [mode, setMode] = useState<'new' | 'existing' | 'member'>('new')
   const [existing, setExisting] = useState('')
+  const [member,setMember]=useState<{id:string;name:string}|null>(null)
   const [p, setP] = useState({ given_name: '', middle_names:'', surname: '', birth_surname:'', gender: '', living_status: 'unknown', birth_year: '' })
   const [subtype, setSubtype] = useState(SUBTYPES[relation][0][0])
   const [status, setStatus] = useState<'unconfirmed' | 'family_confirmed'>('unconfirmed')
@@ -206,6 +211,7 @@ export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelat
     setRelation(initialRelation)
     setMode(connectExisting ? 'existing' : 'new')
     setExisting('')
+    setMember(null)
     setP({ given_name: '', middle_names:'', surname: '', birth_surname:'', gender: '', living_status: 'unknown', birth_year: '' })
     setSubtype(SUBTYPES[initialRelation][0][0])
     setStatus('unconfirmed')
@@ -222,6 +228,7 @@ export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelat
   if (!anchor) return null
   const submit = async () => {
     if (mode !== 'existing' && !p.given_name.trim()) return setError('Enter a given name — use “Unknown” if it is not known.')
+    if(mode==='member'&&!member)return setError('Select a registered Kita member first.')
     if (mode === 'existing' && !existing) return setError('Choose a person from this tree.')
     if (relation === 'other' && !label.trim()) return setError('Describe the relationship, for example “Guardian” or “Milk sibling”.')
     setBusy(true)
@@ -232,6 +239,7 @@ export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelat
         relation,
         person: mode !== 'existing' ? { ...p, gender: p.gender || null, birth_year: num(p.birth_year) } : null,
         existing: mode === 'existing' ? existing : null,
+        ...(mode==='member'&&member?{member:member.id}:{}),
         subtype: relation === 'sibling' && shared.length ? null : subtype,
         status,
         coParent: relation === 'child' ? coParent || null : null,
@@ -253,10 +261,11 @@ export function AddRelativeSheet({ open, onClose, anchor, relation: initialRelat
         {connectExisting && (
           <ChoiceCards label="Relationship" value={relation} onChange={(x) => setRelation(x as Relation)} options={[['parent', 'Parent'], ['child', 'Child'], ['spouse', 'Spouse'], ['sibling', 'Sibling'], ['other', 'Other']]} />
         )}
-        <ChoiceCards label="Who?" value={mode} onChange={(x) => setMode(x as 'new' | 'existing' | 'member')} options={[['new', 'Someone new'], ['existing', 'Already in this tree'],['member','Find Kita member']]} />
+        <ChoiceCards label="Who?" value={mode} onChange={(x) => setMode(x as 'new' | 'existing' | 'member')} options={[['new', 'Someone new'], ['existing', 'Already in this tree'],...(canSelectMember?[['member','Find Kita member'] as [string,string]]:[])]} />
         {mode !== 'existing' ? (
           <>
-            {mode==='member'&&open&&<RegisteredMemberPicker initial={anchor.birth_surname||anchor.surname||''} onSelect={m=>setP(p=>({...p,...splitMemberName(m.name),living_status:'living'}))}/>}
+            {mode==='member'&&open&&<RegisteredMemberPicker initial={anchor.birth_surname||anchor.surname||''} onSelect={m=>{setMember(m);setP(p=>({...p,...splitMemberName(m.name),living_status:'living'}))}}/>}
+            {mode==='member'&&member&&<p className="text-xs text-gold">Selected account: {member.name}. An existing record will be reused if available; otherwise the member must confirm.</p>}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <Field label="First name" value={p.given_name} onChange={(e) => setP({ ...p, given_name: e.target.value })} />
               <Field label="Surname / last name" value={p.surname} onChange={(e) => setP({ ...p, surname: e.target.value })} />

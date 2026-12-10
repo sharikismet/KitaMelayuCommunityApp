@@ -320,9 +320,9 @@ function avg(xs: number[]) {
   return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0
 }
 
-/** "Grandparents", "Parents", "Selected generation", "Children", "+3 generations". */
+/** "Grandparents", "Parents", "Current generation", "Children", "+3 generations". */
 export function generationLabel(gen: number) {
-  const names: Record<number, string> = { [-3]: 'Great-grandparents', [-2]: 'Grandparents', [-1]: 'Parents', 0: 'Selected generation', 1: 'Children', 2: 'Grandchildren', 3: 'Great-grandchildren' }
+  const names: Record<number, string> = { [-3]: 'Great-grandparents', [-2]: 'Grandparents', [-1]: 'Parents', 0: 'Current generation', 1: 'Children', 2: 'Grandchildren', 3: 'Great-grandchildren' }
   return names[gen] ?? `${gen > 0 ? '+' : '−'}${Math.abs(gen)} generations`
 }
 

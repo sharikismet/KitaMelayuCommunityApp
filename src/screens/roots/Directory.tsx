@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import { Search, GitBranch } from 'lucide-react'
 import { Page, PageHeader } from '@/components/layout/PageHeader'
@@ -6,8 +6,9 @@ import { Button } from '@/components/ui/Button'
 import { Field } from '@/components/ui/Field'
 import { Card, EmptyState, ErrorState, Skeleton } from '@/components/ui/primitives'
 import { useAsync } from '@/hooks/useAsync'
-import { fullName, lifespan } from '@/lib/genealogy'
-import { rootsService, type DirectoryRecord, type DirectoryBranch, type Person, type PublicRecord } from '@/services/roots'
+import { fullName, lifespan, layoutTree } from '@/lib/genealogy'
+import { TreeCanvas } from './TreeCanvas'
+import { rootsService, type DirectoryRecord, type DirectoryBranch, type Person, type PublicRecord, type HistoricalTree, type Relationship } from '@/services/roots'
 import { RequestLinkSheet } from './records'
 import { BranchCard } from './BranchMatches'
 import { Note, RootsKeyed } from './shared'
@@ -33,9 +34,9 @@ export function DirectorySearch(){
     {q.loading&&submitted.length>=2&&<Skeleton className="h-32 rounded-card"/>}
     {!q.loading&&!q.error&&!branches.loading&&!branches.error&&submitted.length>=2&&q.data?.length===0&&branches.data?.length===0&&<EmptyState title="No shared family branches found" body="Ask the other family to turn on both Share family branch and Community discovery in their tree settings. You can still search registered members by surname."/>}
     {!q.loading&&!q.error&&q.data?.map(r=><Card key={r.id} className="flex flex-col gap-3 p-5">
-      <div><p className="font-medium">{fullName(r)}</p><p className="text-xs text-silver">{lifespan({...r,living_status:'deceased'})}</p>{r.birth_surname&&<p className="text-xs text-silver">Birth surname: {r.birth_surname}</p>}</div>
+      <div><p className="font-medium">{fullName(r)}</p><p className="text-xs text-silver">{lifespan({...r,living_status:r.living_status??'deceased'})}</p>{r.birth_surname&&<p className="text-xs text-silver">Birth surname: {r.birth_surname}</p>}</div>
       <p className="flex items-center gap-2 text-sm text-gold"><GitBranch className="size-4"/>{r.family}</p>
-      <Link to={'/roots/directory/'+r.directory_tree_id}><Button size="sm" variant="outline">View historical family tree</Button></Link>
+      <Link to={'/roots/directory/'+r.directory_tree_id}><Button size="sm" variant="outline">View family branch</Button></Link>
     </Card>)}
   </div>
 }
@@ -43,6 +44,7 @@ export function DirectorySearch(){
 export function HistoricalTreePage(){return <RootsKeyed><HistoricalTree/></RootsKeyed>}
 function HistoricalTree(){
   const {treeId=''}=useParams()
+  const [params]=useSearchParams()
   const q=useAsync(()=>rootsService.directoryPreview(treeId),[treeId])
   const [candidate,setCandidate]=useState<PublicRecord|null>(null)
   const own=useAsync(async()=>{
@@ -62,17 +64,34 @@ function HistoricalTree(){
     return relation+': '+fullName(other)
   }
   return <><PageHeader title={tree.name}/><Page className="flex flex-col gap-5 py-6 pb-16">
-    <Card gold className="p-5"><h1 className="font-display text-xl font-semibold">{tree.name}</h1><p className="mt-2 text-sm text-silver">Shared family branch</p><Note>Read-only. Shows individually shared deceased adults and recorded relationships between those visible people. Living relatives, unshared records and private files are excluded.</Note>{tree.contact_member_id&&<Link to={'/members/'+tree.contact_member_id}><Button size="sm" variant="outline" className="mt-3">Contact family owner</Button></Link>}</Card>
-    {!tree.persons.length&&<EmptyState title="No shared historical records yet" body="Contact the family owner to compare records. Living people can link their own account to each family's record with consent; a surname alone does not link trees."/>}
+    <Card gold className="p-5"><h1 className="font-display text-xl font-semibold">{tree.name}</h1><p className="mt-2 text-sm text-silver">Shared family branch</p><Note>Read-only. Shows up to 200 shared deceased records and living adults who confirmed their account and opted into sharing. Only confirmed relationships between visible people are shown. Private records and files stay hidden.</Note>{tree.contact_member_id&&<Link to={'/members/'+tree.contact_member_id}><Button size="sm" variant="outline" className="mt-3">Contact family owner</Button></Link>}</Card>
+    {!tree.persons.length&&<EmptyState title="No shared family records yet" body="Contact the family owner to compare records or request viewer access. Living adults can confirm their accounts and enable branch sharing. A surname alone does not link trees."/>}
+    {!!tree.persons.length&&<SharedBranchGraph tree={tree} focus={params.get('person')}/>}
     {tree.persons.map(p=><Card key={p.id} className="flex flex-col gap-3 p-5">
-      <div><p className="font-medium">{fullName(p)}</p><p className="text-xs text-silver">{lifespan({...p,living_status:'deceased'})}</p>{p.birth_surname&&<p className="text-xs text-silver">Birth surname: {p.birth_surname}</p>}</div>
+      <div><p className="font-medium">{fullName(p)}</p><p className="text-xs text-silver">{lifespan({...p,living_status:p.living_status??'deceased'})}</p>{p.birth_surname&&<p className="text-xs text-silver">Birth surname: {p.birth_surname}</p>}</div>
       {!!p.ancestral_village&&<p className="text-xs text-silver">{[p.ancestral_village,p.ancestral_district].filter(Boolean).join(', ')}</p>}
       {tree.relationships.filter(r=>r.a===p.id||r.b===p.id).map((r,i)=><p key={i} className="text-xs text-silver">{describe(r,p.id)}</p>)}
-      <Button size="sm" variant="outline" className="self-start" onClick={()=>setCandidate(p)}>Request connection</Button>
+      {p.living_status!=='living'?<Button size="sm" variant="outline" className="self-start" onClick={()=>setCandidate(p)}>Request connection</Button>:<p className="text-xs text-gold">Confirmed account · shared by the member</p>}
     </Card>)}
     {candidate&&own.loading&&<Skeleton className="h-20"/>}
     {candidate&&own.error&&<ErrorState message={own.error.message} onRetry={own.reload}/>}
     {candidate&&!own.loading&&!own.error&&!own.data?.length&&<Card className="p-4 text-sm text-silver">Add the matching deceased ancestor to your own family tree first. <Button size="sm" variant="ghost" onClick={()=>setCandidate(null)}>Close</Button></Card>}
     <RequestLinkSheet open={!!candidate&&!own.loading&&!own.error&&!!own.data?.length} candidate={candidate} fromOptions={own.data??[]} onClose={()=>setCandidate(null)} onSent={()=>setCandidate(null)}/>
   </Page></>
+}
+
+function SharedBranchGraph({tree,focus}:{tree:HistoricalTree;focus:string|null}){
+  const [selected,setSelected]=useState<string|null>(null)
+  const start=tree.persons.some(p=>p.id===focus)?focus:tree.persons[0]?.id??null
+  const layout=useMemo(()=>{
+    const people:Person[]=tree.persons.map(p=>({...p,tree_id:tree.id,gender:p.gender??null,living_status:p.living_status??'deceased',protected:p.living_status==='living',minor:false,restricted:false,claimed:p.living_status==='living',is_me:false,discoverable:true,full:false,version:0}))
+    const edges:Relationship[]=tree.relationships.map((r,i)=>({...r,id:'shared:'+i,tree_id:tree.id,label:null,start_year:null,end_year:null,notes:null,dispute_note:null,version:0,created_at:'',confirmed_at:null,sources:0}))
+    return layoutTree(people,edges,{focus:start})
+  },[tree,start])
+  const person=tree.persons.find(p=>p.id===selected)
+  return <Card className="overflow-hidden">
+    <div className="p-4"><p className="text-sm font-medium text-gold">Shared family tree</p><p className="mt-1 text-xs text-silver">Only permitted records and confirmed relationships are drawn. Pinch to zoom or tap a person.</p></div>
+    <div className="h-[24rem]"><TreeCanvas layout={layout} selected={selected} highlight={null} relationOf={()=>null} connected={new Set()} collapsed={new Set()} horizontal={false} onSelect={setSelected} focusKey={null} fitKey={0}/></div>
+    {person&&<p className="border-t border-gunmetal p-4 text-sm">{fullName(person)} · {lifespan({...person,living_status:person.living_status??'deceased'})}</p>}
+  </Card>
 }

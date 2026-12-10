@@ -8,7 +8,7 @@ export function BranchCard({branch}:{branch:DirectoryBranch}){
   return <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-gunmetal p-3">
     <p className="break-words text-sm font-medium">{branch.name}</p>
     {branch.matched_surname&&<p className="text-xs text-gold">Possible surname connection: {branch.matched_surname}</p>}
-    <p className="text-xs text-silver">{branch.has_historical_records?'Shared historical records available':'Shared branch name; no historical records published yet'}</p>
+    <p className="text-xs text-silver">{branch.has_shared_people?'Shared family records available':branch.has_historical_records?'Shared historical records available':'Shared branch name; no historical records published yet'}</p>
     <div className="flex flex-wrap gap-2">
       <Link to={'/roots/directory/'+branch.id}><Button size="sm" variant="outline">View family branch</Button></Link>
       {branch.contact_member_id&&<Link to={'/members/'+branch.contact_member_id}><Button size="sm" variant="ghost">Contact family owner</Button></Link>}

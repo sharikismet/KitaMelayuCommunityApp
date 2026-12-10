@@ -96,9 +96,11 @@ export type PublicRecord = {
   strength?: 'possible' | 'strong'
 }
 
-export type DirectoryRecord = PublicRecord & { directory_tree_id:string; family:string }
-export type DirectoryBranch = {id:string;name:string;contact_member_id:string|null;has_historical_records:boolean;matched_surname?:string}
-export type HistoricalTree = { id:string; name:string; contact_member_id?:string|null; persons:PublicRecord[]; relationships:{a:string;b:string;kind:RelKind;subtype:string;status:RelStatus}[] }
+export type SharedBranchPerson = PublicRecord & { living_status?: LivingStatus }
+export type DirectoryRecord = SharedBranchPerson & { directory_tree_id:string; family:string }
+export type AccountBranch = { person_id:string;tree_id:string;tree_name:string;other_person_id:string;can_open_full:boolean }
+export type DirectoryBranch = {id:string;name:string;contact_member_id:string|null;has_historical_records:boolean;has_shared_people?:boolean;matched_surname?:string}
+export type HistoricalTree = { id:string; name:string; contact_member_id?:string|null; persons:SharedBranchPerson[]; relationships:{a:string;b:string;kind:RelKind;subtype:string;status:RelStatus}[] }
 export type MemberNameCandidate = { id:string; name:string }
 
 export type Relationship = {
@@ -347,14 +349,15 @@ export const rootsService = {
 
   savePerson: (tree: string, id: string | null, d: Record<string, unknown>, version?: number | null) =>
     call<Person>('genealogy_save_person', { _tree: tree, _id: id, _d: d, _version: version ?? null }),
+  addMemberRecord:(tree:string,member:string,person:Record<string,unknown>)=>call<Person>('genealogy_add_member_record',{_tree:tree,_member:member,_person:person}),
   deletePerson: (id: string, version?: number | null) => call<void>('genealogy_delete_person', { _id: id, _version: version ?? null }),
   person: (id: string) => call<PersonDetailData>('genealogy_person', { _id: id }),
-  addRelative: (o: { anchor: string; relation: 'parent' | 'child' | 'spouse' | 'sibling' | 'other'; person?: Record<string, unknown> | null; existing?: string | null; subtype?: string | null; status?: RelStatus; coParent?: string | null; sharedParents?: string[] | null; extra?: Record<string, unknown> }) =>
-    call<{ person_id: string; relationship_ids: string[] }>('genealogy_add_relative', {
+  addRelative: (o: { anchor: string; relation: 'parent' | 'child' | 'spouse' | 'sibling' | 'other'; person?: Record<string, unknown> | null; existing?: string | null; member?:string|null; subtype?: string | null; status?: RelStatus; coParent?: string | null; sharedParents?: string[] | null; extra?: Record<string, unknown> }) =>
+    call<{ person_id: string; relationship_ids: string[] }>(o.member?'genealogy_add_member_relative':'genealogy_add_relative', {
       _anchor: o.anchor,
       _relation: o.relation,
       _person: o.person ?? null,
-      _existing: o.existing ?? null,
+      ...(o.member?{_member:o.member}:{_existing:o.existing ?? null}),
       _subtype: o.subtype ?? null,
       _status: o.status ?? 'unconfirmed',
       _co_parent: o.coParent ?? null,
@@ -414,6 +417,10 @@ export const rootsService = {
   directoryState: (tree:string)=>call<boolean>('genealogy_directory_state',{_tree:tree}),
   setDirectory: (tree:string,visible:boolean)=>call<void>('genealogy_set_directory',{_tree:tree,_visible:visible}),
   memberCandidates: (person:string)=>call<MemberNameCandidate[]>('genealogy_member_candidates',{_person:person}),
+  accountBranches:(tree:string)=>call<AccountBranch[]>('genealogy_account_branches',{_tree:tree}),
+  branchConsent:()=>call<boolean>('genealogy_branch_consent'),
+  setBranchConsent:(on:boolean)=>call<void>('genealogy_set_branch_consent',{_on:on}),
+  inviteSelectedMember:(person:string,member:string)=>call<void>('genealogy_invite_selected_member',{_person:person,_member:member}),
   inviteClaimMember: (person:string,member:string)=>call<void>('genealogy_invite_claim_member',{_person:person,_member:member}),
 
   requestLink: (from: string, to: string, message: string, allowComparison: boolean) =>

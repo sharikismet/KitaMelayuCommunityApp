@@ -10,7 +10,7 @@ import { Sheet } from '@/components/ui/Sheet'
 import { useAsync } from '@/hooks/useAsync'
 import { cn } from '@/lib/asset'
 import { directRelation, fullName, generationLabel, groupByGeneration, indexGraph, layoutTree, lifespan, visibleSet, ancestorsOf, descendantsOf, SUBTYPE_LABEL } from '@/lib/genealogy'
-import { rootsService, type LayoutPrefs, type Person, type Relationship, type TreeData, type ViewMode } from '@/services/roots'
+import { rootsService, type LayoutPrefs, type Person, type Relationship, type TreeData, type ViewMode, type AccountBranch } from '@/services/roots'
 import { TreeCanvas } from './TreeCanvas'
 import { BranchMatches } from './BranchMatches'
 import { AddRelativeSheet, PersonForm, RelationshipSheet, type Relation } from './editors'
@@ -86,6 +86,9 @@ function Builder({ data, reload }: { data: TreeData; reload: () => void }) {
   const graph = useMemo(() => indexGraph(persons, rels), [persons, rels])
   const visible = useMemo(() => visibleSet(graph, focus, mode, collapsed), [graph, focus, mode, collapsed])
   const layout = useMemo(() => layoutTree(persons, rels, { focus, orientation, visible }), [persons, rels, focus, orientation, visible])
+  const branchQ=useAsync(()=>rootsService.accountBranches(tree.id),[tree.id,tree.updated_at])
+  const accountBranches=useMemo(()=>branchQ.loading||branchQ.error?[]:branchQ.data??[],[branchQ.loading,branchQ.error,branchQ.data])
+  const openBranch=(b:AccountBranch)=>nav(b.can_open_full?'/roots/trees/'+b.tree_id:'/roots/directory/'+b.tree_id+'?person='+b.other_person_id)
   const connected = useMemo(() => new Set(data.connections.filter((c) => c.status === 'confirmed').map((c) => c.person_id)), [data.connections])
   const highlight = useMemo(() => {
     if (!selected) return null
@@ -179,12 +182,14 @@ function Builder({ data, reload }: { data: TreeData; reload: () => void }) {
         </div>
         <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.66rem] text-silver">
           <span>{roleLabel(tree.role)} · {persons.length} people{tree.status === 'archived' && ' · archived (read-only)'}</span>
-          {focus && mode !== 'all' && <span>Centred on {fullName(graph.byId.get(focus))}</span>}
+          {focus && <span>Centred on {fullName(graph.byId.get(focus))}</span>}
           <span className="hidden sm:inline">Solid gold: biological · dashed: adoptive · dotted: step · ✦ deceased · padlock: protected living person</span>
         </p>
       </div>
 
       {tree.role==='owner'&&<TreeSurnameNotice tree={tree.id} version={tree.updated_at} expanded={showLeads} onOpen={()=>setShowLeads(true)} onClose={()=>setShowLeads(false)}/>}
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2 text-xs text-silver"><span>{accountBranches.length} confirmed account branch connections</span><Button size="sm" variant="ghost" onClick={branchQ.reload} loading={branchQ.loading}>Refresh connections</Button>{branchQ.error&&<span className="text-red-300">Could not load connected branches.</span>}{!accountBranches.length&&<Link to="/roots/privacy" className="text-gold">Manage sharing</Link>}</div>
+      {!!accountBranches.length&&<div className="flex flex-wrap gap-2 px-3 pb-2">{accountBranches.map(b=><Button key={b.person_id+':'+b.tree_id} size="sm" variant="outline" onClick={()=>openBranch(b)}>{b.tree_name}</Button>)}</div>
       <div className="relative flex min-h-0 flex-1">
         <div className={cn('min-w-0 flex-1', view === 'tree' ? (full ? 'h-full' : 'h-[calc(100dvh-13rem)] min-h-[26rem]') : '')}>
           {view === 'tree' ? (
@@ -199,6 +204,8 @@ function Builder({ data, reload }: { data: TreeData; reload: () => void }) {
               onSelect={setSelected}
               focusKey={centre}
               fitKey={fitKey}
+              branches={accountBranches}
+              onOpenBranch={openBranch}
             />
           ) : (
             <ListView persons={persons.filter((p) => visible.has(p.id))} rels={rels} focus={focus} onSelect={setSelected} selected={selected} />
@@ -224,7 +231,7 @@ function Builder({ data, reload }: { data: TreeData; reload: () => void }) {
         </Sheet>
       </div>
       <PersonForm open={form.open} onClose={() => setForm({ open: false, person: null })} tree={tree.id} role={tree.role} person={form.person} onSaved={(p) => done(p.id,true)} />
-      <AddRelativeSheet open={!!add} onClose={() => setAdd(null)} anchor={add?.anchor ?? null} relation={add?.relation ?? 'parent'} connectExisting={add?.existing} persons={persons} rels={rels} onDone={(id,isNew) => done(id,isNew)} />
+      <AddRelativeSheet open={!!add} onClose={() => setAdd(null)} anchor={add?.anchor ?? null} relation={add?.relation ?? 'parent'} connectExisting={add?.existing} canSelectMember={tree.role==='owner'} persons={persons} rels={rels} onDone={(id,isNew) => done(id,isNew)} />
       <RelationshipSheet open={!!relEdit} onClose={() => setRelEdit(null)} rel={relEdit} role={tree.role} persons={persons} tree={tree.id} onChanged={() => done()} />
     </div>
   )

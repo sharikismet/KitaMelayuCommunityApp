@@ -20,7 +20,7 @@ import '@xyflow/react/dist/style.css'
 import { Link2, Lock } from 'lucide-react'
 import { cn } from '@/lib/asset'
 import { CARD_H, CARD_W, fullName, generationLabel, lifespan, type Layout } from '@/lib/genealogy'
-import type { Person } from '@/services/roots'
+import type { AccountBranch, Person } from '@/services/roots'
 
 type PersonData = { person: Person; selected: boolean; dim: boolean; relation: string | null; connected: boolean; collapsed: boolean; horizontal: boolean; onSelect: (id: string) => void }
 type UnionData = { horizontal: boolean; dim: boolean }
@@ -127,7 +127,11 @@ function KinEdge({ id, sourceX, sourceY, targetX, targetY, sourcePosition, targe
   )
 }
 
-const nodeTypes = { person: PersonNode, union: UnionNode, gen: GenLabel }
+type BranchData={branch:AccountBranch;onOpen:(branch:AccountBranch)=>void}
+function ConnectedBranchNode({data}:NodeProps<Node<BranchData>>){
+  return <><Handle type="target" position={Position.Left} id="in" className="!size-1 !border-0 !bg-transparent" isConnectable={false}/><button type="button" className="flex h-full w-full flex-col justify-center gap-1 rounded-xl border border-dashed border-gold/70 bg-carbon p-3 text-left" onClick={()=>data.onOpen(data.branch)} aria-label={'Open connected branch '+data.branch.tree_name}><span className="flex items-center gap-1 text-[0.68rem] text-gold"><Link2 className="size-3"/> Same confirmed account</span><span className="line-clamp-2 break-words text-sm font-medium text-pearl">{data.branch.tree_name}</span><span className="text-[0.62rem] text-silver">Open linked family branch</span></button></>
+}
+const nodeTypes = { person: PersonNode, union: UnionNode, gen: GenLabel, branch:ConnectedBranchNode }
 const edgeTypes = { kin: KinEdge }
 
 export type CanvasProps = {
@@ -141,6 +145,8 @@ export type CanvasProps = {
   onSelect: (id: string | null) => void
   focusKey: string | null
   fitKey: number
+  branches?:AccountBranch[]
+  onOpenBranch?:(branch:AccountBranch)=>void
 }
 
 function Inner(p: CanvasProps & { box: React.RefObject<HTMLDivElement | null> }) {
@@ -152,8 +158,11 @@ function Inner(p: CanvasProps & { box: React.RefObject<HTMLDivElement | null> })
     const labels: Node[] = p.horizontal
       ? []
       : p.layout.generations.map((g) => ({ id: `gen:${g.gen}`, type: 'gen', position: { x: minX - 205, y: g.pos + minY + CARD_H / 2 - 8 }, data: { label: generationLabel(g.gen) }, selectable: false, draggable: false, focusable: false }))
+    const maxX=Math.max(0,...persons.map(n=>n.x+CARD_W))
+    const visible=new Set(persons.map(n=>n.id))
+    const branchNodes:Node[]=p.onOpenBranch?(p.branches??[]).filter(b=>visible.has(b.person_id)).map((b,i)=>({id:'branch:'+b.person_id+':'+b.tree_id,type:'branch',position:{x:maxX+120,y:minY+i*138},data:{branch:b,onOpen:p.onOpenBranch!},width:220,height:110,draggable:false})):[]
     return [
-      ...labels,
+      ...labels,...branchNodes,
       ...p.layout.nodes.map((n) =>
         n.kind === 'union'
           ? { id: n.id, type: 'union', position: { x: n.x - 5, y: n.y - 5 }, data: { horizontal: p.horizontal, dim: !!p.highlight }, selectable: false, draggable: false, focusable: false }
@@ -166,7 +175,7 @@ function Inner(p: CanvasProps & { box: React.RefObject<HTMLDivElement | null> })
                 selected: p.selected === n.id,
                 dim: !!p.highlight && !p.highlight.has(n.id),
                 relation: p.selected ? p.relationOf(n.id) : null,
-                connected: p.connected.has(n.id),
+                connected: p.connected.has(n.id)||(p.branches??[]).some(b=>b.person_id===n.id),
                 collapsed: p.collapsed.has(n.id),
                 horizontal: p.horizontal,
                 onSelect: (id: string) => p.onSelect(id),
@@ -179,8 +188,8 @@ function Inner(p: CanvasProps & { box: React.RefObject<HTMLDivElement | null> })
     ]
   }, [p])
   const edges: Edge[] = useMemo(
-    () =>
-      p.layout.edges.map((e) => {
+    () => [
+      ...p.layout.edges.map((e) => {
         const ends = [e.source, e.target]
         const hi = !!p.highlight && ends.every((x) => x.startsWith('u:') || p.highlight!.has(x))
         const side = e.kind === 'sibling' || e.kind === 'other' || (e.kind === 'spouse' && !e.target.startsWith('u:'))
@@ -195,7 +204,9 @@ function Inner(p: CanvasProps & { box: React.RefObject<HTMLDivElement | null> })
           focusable: false,
         }
       }),
-    [p.layout.edges, p.highlight],
+      ...(p.onOpenBranch?(p.branches??[]).filter(b=>p.layout.nodes.some(n=>n.id===b.person_id)).map(b=>({id:'branch-edge:'+b.person_id+':'+b.tree_id,source:b.person_id,target:'branch:'+b.person_id+':'+b.tree_id,sourceHandle:p.horizontal?'out':'side-out',targetHandle:'in',type:'smoothstep',style:{stroke:'var(--km-gold)',strokeDasharray:'6 4'},focusable:false})):[])
+    ],
+    [p.layout.nodes,p.layout.edges,p.highlight,p.branches,p.horizontal,p.onOpenBranch],
   )
   // The React Flow instance changes identity as the viewport moves, so effects read it through a ref
   // and run only for explicit fit/focus requests (otherwise centring would re-trigger itself forever).
@@ -211,7 +222,7 @@ function Inner(p: CanvasProps & { box: React.RefObject<HTMLDivElement | null> })
     return () => {
       window.clearTimeout(t)
     }
-  }, [p.fitKey])
+  }, [p.fitKey,p.branches?.length])
   useEffect(() => {
     if (!p.focusKey) return
     const n = nodesRef.current.find((x) => x.id === p.focusKey)

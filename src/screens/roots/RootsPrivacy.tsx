@@ -18,6 +18,7 @@ export function RootsPrivacyPage() {
 function Privacy() {
   const d = useAsync(() => rootsService.dashboard(), [])
   const claims = useAsync(() => rootsService.myClaims(), [])
+  const branchConsent=useAsync(()=>rootsService.branchConsent(),[])
   const reqs = useAsync(() => rootsService.mySubjectRequests(), [])
   const run = useRun()
   const owned = d.data?.trees.filter((t) => t.role === 'owner') ?? []
@@ -35,7 +36,7 @@ function Privacy() {
                 <Search className="mt-1 size-5 shrink-0 text-gold" />
                 <div className="flex-1">
                   <p className="text-sm font-medium">Let other families discover my ancestors</p>
-                  <p className="mt-1 text-xs leading-relaxed text-silver">Only deceased ancestors you individually mark as discoverable can appear in searches and suggestions. Living people, children and the rest of your trees are never shown. Turning this off withdraws every discoverable record immediately.</p>
+                  <p className="mt-1 text-xs leading-relaxed text-silver">Shared branch names and individually discoverable ancestors appear in searches. Living adults only appear if they have confirmed their account and chosen to share their own records. Turning discovery off hides your shared branches.</p>
                 </div>
                 <Toggle label="Community discovery" checked={d.data.discovery_on} onChange={(v) => run(() => rootsService.setDiscovery(v), v ? 'Discovery on' : 'Discovery off').then(d.reload)} />
               </Card>
@@ -56,6 +57,10 @@ function Privacy() {
             )}
           </>
         )}
+        <section>
+          <h2 className="mb-3 px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">Share my confirmed family connections</h2>
+          <Card className="flex items-start gap-3 p-5"><div className="min-w-0 flex-1"><p className="text-sm font-medium">Show my linked records in shared family branches</p><p className="mt-1 text-xs text-silver">If enabled, members may see my recorded names (including maiden surname), my confirmed relationships to other shared people, and connections between branches where I have confirmed my account. Both tree owners must enable branch sharing and community discovery. My private dates, photos and documents stay hidden. I can withdraw this at any time.</p></div>{branchConsent.loading?<Skeleton className="h-6 w-12"/>:branchConsent.error?<ErrorState message={branchConsent.error.message} onRetry={branchConsent.reload}/>:<Toggle label="Share my confirmed family connections" checked={!!branchConsent.data} onChange={v=>run(()=>rootsService.setBranchConsent(v),'Sharing setting saved').then(branchConsent.reload)}/>}</Card>
+        </section>
         <section>
           <h2 className="mb-3 px-1 text-[0.66rem] font-semibold uppercase tracking-[0.22em] text-silver">Records linked to my account</h2>
           <Card className="divide-y divide-gunmetal">
@@ -96,7 +101,7 @@ function Privacy() {
             <li>· Trees and records are private by default. Collaborators must accept invitations; organisation roles grant nothing.</li>
             <li>· Living people (and people whose status is unknown) show only basic details unless they consented; children are hidden from viewers unless a guardian authorised it.</li>
             <li>· Anyone linked to a record can restrict it immediately, or ask for correction or removal. Anyone can report a record to moderators.</li>
-            <li>· Connections between families need both owners’ approval and never open one family’s tree to the other.</li>
+            <li>· Connections between families need both owners’ approval. Confirmed account branches also need the member’s sharing permission; private trees are never automatically opened to other families.</li>
           </ul>
         </Card>
         <Note>{GENEALOGY_DISCLAIMER}</Note>
