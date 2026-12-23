@@ -222,6 +222,15 @@ export function Register() {
   )
 }
 
+function EmailDeliveryHint() {
+  return (
+    <p className="text-center text-sm leading-relaxed text-silver">
+      Didn’t get the email? Check your <strong className="font-medium text-pearl">Spam or Junk</strong> folder.
+      If you find the Kita Melayu email there, mark it as “Not spam”.
+    </p>
+  )
+}
+
 export function VerifyEmail() {
   const { session, refreshSession } = useApp()
   const nav = useNavigate()
@@ -275,7 +284,7 @@ export function VerifyEmail() {
     <AuthLayout
       back="/auth/login"
       title="Verify your email"
-      subtitle={knownEmail ? `We sent a confirmation email to ${email}. Open the link, or enter the 6- or 8-digit code if your email includes one.` : 'Enter your email and the 6- or 8-digit code we sent you, or open the link in the email.'}
+      subtitle={knownEmail ? `Enter the 6- or 8-digit code we sent to ${email}, or open the link in the email.` : 'Enter your email and the 6- or 8-digit code we sent you, or open the link in the email.'}
     >
       <div className="mb-8 grid size-14 place-items-center rounded-full border hairline-gold text-gold">
         <MailCheck className="size-5" strokeWidth={1.5} />
@@ -296,6 +305,7 @@ export function VerifyEmail() {
         <Button type="submit" size="lg" block loading={loading} disabled={!validEmailCode(code)}>
           Verify
         </Button>
+        <EmailDeliveryHint />
         <button type="button" onClick={resend} disabled={resending || cooldown > 0} className="text-sm text-gold disabled:text-silver">
           {cooldown > 0 ? `Resend available in ${cooldown}s` : resending ? 'Sending…' : 'Resend verification email'}
         </button>
@@ -332,10 +342,11 @@ export function ForgotPassword() {
   }
 
   return (
-    <AuthLayout back="/auth/login" title={sent ? 'Check your inbox' : 'Reset password'} subtitle={sent ? `If an account exists for ${email}, a secure reset link is on its way. Open it on this device.` : 'Enter the email linked to your membership.'}>
+    <AuthLayout back="/auth/login" title={sent ? 'Check your inbox' : 'Reset password'} subtitle={sent ? `If an account exists for ${email}, a secure reset link is on its way. Use this same browser to open the link.` : 'Enter the email linked to your membership.'}>
       {sent ? (
         <div className="flex flex-col gap-4">
           <FormError message={error} />
+          <EmailDeliveryHint />
           <Link to="/auth/login">
             <Button size="lg" block variant="outline">
               Back to sign in

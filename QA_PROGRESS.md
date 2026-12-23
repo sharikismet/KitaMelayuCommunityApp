@@ -324,3 +324,8 @@ Follow-up on reported duplicate local tiles, surname results and generation term
 
 ## 2026-12-10 — UI polish pass 1
 Preserved black/champagne and ivory/gold themes, KM brand, routes, permissions and all module names. Refined mobile Home branding and density, removed misleading Demo content badge from real Home, clarified Explore filtering and removed duplicated Organisation/Family Roots tiles, added direct member discovery entry, refined unified inbox unread styling, larger wrapping shared controls, safe-area-aware bottom navigation, wrapping sheet/header titles, field focus/validation and neutral feedback toasts. No additional migration, dependency or backend change. Added shared component regression tests. Actual phone screenshots/visual QA and complete CI remain pending. Includes previous unverified 0047 changes; no staging deployment authorised here.
+
+
+## 2026-12-23 — Missing authentication emails
+- Base 9e16c40c06b7daec8f5b19d4c28bef55e8051823. Inspection of VerifyEmail and ForgotPassword found resend controls but no Spam or Junk guidance. Added one shared reminder to registration verification and successful reset requests. Preserved the neutral account-existence message, code lengths, cooldown and link routes.
+- Added isolated regression tests in src/test/email-delivery.test.tsx covering verification resend, reset failure and success. QA and packaging results belong to the new commit’s Actions runs. No live member, Supabase configuration or inbox tests performed.
